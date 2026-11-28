@@ -104,7 +104,7 @@ export function errosDoCliente(dados, lista) {
   const atual = lista.find((cliente) => cliente.id === dados.id)
   if (outro) {
     erros.celular = 'Este celular já é de ' + outro.nome + '.'
-  } else if (!atual || atual.telefone !== telefone) {
+  } else if (telefone && (!atual || atual.telefone !== telefone)) {
     const erroDeCelular = erroDoCelular(dados.celular)
     if (erroDeCelular) erros.celular = erroDeCelular
   }

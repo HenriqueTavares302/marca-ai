@@ -243,6 +243,7 @@ export {
   listarClientesDoSalao,
   listarHorariosDoProfissional,
   listarHorariosEspeciais,
+  listarHorariosSemServico,
   listarProfissionaisAtivos,
   listarServicosDoSalao,
   listarSituacaoDosDiasDaAgenda,

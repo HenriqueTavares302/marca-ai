@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarDays, Check, CircleCheck, Clock, Plus, Search, Store, UserPlus, UserRound } from 'lucide-react'
+import { CalendarDays, Check, CircleCheck, Clock, Plus, Search, Store, UserRound } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
@@ -21,8 +21,10 @@ import {
   listarClientes,
   listarDatasAbertas,
   listarHorariosLivres,
+  listarHorariosSemServico,
   listarProfissionaisComServicos,
   listarServicosComVariacoes,
+  listarSituacaoDosDiasDaAgenda,
   listarSituacaoDosDiasDoSalao,
   verificarEncaixe,
 } from '../../data/consultas.js'
@@ -52,6 +54,16 @@ import { mostrarAcimaDoRodape, rolarFaixaParaODia } from '../../utils/rolagem.js
 import { precoParaMostrar } from '../../utils/precos.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
+
+async function situacaoSemServico(profissionalId, datas) {
+  const dias = await listarSituacaoDosDiasDaAgenda(datas, profissionalId)
+  return dias.map((dia) => ({
+    data: dia.data,
+    aberto: dia.situacao !== 'fechado',
+    lotado: dia.situacao === 'lotado',
+    encerrado: false,
+  }))
+}
 
 function lerParametros(params, hoje, idLogado) {
   const data = params.get('data')
@@ -132,16 +144,14 @@ function NovoAgendamento() {
   const [base, setBase] = useState(null)
   const [busca, setBusca] = useState('')
   const [cliente, setCliente] = useState(null)
-  const [telefoneDaRota, setTelefoneDaRota] = useState(null)
-  const [cadastrando, setCadastrando] = useState(false)
-  const [novoNome, setNovoNome] = useState('')
   const [novoCelular, setNovoCelular] = useState('')
-  const [tentouCadastrar, setTentouCadastrar] = useState(false)
-  const [avisoDoCliente, setAvisoDoCliente] = useState('')
+  const [parecido, setParecido] = useState(null)
+  const clienteDecidido = useRef(null)
 
   const [buscaServico, setBuscaServico] = useState('')
   const [escolha, setEscolha] = useState([])
   const [servicoDoPainel, setServicoDoPainel] = useState(null)
+  const [duracaoSemServico, setDuracaoSemServico] = useState(null)
 
   const [profissionalId, setProfissionalId] = useState(inicial.profissionalId)
   const [diasAbertos, setDiasAbertos] = useState([])
@@ -181,10 +191,7 @@ function NovoAgendamento() {
       ])
       setBase({ clientes, servicos, profissionais, salao })
       const daRota = clientes.find((item) => item.id === inicial.clienteId)
-      if (daRota) {
-        setCliente({ nome: daRota.nome, telefone: daRota.telefone })
-        setTelefoneDaRota(daRota.telefone)
-      }
+      if (daRota) setCliente({ id: daRota.id, nome: daRota.nome, telefone: daRota.telefone })
     }
     carregar().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
   }, [inicial.clienteId])
@@ -203,45 +210,56 @@ function NovoAgendamento() {
   const possiveis = base ? profissionaisQueFazemTudo(base.profissionais, resumo.itens) : []
   const profissional = possiveis.find((item) => item.id === profissionalId) || null
   const profissionalAtual = base ? base.profissionais.find((item) => item.id === profissionalId) : null
-  const podeVerHorarios = resumo.quantidade > 0 && Boolean(profissional)
+  const intervaloDoSalao = base ? base.salao.intervalo_minutos : 30
+  const semServico = resumo.quantidade === 0
+  const duracao = semServico ? duracaoSemServico || intervaloDoSalao : resumo.duracaoTotal
+  const opcoesDeDuracao = [...new Set([intervaloDoSalao, 60, 90, 120])].sort((a, b) => a - b)
+  const podeVerHorarios = Boolean(profissional)
 
   useEffect(() => {
     if (!podeVerHorarios) return
     let atual = true
     async function carregarHorarios() {
       setHorarios(null)
-      const livres = await listarHorariosLivres(
-        data,
-        profissionalId,
-        resumo.duracaoTotal,
-        chaveDosServicos.split(',').map(Number),
-        null,
-        true,
-        JSON.parse(chaveDosItens),
-      )
+      const livres = chaveDosServicos
+        ? await listarHorariosLivres(
+            data,
+            profissionalId,
+            duracao,
+            chaveDosServicos.split(',').map(Number),
+            null,
+            true,
+            JSON.parse(chaveDosItens),
+          )
+        : await listarHorariosSemServico(data, profissionalId, duracao)
       if (atual) setHorarios(livres)
     }
     carregarHorarios().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
     return () => {
       atual = false
     }
-  }, [podeVerHorarios, data, profissionalId, resumo.duracaoTotal, chaveDosServicos, chaveDosItens])
+  }, [podeVerHorarios, data, profissionalId, duracao, chaveDosServicos, chaveDosItens])
 
   useEffect(() => {
     rolarFaixaParaODia(data)
   }, [data, diasAbertos])
 
   useEffect(() => {
+    if (!base || inicial.minutos === null || inicial.clienteId) return
+    const campo = document.getElementById('campo-nome-cliente')
+    if (campo) campo.focus()
+  }, [base, inicial.minutos, inicial.clienteId])
+
+  useEffect(() => {
     if (encaixe) mostrarAcimaDoRodape(document.getElementById('resultado-encaixe'))
   }, [encaixe])
 
-  const chaveDoEncaixe = data + '|' + profissionalId + '|' + resumo.duracaoTotal
+  const chaveDoEncaixe = data + '|' + profissionalId + '|' + duracao
   const horarioNaLista = Boolean(
     horario &&
       horario.origem === 'lista' &&
       horario.data === data &&
-      horarios &&
-      horarios.some((livre) => livre.minutos === horario.minutos),
+      (horarios === null || horarios.some((livre) => livre.minutos === horario.minutos)),
   )
   const encaixeValido = Boolean(
     horario && horario.origem === 'manual' && encaixe && encaixe.livre && encaixe.chave === chaveDoEncaixe,
@@ -249,7 +267,7 @@ function NovoAgendamento() {
   const horarioValido = podeVerHorarios && (horarioNaLista || encaixeValido)
 
   const sujo = Boolean(
-    (cliente && cliente.telefone !== telefoneDaRota) || escolha.length > 0 || observacao.trim() || horaDoEncaixe || (cadastrando && (novoNome || novoCelular)),
+    (cliente && cliente.id !== inicial.clienteId) || busca.trim() || novoCelular || escolha.length > 0 || observacao.trim() || horaDoEncaixe,
   )
 
   const bloqueio = useBlocker(
@@ -268,49 +286,19 @@ function NovoAgendamento() {
   }, [sujo])
 
   function escolherCliente(escolhido) {
-    setCliente({ nome: escolhido.nome, telefone: escolhido.telefone })
-    setAvisoDoCliente('')
-  }
-
-  function comecarCadastro() {
-    const digitos = busca.replace(/\D/g, '')
-    if (digitos.length >= 3) {
-      setNovoCelular(formatarCelular(digitos))
-      setNovoNome('')
-    } else {
-      setNovoNome(busca.trim())
-      setNovoCelular('')
-    }
-    setTentouCadastrar(false)
-    setCadastrando(true)
-  }
-
-  function usarNovoCliente() {
-    setTentouCadastrar(true)
-    if (erroDoNome(novoNome)) {
-      document.getElementById('campo-novo-nome').focus()
-      return
-    }
-    if (erroDoCelular(novoCelular)) {
-      document.getElementById('campo-novo-celular').focus()
-      return
-    }
-    const telefone = apenasDigitosDoCelular(novoCelular)
-    const existente = base.clientes.find((item) => item.telefone === telefone)
-    if (existente) {
-      setCliente({ nome: existente.nome, telefone: existente.telefone })
-      setAvisoDoCliente('Esse celular já é de ' + existente.nome + '. Usamos o cadastro que já existe.')
-    } else {
-      setCliente({ nome: novoNome.trim().replace(/\s+/g, ' '), telefone })
-      setAvisoDoCliente('')
-    }
-    setCadastrando(false)
+    setCliente({ id: escolhido.id, nome: escolhido.nome, telefone: escolhido.telefone })
+    setNovoCelular('')
+    clienteDecidido.current = null
   }
 
   function trocarCliente() {
     setCliente(null)
     setBusca('')
-    setAvisoDoCliente('')
+    clienteDecidido.current = null
+    requestAnimationFrame(() => {
+      const campo = document.getElementById('campo-nome-cliente')
+      if (campo) campo.focus()
+    })
   }
 
   function tocarNoServico(servico) {
@@ -359,9 +347,9 @@ function NovoAgendamento() {
     }
     setConferindo(true)
     const minutos = minutosDaHora(horaDoEncaixe)
-    const resultado = await verificarEncaixe(profissionalId, data, minutos, resumo.duracaoTotal)
+    const resultado = await verificarEncaixe(profissionalId, data, minutos, duracao)
     setConferindo(false)
-    const faixa = formatarMinutos(minutos) + ' às ' + formatarMinutos(minutos + resumo.duracaoTotal)
+    const faixa = formatarMinutos(minutos) + ' às ' + formatarMinutos(minutos + duracao)
 
     if (resultado.livre) {
       setEncaixe({ chave: chaveDoEncaixe, livre: true, faixa, foraDoExpediente: resultado.foraDoExpediente })
@@ -388,9 +376,17 @@ function NovoAgendamento() {
     secao.querySelector('h2').focus({ preventScroll: true })
   }
 
+  const nomeNovo = busca.trim().replace(/\s+/g, ' ')
+  const celularNovo = apenasDigitosDoCelular(novoCelular)
+  const donoDoCelular = !cliente && celularNovo.length >= 10 && base ? base.clientes.find((item) => item.telefone === celularNovo) : null
   const erros = {
-    cliente: cliente ? '' : 'Escolha ou cadastre o cliente.',
-    servicos: resumo.quantidade > 0 ? '' : 'Escolha pelo menos um serviço.',
+    cliente: cliente
+      ? ''
+      : erroDoNome(nomeNovo)
+        ? 'Digite o nome do cliente.'
+        : celularNovo && erroDoCelular(novoCelular)
+          ? 'Confira o celular ou deixe em branco.'
+          : '',
     profissional: profissional ? '' : 'Escolha um profissional que faça todos os serviços.',
     horario: horarioValido ? '' : 'Escolha um horário livre ou confira um encaixe.',
   }
@@ -399,10 +395,19 @@ function NovoAgendamento() {
     if (enviando.current) return
     setTentouAgendar(true)
     setErroGeral('')
-    const primeiroErro = ['cliente', 'servicos', 'profissional', 'horario'].find((chave) => erros[chave])
+    const primeiroErro = ['cliente', 'profissional', 'horario'].find((chave) => erros[chave])
     if (primeiroErro) {
       irPara('secao-' + primeiroErro)
       return
+    }
+    let quem = cliente || clienteDecidido.current
+    if (!quem) {
+      const igual = celularNovo ? null : base.clientes.find((item) => semAcento(item.nome).trim() === semAcento(nomeNovo))
+      if (igual) {
+        setParecido(igual)
+        return
+      }
+      quem = { novo: true }
     }
     if (!confirmouFora && horario.origem === 'manual' && encaixe && encaixe.foraDoExpediente) {
       setPerguntarFora(true)
@@ -414,24 +419,19 @@ function NovoAgendamento() {
     setSalvando(true)
     let continuaLivre = false
     if (horario.origem === 'lista') {
-      const livres = await listarHorariosLivres(
-        data,
-        profissionalId,
-        resumo.duracaoTotal,
-        servicoIds,
-        null,
-        true,
-        itensParaOBanco(resumo),
-      )
+      const livres = semServico
+        ? await listarHorariosSemServico(data, profissionalId, duracao)
+        : await listarHorariosLivres(data, profissionalId, duracao, servicoIds, null, true, itensParaOBanco(resumo))
       continuaLivre = livres.some((livre) => livre.minutos === horario.minutos)
     } else {
-      continuaLivre = Boolean((await verificarEncaixe(profissionalId, data, horario.minutos, resumo.duracaoTotal)).livre)
+      continuaLivre = Boolean((await verificarEncaixe(profissionalId, data, horario.minutos, duracao)).livre)
     }
 
     const resultado = continuaLivre
       ? await criarAgendamento({
-          nome: cliente.nome,
-          telefone: cliente.telefone,
+          clienteId: quem.id || null,
+          nome: quem.id ? quem.nome : nomeNovo,
+          telefone: quem.id ? null : novoCelular,
           profissionalId,
           inicio: new Date(instanteEmSaoPaulo(data, horario.minutos)).toISOString(),
           itens: resumo.itens.map((item) => ({
@@ -440,6 +440,7 @@ function NovoAgendamento() {
             preco: item.servico.tipo_preco === 'consulta' ? null : item.preco,
             duracao_min: item.duracao_min,
           })),
+          duracaoMin: duracao,
           observacoes: observacao.trim(),
           formaPagamento,
         })
@@ -449,7 +450,13 @@ function NovoAgendamento() {
       setErroGeral(
         resultado.erro === 'horario_ocupado'
           ? 'Esse horário acabou de ser ocupado. Escolha outro.'
-          : 'Não conseguimos salvar. Tente de novo.',
+          : resultado.erro === 'ja_passou'
+            ? 'Esse horário já passou. Escolha outro.'
+            : resultado.erro === 'nome_invalido'
+              ? 'Confira o nome do cliente.'
+              : resultado.erro === 'telefone_invalido'
+                ? 'Confira o celular do cliente.'
+                : 'Não conseguimos salvar. Tente de novo.',
       )
       if (resultado.erro === 'horario_ocupado') setHorario(null)
       setSalvando(false)
@@ -460,7 +467,7 @@ function NovoAgendamento() {
     saindoDeProposito.current = true
     navegar('/salao?data=' + data, {
       state: {
-        aviso: 'Agendado para ' + cliente.nome.split(' ')[0] + ' às ' + formatarMinutos(horario.minutos),
+        aviso: 'Agendado para ' + (quem.id ? quem.nome : nomeNovo).split(' ')[0] + ' às ' + formatarMinutos(horario.minutos),
         todos: profissionalId !== idLogado,
       },
     })
@@ -483,7 +490,7 @@ function NovoAgendamento() {
     )
   }
 
-  const encontrados = filtrarClientes(base.clientes, busca).slice(0, 6)
+  const encontrados = !cliente && busca.trim().length >= 2 ? filtrarClientes(base.clientes, busca).slice(0, 6) : []
   const servicosVisiveis = base.servicos.filter((servico) => semAcento(servico.nome).includes(semAcento(buscaServico).trim()))
   const itemDoPainel = servicoDoPainel ? resumo.itens.find((item) => item.servico.id === servicoDoPainel.id) : null
   const mostrarErro = (chave) => (tentouAgendar ? erros[chave] : '')
@@ -496,7 +503,7 @@ function NovoAgendamento() {
             <UserRound className="size-6 shrink-0 text-principal" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{cliente.nome}</span>
-              <span className="block text-texto-suave">{formatarCelular(cliente.telefone)}</span>
+              <span className="block text-texto-suave">{cliente.telefone ? formatarCelular(cliente.telefone) : 'Sem celular'}</span>
             </span>
             <button
               type="button"
@@ -506,56 +513,22 @@ function NovoAgendamento() {
               Trocar
             </button>
           </div>
-        ) : cadastrando ? (
-          <div className="flex flex-col gap-3 rounded-2xl border-2 border-borda bg-superficie p-3">
+        ) : (
+          <>
             <CampoTexto
-              id="campo-novo-nome"
-              rotulo="Nome"
-              valor={novoNome}
-              aoMudar={setNovoNome}
-              erro={tentouCadastrar ? erroDoNome(novoNome) : ''}
+              id="campo-nome-cliente"
+              rotulo="Nome do cliente"
+              valor={busca}
+              aoMudar={(valor) => {
+                setBusca(valor)
+                clienteDecidido.current = null
+              }}
               autoCompletar="off"
               limite={80}
               obrigatorio
             />
-            <CampoTexto
-              id="campo-novo-celular"
-              rotulo="Celular / WhatsApp"
-              tipo="tel"
-              valor={novoCelular}
-              aoMudar={(texto) => setNovoCelular(formatarCelular(texto))}
-              erro={tentouCadastrar ? erroDoCelular(novoCelular) : ''}
-              placeholder="(DDD) 9XXXX-XXXX"
-              modoDeEntrada="tel"
-              autoCompletar="off"
-              limite={20}
-              obrigatorio
-            />
-            <Botao larguraTotal aoClicar={usarNovoCliente}>
-              Usar este cliente
-            </Botao>
-            <button
-              type="button"
-              onClick={() => setCadastrando(false)}
-              className="min-h-12 font-semibold text-principal underline underline-offset-4"
-            >
-              Voltar para a busca
-            </button>
-          </div>
-        ) : (
-          <>
-            <CampoTexto
-              id="campo-busca-cliente"
-              rotulo="Buscar por nome ou celular"
-              tipo="search"
-              valor={busca}
-              aoMudar={setBusca}
-              autoCompletar="off"
-              limite={60}
-              acao={<Search className="mr-4 size-5 text-texto-suave" aria-hidden="true" />}
-            />
-            {busca.trim() && (
-              <ul className="flex flex-col gap-2" aria-label="Clientes encontrados">
+            {encontrados.length > 0 && (
+              <ul className="flex flex-col gap-2" aria-label="Clientes parecidos">
                 {encontrados.map((item) => (
                   <li key={item.id}>
                     <button
@@ -564,20 +537,27 @@ function NovoAgendamento() {
                       className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border-2 border-borda bg-superficie px-3 text-left"
                     >
                       <span className="font-semibold">{item.nome}</span>
-                      <span className="shrink-0 text-texto-suave">{formatarCelular(item.telefone)}</span>
+                      <span className="shrink-0 text-texto-suave">{item.telefone ? formatarCelular(item.telefone) : 'Sem celular'}</span>
                     </button>
                   </li>
                 ))}
-                {encontrados.length === 0 && <li className="text-texto-suave">Nenhum cliente encontrado.</li>}
               </ul>
             )}
-            <Botao variante="secundario" larguraTotal aoClicar={comecarCadastro}>
-              <UserPlus className="size-5" aria-hidden="true" />
-              Cadastrar novo cliente
-            </Botao>
+            <CampoTexto
+              id="campo-celular-cliente"
+              rotulo="Celular"
+              tipo="tel"
+              valor={novoCelular}
+              aoMudar={(texto) => setNovoCelular(formatarCelular(texto))}
+              placeholder="(DDD) 9XXXX-XXXX"
+              modoDeEntrada="tel"
+              autoCompletar="off"
+              limite={20}
+              opcional
+              ajuda={donoDoCelular ? 'Esse celular já é de ' + donoDoCelular.nome + '. O agendamento vai para o cadastro dele.' : undefined}
+            />
           </>
         )}
-        {avisoDoCliente && <p className="text-texto-suave">{avisoDoCliente}</p>}
       </Secao>
 
       <Secao id="secao-servicos" numero="2" titulo="Serviços" erro={mostrarErro('servicos')}>
@@ -604,9 +584,24 @@ function NovoAgendamento() {
           ))}
           {servicosVisiveis.length === 0 && <li className="text-texto-suave">Nenhum serviço com esse nome.</li>}
         </ul>
+        {semServico && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-medium">Sem serviço: quanto tempo reservar?</legend>
+            <div className="flex flex-wrap gap-2">
+              {opcoesDeDuracao.map((minutos) => (
+                <Chip key={minutos} aoClicar={() => setDuracaoSemServico(minutos)} selecionado={duracao === minutos}>
+                  {formatarDuracao(minutos)}
+                </Chip>
+              ))}
+            </div>
+            <p className="font-semibold" aria-live="polite">
+              Sem serviço · {formatarDuracao(duracao)} · a combinar
+            </p>
+          </fieldset>
+        )}
         {resumo.quantidade > 0 && (
           <p className="font-semibold" aria-live="polite">
-            {textoDaQuantidade(resumo.quantidade)} · {formatarDuracao(resumo.duracaoTotal)} · {textoDoValorTotal(resumo)}
+            {textoDaQuantidade(resumo.quantidade)} · {formatarDuracao(duracao)} · {textoDoValorTotal(resumo)}
           </p>
         )}
       </Secao>
@@ -664,7 +659,7 @@ function NovoAgendamento() {
         </div>
 
         {!podeVerHorarios && (
-          <p className="text-texto-suave">Escolha os serviços e o profissional para ver os horários livres.</p>
+          <p className="text-texto-suave">Escolha o profissional para ver os horários livres.</p>
         )}
         {podeVerHorarios && horarios === null && <Esqueleto classes="h-32 w-full" />}
         {podeVerHorarios && horarios !== null && horarios.length === 0 && (
@@ -718,7 +713,7 @@ function NovoAgendamento() {
                     setHoraDoEncaixe(valor)
                     setEncaixe(null)
                   }}
-                  ajuda={'Duração: ' + formatarDuracao(resumo.duracaoTotal) + '. Não pode bater com outro atendimento ou bloqueio.'}
+                  ajuda={'Duração: ' + formatarDuracao(duracao) + '. Não pode bater com outro atendimento ou bloqueio.'}
                 />
                 <Botao variante="secundario" larguraTotal carregando={conferindo} aoClicar={conferirEncaixe}>
                   Conferir encaixe
@@ -785,17 +780,14 @@ function NovoAgendamento() {
       <RodapeFixo>
         <p className="text-center">
           <span className="block truncate font-semibold">
-            {cliente ? cliente.nome : 'Sem cliente'} ·{' '}
-            {resumo.quantidade > 0 ? resumo.itens.map((item) => item.nome).join(' + ') : 'sem serviços'}
+            {(cliente ? cliente.nome : nomeNovo || 'Sem cliente') +
+              ' · ' +
+              (horarioValido ? formatarDataCurta(data) + ' · ' + formatarMinutos(horario.minutos) : 'sem horário')}
           </span>
-          <span className="block text-texto-suave">
-            {horarioValido
-              ? formatarDataCurta(data) +
-                ' · ' +
-                formatarMinutos(horario.minutos) +
-                ' às ' +
-                formatarMinutos(horario.minutos + resumo.duracaoTotal)
-              : 'Sem horário escolhido'}
+          <span className="block truncate text-texto-suave">
+            {(resumo.quantidade > 0 ? resumo.itens.map((item) => item.nome).join(' + ') : 'Sem serviço') +
+              ' · ' +
+              formatarDuracao(duracao)}
           </span>
         </p>
         {erroGeral && <MensagemErro texto={erroGeral} />}
@@ -824,9 +816,46 @@ function NovoAgendamento() {
         dataSelecionada={data}
         balcao
         chaveDosDias={JSON.stringify([profissionalId, chaveDosItens])}
-        carregarDias={(datas) => listarSituacaoDosDiasDoSalao(profissionalId, JSON.parse(chaveDosItens), datas)}
+        carregarDias={(datas) => (semServico ? situacaoSemServico(profissionalId, datas) : listarSituacaoDosDiasDoSalao(profissionalId, JSON.parse(chaveDosItens), datas))}
         aoEscolher={escolherNoCalendario}
       />
+
+      <Dialogo
+        aberto={Boolean(parecido)}
+        titulo={parecido ? 'Já existe ' + parecido.nome + '. É ela?' : ''}
+        aoFechar={() => setParecido(null)}
+      >
+        {parecido && (
+          <>
+            <p className="text-texto-suave">
+              {parecido.telefone ? 'Celular ' + formatarCelular(parecido.telefone) + '.' : 'Cadastro sem celular.'}
+            </p>
+            <div className="flex flex-col gap-2">
+              <Botao
+                larguraTotal
+                aoClicar={() => {
+                  clienteDecidido.current = { id: parecido.id, nome: parecido.nome, telefone: parecido.telefone }
+                  setParecido(null)
+                  agendar()
+                }}
+              >
+                Usar o cadastro
+              </Botao>
+              <Botao
+                variante="secundario"
+                larguraTotal
+                aoClicar={() => {
+                  clienteDecidido.current = { novo: true }
+                  setParecido(null)
+                  agendar()
+                }}
+              >
+                Criar outro
+              </Botao>
+            </div>
+          </>
+        )}
+      </Dialogo>
 
       <Dialogo
         aberto={perguntarFora}

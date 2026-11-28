@@ -138,6 +138,14 @@ export function situacaoDoDiaNaAgenda({ data, agendamentos, bloqueios, turnos, p
   return lista.some((item) => item.tipo === 'livre') ? 'livre' : 'lotado'
 }
 
+export function horariosQueCabem(lista, intervalo, duracao) {
+  const livres = new Set(lista.filter((item) => item.tipo === 'livre').map((item) => item.inicio))
+  const passos = Math.max(1, Math.ceil(duracao / intervalo))
+  return [...livres]
+    .filter((inicio) => Array.from({ length: passos }, (_, indice) => inicio + indice * intervalo).every((minutos) => livres.has(minutos)))
+    .sort((a, b) => a - b)
+}
+
 export function mensagemParaOCliente(agendamento, nomeDoSalao) {
   const inicio = partesEmSaoPaulo(agendamento.inicio)
   return (
@@ -162,6 +170,7 @@ export function valorDoAgendamento(agendamento) {
   if (agendamento.status === 'concluido' && agendamento.valor_total !== null && agendamento.valor_total !== undefined) {
     return { total: agendamento.valor_total, temValor: true, aPartir: false, aCombinar: false }
   }
+  if (agendamento.servicos.length === 0) return { total: 0, temValor: false, aPartir: false, aCombinar: true }
   let total = 0
   let temValor = false
   let aPartir = false

@@ -11,6 +11,7 @@ export const codigosDoBanco = [
   'horario_invalido',
   'horario_ocupado',
   'horarios_sobrepostos',
+  'ja_passou',
   'limite_de_agendamentos',
   'mudanca_invalida',
   'muito_distante',

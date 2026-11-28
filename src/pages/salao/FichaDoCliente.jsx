@@ -22,9 +22,12 @@ const estiloDoLink =
 
 function ItemDoAgendamento({ agendamento, aoAbrir }) {
   const inicio = partesEmSaoPaulo(agendamento.inicio)
-  const servicos = agendamento.servicos
-    .map((item) => (item.variacao ? item.servico.nome + ' · ' + item.variacao.nome : item.servico.nome))
-    .join(' + ')
+  const servicos =
+    agendamento.servicos.length === 0
+      ? 'Sem serviço'
+      : agendamento.servicos
+          .map((item) => (item.variacao ? item.servico.nome + ' · ' + item.variacao.nome : item.servico.nome))
+          .join(' + ')
   return (
     <button
       type="button"
@@ -163,18 +166,25 @@ function FichaDoCliente() {
       <section className="flex flex-col gap-3">
         <div>
           <h2 className="text-2xl font-semibold">{cliente.nome}</h2>
-          <p className="text-texto-suave">{formatarCelular(cliente.telefone)}</p>
+          <p className="text-texto-suave">{cliente.telefone ? formatarCelular(cliente.telefone) : 'Sem celular'}</p>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <a href={'tel:+55' + cliente.telefone} className={estiloDoLink}>
+        {cliente.telefone ? (
+          <div className="grid grid-cols-2 gap-2">
+            <a href={'tel:+55' + cliente.telefone} className={estiloDoLink}>
+              <Phone className="size-5" aria-hidden="true" />
+              Ligar
+            </a>
+            <Botao variante="secundario" linkExterno={linkDoWhatsapp('55' + cliente.telefone, mensagem)}>
+              <MessageCircle className="size-5" aria-hidden="true" />
+              WhatsApp
+            </Botao>
+          </div>
+        ) : (
+          <Botao para={'/salao/clientes/' + cliente.id + '/editar'} variante="secundario" larguraTotal>
             <Phone className="size-5" aria-hidden="true" />
-            Ligar
-          </a>
-          <Botao variante="secundario" linkExterno={linkDoWhatsapp('55' + cliente.telefone, mensagem)}>
-            <MessageCircle className="size-5" aria-hidden="true" />
-            WhatsApp
+            Completar o celular
           </Botao>
-        </div>
+        )}
         <Botao para={'/salao/novo?cliente=' + cliente.id} larguraTotal>
           <CalendarPlus className="size-5" aria-hidden="true" />
           Novo agendamento

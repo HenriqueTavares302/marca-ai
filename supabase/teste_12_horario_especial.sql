@@ -230,6 +230,13 @@ begin
   ) as s (id, nome, telefone, observacoes)
   where c.id = s.id and c.salao_id = '00000000-0000-4000-8000-000000000001';
 
+  if exists (
+    select 1 from information_schema.columns c
+    where c.table_schema = 'public' and c.table_name = 'clientes' and c.column_name = 'removido_em'
+  ) then
+    execute $c$update public.clientes set removido_em = null where salao_id = '00000000-0000-4000-8000-000000000001' and id between 1 and 8 and removido_em is not null$c$;
+  end if;
+
   delete from public.profissional_variacoes where salao_id = '00000000-0000-4000-8000-000000000001';
   delete from public.servico_variacoes where salao_id = '00000000-0000-4000-8000-000000000001' and id > 9;
   delete from public.servicos where salao_id = '00000000-0000-4000-8000-000000000001' and id > 12;

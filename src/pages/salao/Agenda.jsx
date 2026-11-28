@@ -49,6 +49,7 @@ function plural(quantidade, singular, pluralDaPalavra) {
 }
 
 function nomeDosServicos(agendamento) {
+  if (agendamento.servicos.length === 0) return 'Sem serviço'
   return agendamento.servicos
     .map((item) => (item.variacao ? item.servico.nome + ' · ' + item.variacao.nome : item.servico.nome))
     .join(' + ')

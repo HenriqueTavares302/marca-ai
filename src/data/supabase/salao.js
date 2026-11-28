@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase.js'
-import { situacaoDoDiaNaAgenda } from '../../utils/agenda.js'
+import { horariosQueCabem, montarListaDoDia, situacaoDoDiaNaAgenda } from '../../utils/agenda.js'
 import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
 import { agendamentosForaDoHorario, errosDosHorarios, horariosDosDias } from '../../utils/expediente.js'
 import { diaDaSemana, hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
@@ -18,9 +18,9 @@ import { buscarVitrine, limparCacheDaVitrine } from './vitrine.js'
 
 export const colunasDoAgendamento =
   'id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_pagamento, pago, forma_recebida, observacoes, criado_em, ' +
-  'cliente:clientes(id, nome, telefone), itens:agendamento_servicos(servico_id, variacao_id, preco, duracao_min)'
+  'cliente:clientes(id, nome, telefone, removido_em), itens:agendamento_servicos(servico_id, variacao_id, preco, duracao_min)'
 
-const colunasDoCliente = 'id, nome, telefone, email, observacoes, criado_em'
+const colunasDoCliente = 'id, nome, telefone, email, observacoes, criado_em, removido_em'
 
 function numeroOuNulo(valor) {
   if (valor === null || valor === undefined) return null
@@ -101,7 +101,7 @@ function completarAgendamento(agendamento, catalogo) {
     forma_recebida: agendamento.forma_recebida,
     observacoes: agendamento.observacoes,
     criado_em: agendamento.criado_em,
-    cliente: agendamento.cliente || { id: agendamento.cliente_id, nome: 'Cliente', telefone: null },
+    cliente: agendamento.cliente || { id: agendamento.cliente_id, nome: 'Cliente', telefone: null, removido_em: null },
     profissional: catalogo.profissionais.find((profissional) => profissional.id === agendamento.profissional_id) || null,
     servicos: (agendamento.itens || []).map((item) => ({
       agendamento_id: agendamento.id,
@@ -158,6 +158,29 @@ export async function listarAgendaDoDia(data, profissionalId) {
     turnos,
     salaoAberto,
   }
+}
+
+export async function listarHorariosSemServico(data, profissionalId, duracao) {
+  const filtro = await filtroDoProfissional(profissionalId)
+  const [dia, vitrine] = await Promise.all([listarAgendaDoDia(data, filtro), buscarVitrine()])
+  if (vitrine.erro) throw new ErroDosDados(vitrine.erro)
+  const intervalo = vitrine.dados.salao.intervalo_minutos
+  const agora = partesEmSaoPaulo(Date.now())
+  const lista = montarListaDoDia({
+    data,
+    agendamentos: dia.agendamentos,
+    bloqueios: dia.bloqueios,
+    turnos: dia.turnos,
+    profissionais: dia.profissionais,
+    intervalo,
+    hoje: agora.data,
+    agoraMinutos: agora.minutosDoDia,
+  })
+  return horariosQueCabem(lista, intervalo, duracao).map((minutos) => ({
+    minutos,
+    hora: String(Math.floor(minutos / 60)).padStart(2, '0') + ':' + String(minutos % 60).padStart(2, '0'),
+    profissionalId: filtro,
+  }))
 }
 
 export async function listarSituacaoDosDiasDaAgenda(datas, profissionalId) {
@@ -220,7 +243,7 @@ export async function removerDaAgenda(ids) {
 }
 
 export async function listarClientes() {
-  const lista = await ler((c) => c.from('clientes').select(colunasDoCliente).not('telefone', 'is', null))
+  const lista = await ler((c) => c.from('clientes').select(colunasDoCliente).is('removido_em', null))
   return lista.sort((a, b) => a.nome.localeCompare(b.nome))
 }
 
@@ -293,19 +316,30 @@ export async function listarSituacaoDosDiasDoSalao(profissionalId, itens, datas)
   })
 }
 
-export async function criarAgendamentoNoSalao({ nome, telefone, profissionalId, inicio, itens, observacoes, formaPagamento }) {
+export async function criarAgendamentoNoSalao({
+  clienteId,
+  nome,
+  telefone,
+  profissionalId,
+  inicio,
+  itens,
+  duracaoMin,
+  observacoes,
+  formaPagamento,
+}) {
   const eu = await quemSouEu()
-  const resultado = await executar((c) =>
-    c.rpc('salao_criar_agendamento', {
-      p_itens: itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id })),
-      p_profissional_id: eu.papel === 'dono' ? profissionalId : eu.id,
-      p_inicio: inicio,
-      p_nome: nome,
-      p_telefone: apenasDigitosDoCelular(telefone),
-      p_observacoes: observacoes || null,
-      p_forma_pagamento: formaPagamento === 'pix' ? 'pix' : 'salao',
-    }),
-  )
+  const parametros = {
+    p_itens: itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id })),
+    p_profissional_id: eu.papel === 'dono' ? profissionalId : eu.id,
+    p_inicio: inicio,
+    p_cliente_id: clienteId || null,
+    p_nome: clienteId ? null : nome,
+    p_telefone: clienteId ? null : apenasDigitosDoCelular(telefone) || null,
+    p_observacoes: observacoes || null,
+    p_forma_pagamento: formaPagamento === 'pix' ? 'pix' : 'salao',
+  }
+  if (itens.length === 0) parametros.p_duracao_min = duracaoMin
+  const resultado = await executar((c) => c.rpc('salao_criar_agendamento', parametros))
   if (resultado.erro) return { erro: resultado.erro }
   const catalogo = await lerCatalogoDoSalao()
   const [agendamento] = await lerAgendamentos((q) => q.eq('id', resultado.dados))
@@ -564,7 +598,7 @@ function resumoDoCliente(cliente, agendamentos) {
 
 export async function listarClientesDoSalao() {
   const [clientes, agendamentos] = await Promise.all([
-    ler((c) => c.from('clientes').select(colunasDoCliente).not('telefone', 'is', null)),
+    ler((c) => c.from('clientes').select(colunasDoCliente).is('removido_em', null)),
     ler((c) => c.from('agendamentos').select('cliente_id, status, inicio')),
   ])
   return clientes.map((cliente) => resumoDoCliente(cliente, agendamentos))
@@ -572,7 +606,7 @@ export async function listarClientesDoSalao() {
 
 export async function buscarFichaDoCliente(id) {
   const cliente = await ler((c) => c.from('clientes').select(colunasDoCliente).eq('id', id).maybeSingle())
-  if (!cliente || !cliente.telefone) return null
+  if (!cliente || cliente.removido_em) return null
   const [catalogo, dele] = await Promise.all([lerCatalogoDoSalao(), lerAgendamentos((q) => q.eq('cliente_id', id))])
   const agora = Date.now()
   const completos = dele.map((agendamento) => completarAgendamento(agendamento, catalogo))
@@ -593,8 +627,11 @@ export async function buscarFichaDoCliente(id) {
 
 async function clientesParaConferir(dados) {
   const telefone = apenasDigitosDoCelular(dados.celular)
-  const filtro = dados.id ? 'telefone.eq.' + telefone + ',id.eq.' + Number(dados.id) : 'telefone.eq.' + telefone
-  return ler((c) => c.from('clientes').select('id, nome, telefone').or(filtro))
+  const partes = []
+  if (telefone) partes.push('telefone.eq.' + telefone)
+  if (dados.id) partes.push('id.eq.' + Number(dados.id))
+  if (partes.length === 0) return []
+  return ler((c) => c.from('clientes').select('id, nome, telefone, removido_em').or(partes.join(',')))
 }
 
 export async function conferirCliente(dados) {
@@ -606,13 +643,13 @@ const celularDeOutroCliente = 'Já existe um cliente com esse celular. Fale com 
 export async function salvarCliente(dados) {
   const lista = await clientesParaConferir(dados)
   const atual = dados.id ? lista.find((cliente) => cliente.id === dados.id) : null
-  if (dados.id && (!atual || !atual.telefone)) return { erro: 'nao_encontrado' }
+  if (dados.id && (!atual || atual.removido_em)) return { erro: 'nao_encontrado' }
   const erros = errosDoCliente(dados, lista)
   if (Object.keys(erros).length > 0) return { erro: 'invalido', erros }
 
   const campos = {
     nome: dados.nome.trim().replace(/\s+/g, ' '),
-    telefone: apenasDigitosDoCelular(dados.celular),
+    telefone: apenasDigitosDoCelular(dados.celular) || null,
     observacoes: String(dados.observacoes || '').trim() || null,
   }
   const eu = await quemSouEu()

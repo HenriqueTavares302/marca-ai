@@ -11,10 +11,14 @@ import PrecoDoServico from './PrecoDoServico.jsx'
 import { atualizarStatusAgendamento } from '../data/consultas.js'
 import { mensagemParaOCliente, textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../utils/agenda.js'
 import { apenasDigitosDoCelular, formatarCelular } from '../utils/cliente.js'
-import { formatarDataCurta, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
+import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
 import { partesEmSaoPaulo } from '../utils/fuso.js'
 import { formasRecebidas } from '../utils/resumo.js'
 import { lerPreco, textoDoPreco } from '../utils/servico.js'
+
+function formatarDuracaoDoAtendimento(agendamento) {
+  return formatarDuracao(Math.round((new Date(agendamento.fim) - new Date(agendamento.inicio)) / 60000))
+}
 
 const estiloDeBotaoComoLink =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal [&>svg]:shrink-0'
@@ -54,10 +58,20 @@ function DetalheDoAtendimento({
           <p className="text-center text-texto-suave">{formatarCelular(telefone)}</p>
         </>
       ) : (
-        <p className="text-texto-suave">Os dados deste cliente foram removidos.</p>
+        <p className="text-texto-suave">
+          {agendamento.cliente.removido_em
+            ? 'Os dados deste cliente foram removidos.'
+            : 'Cliente sem celular. Dá para completar na ficha do cliente.'}
+        </p>
       )}
 
       <ul className="divide-y divide-borda rounded-2xl border-2 border-borda px-4">
+        {agendamento.servicos.length === 0 && (
+          <li className="flex items-start justify-between gap-3 py-2">
+            <span>Sem serviço</span>
+            <span className="text-texto-suave">{formatarDuracaoDoAtendimento(agendamento)}</span>
+          </li>
+        )}
         {agendamento.servicos.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-3 py-2">
             <span>{item.variacao ? item.servico.nome + ' · ' + item.variacao.nome : item.servico.nome}</span>
@@ -139,6 +153,7 @@ function DetalheDoAtendimento({
 }
 
 function avisoDoValor(agendamento) {
+  if (agendamento.servicos.length === 0) return 'Agendamento sem serviço: digite o valor cobrado.'
   if (agendamento.servicos.some((item) => item.preco === null)) {
     return 'Tem serviço sob consulta: digite o valor combinado.'
   }

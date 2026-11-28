@@ -166,7 +166,7 @@ function FormularioDeCliente() {
         modoDeEntrada="tel"
         autoCompletar="off"
         limite={20}
-        obrigatorio
+        opcional
       />
       <CampoTexto
         id="campo-cliente-observacoes"

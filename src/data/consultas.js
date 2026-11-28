@@ -27,6 +27,7 @@ export {
   listarHorariosEspeciais,
   listarHorariosEspeciaisDoSalao,
   listarHorariosLivres,
+  listarHorariosSemServico,
   listarMeusAgendamentos,
   listarProfissionaisAtivos,
   listarProfissionaisComServicos,

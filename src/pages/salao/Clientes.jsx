@@ -112,7 +112,7 @@ function Clientes() {
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-semibold">{cliente.nome}</span>
-                  <span>{formatarCelular(cliente.telefone)}</span>
+                  <span>{cliente.telefone ? formatarCelular(cliente.telefone) : 'Sem celular'}</span>
                   <span className="text-texto-suave">
                     {textoDoUltimoAtendimento(cliente.ultimo_atendimento, hoje)} ·{' '}
                     {textoDaQuantidadeDeAtendimentos(cliente.atendimentos)}
