@@ -32,6 +32,8 @@ export function traduzirVitrine(resposta) {
       antecedencia_minima_minutos: numeroOuNulo(salao.antecedencia_minima_minutos),
       cancelamento_minimo_minutos: numeroOuNulo(salao.cancelamento_minimo_minutos),
       pix_ativo: salao.pix_ativo === true,
+      pix_cobranca: salao.pix_ativo === true ? salao.pix_cobranca || 'inteiro' : null,
+      pix_sinal: numeroOuNulo(salao.pix_sinal),
       fuso_horario: salao.fuso_horario || 'America/Sao_Paulo',
     },
     profissionais: lista(resposta.profissionais).map((profissional) => ({
@@ -134,6 +136,11 @@ function traduzirItem(item, vitrine) {
   }
 }
 
+function traduzirPix(pix) {
+  if (!pix || typeof pix.chave !== 'string' || typeof pix.nome !== 'string' || typeof pix.cidade !== 'string') return null
+  return { chave: pix.chave, nome: pix.nome, cidade: pix.cidade }
+}
+
 export function traduzirAgendamento(resposta, vitrine) {
   if (!resposta || typeof resposta !== 'object' || !Number.isInteger(resposta.id)) return null
   const profissional = resposta.profissional || {}
@@ -145,6 +152,8 @@ export function traduzirAgendamento(resposta, vitrine) {
     valor_total: numeroOuNulo(resposta.valor_total),
     forma_pagamento: resposta.forma_pagamento,
     pago: resposta.pago === true,
+    valor_pix: numeroOuNulo(resposta.valor_pix),
+    pix: traduzirPix(resposta.pix),
     pode_alterar: resposta.pode_alterar === true,
     profissional_id: profissional.id ?? null,
     profissional: { id: profissional.id ?? null, nome: profissional.nome || '', foto_url: profissional.foto_url ?? null },

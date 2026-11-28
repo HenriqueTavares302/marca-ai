@@ -47,10 +47,11 @@ import {
   semAcento,
 } from '../../utils/cliente.js'
 import { diasDaFaixa, limiteDoBalcao, quantidadeDeDiasDaFaixa } from '../../utils/calendarioDoMes.js'
-import { formatarDataCurta, formatarDuracao } from '../../utils/formatos.js'
+import { formatarDataCurta, formatarDuracao, formatarPreco } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos, minutosDaHora } from '../../utils/horariosLivres.js'
 import { mostrarAcimaDoRodape, rolarFaixaParaODia } from '../../utils/rolagem.js'
+import { valorDoPix } from '../../utils/pix.js'
 import { precoParaMostrar } from '../../utils/precos.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
@@ -205,6 +206,14 @@ function NovoAgendamento() {
 
   const resumo = base ? resumirEscolha(escolha, base.servicos, profissionalId) : resumirEscolha([], [])
   const servicoIds = resumo.itens.map((item) => item.servico.id)
+  const pixDoBalcao =
+    base && base.salao.pix_ativo
+      ? valorDoPix(
+          base.salao.pix_cobranca,
+          base.salao.pix_sinal,
+          resumo.itens.map((item) => (item.servico.tipo_preco === 'consulta' ? null : item.preco)),
+        )
+      : null
   const chaveDosServicos = servicoIds.join(',')
   const chaveDosItens = JSON.stringify(itensParaOBanco(resumo))
   const possiveis = base ? profissionaisQueFazemTudo(base.profissionais, resumo.itens) : []
@@ -442,7 +451,7 @@ function NovoAgendamento() {
           })),
           duracaoMin: duracao,
           observacoes: observacao.trim(),
-          formaPagamento,
+          formaPagamento: pixDoBalcao === null ? 'salao' : formaPagamento,
         })
       : { erro: 'horario_ocupado' }
 
@@ -456,8 +465,11 @@ function NovoAgendamento() {
               ? 'Confira o nome do cliente.'
               : resultado.erro === 'telefone_invalido'
                 ? 'Confira o celular do cliente.'
-                : 'Não conseguimos salvar. Tente de novo.',
+                : resultado.erro === 'forma_de_pagamento_invalida'
+                  ? 'O Pix não está disponível para este agendamento. Ficou "No salão": confira e agende de novo.'
+                  : 'Não conseguimos salvar. Tente de novo.',
       )
+      if (resultado.erro === 'forma_de_pagamento_invalida') setFormaPagamento('salao')
       if (resultado.erro === 'horario_ocupado') setHorario(null)
       setSalvando(false)
       enviando.current = false
@@ -749,12 +761,12 @@ function NovoAgendamento() {
           multilinha
           limite={200}
         />
-        {base.salao.pix_ativo ? (
+        {pixDoBalcao !== null ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 font-medium">Pagamento</legend>
             {[
               { valor: 'salao', titulo: 'No salão' },
-              { valor: 'pix', titulo: 'Pix' },
+              { valor: 'pix', titulo: 'Pix · ' + formatarPreco(pixDoBalcao) + ' (mostre o QR Code na Agenda)' },
             ].map((opcao) => (
               <label key={opcao.valor} className="flex min-h-12 cursor-pointer items-center gap-3">
                 <input

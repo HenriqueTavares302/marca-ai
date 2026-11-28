@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, LogOut, Store } from 'lucide-react'
+import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, LogOut, QrCode, Store } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
-import { sair } from '../../utils/sessao.js'
+import { papelLogado, sair } from '../../utils/sessao.js'
 
 const itensDoMenu = [
   {
@@ -31,6 +31,13 @@ const itensDoMenu = [
     icone: CalendarOff,
   },
   {
+    caminho: '/salao/configuracoes/pix',
+    titulo: 'Pagamento pelo Pix',
+    explicacao: 'Chave Pix, sinal e QR Code de teste.',
+    icone: QrCode,
+    soDono: true,
+  },
+  {
     caminho: '/',
     titulo: 'Ver como cliente',
     explicacao: 'Abre a vitrine do salão.',
@@ -51,7 +58,7 @@ function Configuracoes() {
     <>
       <nav aria-label="Ajustes">
         <ul className="flex flex-col gap-3">
-          {itensDoMenu.map((item) => (
+          {itensDoMenu.filter((item) => !item.soDono || papelLogado() === 'dono').map((item) => (
             <li key={item.caminho}>
               <Link
                 to={item.caminho}

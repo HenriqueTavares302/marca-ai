@@ -17,7 +17,7 @@ import { traduzirDias, traduzirHorariosLivres } from './traducoes.js'
 import { buscarVitrine, limparCacheDaVitrine } from './vitrine.js'
 
 export const colunasDoAgendamento =
-  'id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_pagamento, pago, forma_recebida, observacoes, criado_em, ' +
+  'id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_pagamento, pago, valor_pix, forma_recebida, observacoes, criado_em, ' +
   'cliente:clientes(id, nome, telefone, removido_em), itens:agendamento_servicos(servico_id, variacao_id, preco, duracao_min)'
 
 const colunasDoCliente = 'id, nome, telefone, email, observacoes, criado_em, removido_em'
@@ -98,6 +98,7 @@ function completarAgendamento(agendamento, catalogo) {
     valor_total: numeroOuNulo(agendamento.valor_total),
     forma_pagamento: agendamento.forma_pagamento,
     pago: agendamento.pago,
+    valor_pix: numeroOuNulo(agendamento.valor_pix),
     forma_recebida: agendamento.forma_recebida,
     observacoes: agendamento.observacoes,
     criado_em: agendamento.criado_em,
@@ -240,6 +241,42 @@ export async function atualizarStatusAgendamento(id, novoStatus, recebimento = n
 
 export async function removerDaAgenda(ids) {
   return executar((c) => c.rpc('remover_da_agenda', { p_ids: ids }))
+}
+
+const colunasDoPix = 'pix_ativo, pix_tipo_chave, pix_chave, pix_nome, pix_cidade, pix_cobranca, pix_sinal'
+
+export async function buscarPixDoSalao() {
+  const salao = await ler((c) => c.from('salao').select(colunasDoPix).single())
+  return {
+    ativo: salao.pix_ativo === true,
+    tipo: salao.pix_tipo_chave || 'aleatoria',
+    chave: salao.pix_chave || '',
+    nome: salao.pix_nome || '',
+    cidade: salao.pix_cidade || '',
+    cobranca: salao.pix_cobranca || 'inteiro',
+    sinal: numeroOuNulo(salao.pix_sinal),
+    completo: Boolean(salao.pix_chave && salao.pix_nome && salao.pix_cidade),
+  }
+}
+
+export async function salvarPix(dados) {
+  const resultado = await executar((c) =>
+    c.rpc('salvar_pix', {
+      p_ativo: dados.ativo,
+      p_tipo_chave: dados.tipo,
+      p_chave: dados.chave,
+      p_nome: dados.nome,
+      p_cidade: dados.cidade,
+      p_cobranca: dados.cobranca,
+      p_sinal: dados.cobranca === 'inteiro' ? null : dados.sinal,
+    }),
+  )
+  if (!resultado.erro) limparCacheDaVitrine()
+  return resultado
+}
+
+export async function marcarPixPago(id, pago) {
+  return executar((c) => c.rpc('marcar_pix_pago', { p_agendamento_id: id, p_pago: pago }))
 }
 
 export async function listarClientes() {

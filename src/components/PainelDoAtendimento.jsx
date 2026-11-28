@@ -1,20 +1,24 @@
 import { useState } from 'react'
-import { CircleCheck, CircleX, EyeOff, MessageCircle, MessageSquareText, Phone, RotateCcw, UserX } from 'lucide-react'
+import { CircleCheck, CircleX, EyeOff, MessageCircle, MessageSquareText, Phone, QrCode, RotateCcw, UserX } from 'lucide-react'
+import BlocoDoPix from './BlocoDoPix.jsx'
 import Botao from './Botao.jsx'
 import CampoTexto from './CampoTexto.jsx'
 import ChipDeStatus from './ChipDeStatus.jsx'
+import ChipDoPix from './ChipDoPix.jsx'
 import Dialogo from './Dialogo.jsx'
 import MensagemErro from './MensagemErro.jsx'
 import OpcaoDeEscolha from './OpcaoDeEscolha.jsx'
 import PainelInferior from './PainelInferior.jsx'
 import PrecoDoServico from './PrecoDoServico.jsx'
-import { atualizarStatusAgendamento } from '../data/consultas.js'
+import { atualizarStatusAgendamento, buscarPixDoSalao, marcarPixPago } from '../data/consultas.js'
 import { mensagemParaOCliente, textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../utils/agenda.js'
 import { apenasDigitosDoCelular, formatarCelular } from '../utils/cliente.js'
 import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
 import { partesEmSaoPaulo } from '../utils/fuso.js'
 import { formasRecebidas } from '../utils/resumo.js'
+import { detalheDoPix, txidDoAgendamento } from '../utils/pix.js'
 import { lerPreco, textoDoPreco } from '../utils/servico.js'
+import { papelLogado } from '../utils/sessao.js'
 
 function formatarDuracaoDoAtendimento(agendamento) {
   return formatarDuracao(Math.round((new Date(agendamento.fim) - new Date(agendamento.inicio)) / 60000))
@@ -31,6 +35,8 @@ function DetalheDoAtendimento({
   aoPedirConclusao,
   aoPedirCancelamento,
   aoRemoverDaAgenda,
+  aoMarcarPix,
+  aoMostrarPix,
 }) {
   const telefone = agendamento.cliente.telefone ? apenasDigitosDoCelular(agendamento.cliente.telefone) : ''
   const mensagem = mensagemParaOCliente(agendamento, salao.nome)
@@ -89,11 +95,42 @@ function DetalheDoAtendimento({
           Recebido: <span className="font-semibold">{formatarPreco(agendamento.valor_total || 0)}</span> em{' '}
           {formasRecebidas.find((forma) => forma.valor === agendamento.forma_recebida).curto}
         </p>
-      ) : (
-        <p>
-          Pagamento: {agendamento.forma_pagamento === 'pix' ? 'Pix pelo app' : 'no salão'} ·{' '}
-          {agendamento.pago ? 'pago' : 'a pagar'}
-        </p>
+      ) : agendamento.forma_pagamento === 'pix' ? null : (
+        <p>Pagamento: no salão · {agendamento.pago ? 'pago' : 'a pagar'}</p>
+      )}
+
+      {agendamento.forma_pagamento === 'pix' && (
+        <div className="flex flex-col gap-2 rounded-2xl border-2 border-borda p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              Pix pelo app
+              {typeof agendamento.valor_pix === 'number' && (
+                <span className="font-semibold"> · {formatarPreco(agendamento.valor_pix)}</span>
+              )}
+            </p>
+            <ChipDoPix agendamento={agendamento} />
+          </div>
+          {!agendamento.pago && agendamento.status === 'agendado' && typeof agendamento.valor_pix === 'number' && (
+            <Botao variante="secundario" larguraTotal aoClicar={aoMostrarPix}>
+              <QrCode className="size-5" aria-hidden="true" />
+              Mostrar Pix
+            </Botao>
+          )}
+          {papelLogado() === 'dono' && agendamento.status !== 'cancelado' && (
+            <Botao
+              variante={agendamento.pago ? 'secundario' : 'principal'}
+              larguraTotal
+              carregando={salvando}
+              aoClicar={() => aoMarcarPix(!agendamento.pago)}
+            >
+              {!salvando && (agendamento.pago ? <RotateCcw className="size-5" aria-hidden="true" /> : <CircleCheck className="size-5" aria-hidden="true" />)}
+              {agendamento.pago ? 'Desfazer: Pix não pago' : 'Marcar Pix como pago'}
+            </Botao>
+          )}
+          {papelLogado() !== 'dono' && !agendamento.pago && agendamento.status !== 'cancelado' && (
+            <p className="text-texto-suave">O dono confere no app do banco e marca como pago.</p>
+          )}
+        </div>
       )}
 
       {agendamento.observacoes && (
@@ -192,6 +229,11 @@ function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar }) {
           .map((item) => (item.variacao ? item.servico.nome + ' · ' + item.variacao.nome : item.servico.nome))
           .join(' + ')}
       </p>
+      {agendamento.forma_pagamento === 'pix' && agendamento.pago && typeof agendamento.valor_pix === 'number' && (
+        <p className="rounded-2xl border-2 border-principal p-3 font-semibold text-principal">
+          {formatarPreco(agendamento.valor_pix)} já pagos pelo Pix. Cobre só o resto.
+        </p>
+      )}
       <div className={aviso ? 'flex flex-col gap-2 rounded-2xl border-2 border-principal p-3' : ''}>
         {aviso && <p className="font-semibold text-principal">{aviso}</p>}
         <CampoTexto
@@ -244,7 +286,32 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
   const [salvando, setSalvando] = useState(false)
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
+  const [pixParaMostrar, setPixParaMostrar] = useState(null)
   const aberto = agendamento && salao ? agendamento : null
+
+  async function marcarPix(pago) {
+    setSalvando(true)
+    const resultado = await marcarPixPago(aberto.id, pago)
+    setSalvando(false)
+    if (resultado.erro) {
+      aoMudar({ erro: true, mensagem: 'Não conseguimos marcar o Pix. Tente de novo.' })
+    } else {
+      aoMudar({ erro: false, mensagem: pago ? 'Pix marcado como pago.' : 'Pix voltou para "a confirmar".' })
+    }
+  }
+
+  async function mostrarPix() {
+    try {
+      const pix = await buscarPixDoSalao()
+      if (!pix.completo) {
+        aoMudar({ erro: true, mensagem: 'O Pix do salão não está completo. Confira em Ajustes, Pagamento pelo Pix.' })
+        return
+      }
+      setPixParaMostrar(pix)
+    } catch {
+      aoMudar({ erro: true, mensagem: 'Não conseguimos abrir o Pix. Tente de novo.' })
+    }
+  }
 
   async function mudarStatus(id, novoStatus, mensagem, recebimento = null) {
     setSalvando(true)
@@ -284,9 +351,29 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
             aoPedirConclusao={() => setConcluindo(true)}
             aoPedirCancelamento={() => setConfirmandoCancelamento(true)}
             aoRemoverDaAgenda={aoRemoverDaAgenda}
+            aoMarcarPix={marcarPix}
+            aoMostrarPix={mostrarPix}
           />
         )}
       </PainelInferior>
+
+      <Dialogo aberto={Boolean(pixParaMostrar && aberto)} titulo="Pix do atendimento" aoFechar={() => setPixParaMostrar(null)}>
+        {pixParaMostrar && aberto && (
+          <>
+            <BlocoDoPix
+              titulo={null}
+              pix={pixParaMostrar}
+              valor={aberto.valor_pix}
+              detalhe={detalheDoPix(aberto.valor_pix, aberto.valor_total)}
+              txid={txidDoAgendamento(aberto.id)}
+              rodape="Mostre para o cliente pagar. Depois de conferir no app do banco, marque como pago."
+            />
+            <Botao variante="secundario" larguraTotal aoClicar={() => setPixParaMostrar(null)}>
+              Fechar
+            </Botao>
+          </>
+        )}
+      </Dialogo>
 
       <Dialogo aberto={concluindo && Boolean(aberto)} titulo="Valor cobrado" aoFechar={() => setConcluindo(false)}>
         {concluindo && aberto && (
@@ -316,6 +403,11 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
             <p>
               {aberto.cliente.nome}, {partesEmSaoPaulo(aberto.inicio).hora}. O horário volta a ficar livre.
             </p>
+            {aberto.forma_pagamento === 'pix' && aberto.pago && typeof aberto.valor_pix === 'number' && (
+              <p className="rounded-2xl border-2 border-perigo p-3 font-semibold">
+                Este cliente pagou {formatarPreco(aberto.valor_pix)} pelo Pix. A devolução é feita por fora do app.
+              </p>
+            )}
             <div className="flex flex-col gap-2">
               <Botao variante="secundario" larguraTotal aoClicar={() => setConfirmandoCancelamento(false)}>
                 Manter atendimento

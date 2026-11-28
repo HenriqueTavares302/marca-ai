@@ -22,6 +22,7 @@ import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
 import Card from '../../components/Card.jsx'
 import Chip from '../../components/Chip.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
+import ChipDoPix from '../../components/ChipDoPix.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
@@ -135,7 +136,10 @@ function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes }) 
       <span className="text-texto-suave">{nomeDosServicos(agendamento)}</span>
       {mostrarProfissional && <span className="text-texto-suave">com {primeiroNome(agendamento.profissional.nome)}</span>}
       <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
-        <ChipDeStatus valor={agendamento.status} />
+        <span className="flex flex-wrap items-center gap-2">
+          <ChipDeStatus valor={agendamento.status} />
+          <ChipDoPix agendamento={agendamento} />
+        </span>
         <span className="font-semibold">{textoDoValor(valorDoAgendamento(agendamento))}</span>
       </span>
     </button>

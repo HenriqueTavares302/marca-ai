@@ -7,14 +7,17 @@ import {
   Clock,
   Info,
   MessageCircle,
+  QrCode,
   RotateCcw,
 } from 'lucide-react'
 import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
 import Aviso from '../../components/Aviso.jsx'
 import AvisoDaVolta from '../../components/AvisoDaVolta.jsx'
+import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
+import ChipDoPix from '../../components/ChipDoPix.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
@@ -25,6 +28,7 @@ import {
   listarProfissionaisComServicos,
 } from '../../data/consultas.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
+import { detalheDoPix, txidDoAgendamento } from '../../utils/pix.js'
 import { dispensarAvisoDosHorariosDeTeste, temAvisoDosHorariosDeTeste } from '../../data/supabase/meusCodigos.js'
 import {
   encerrarRemarcacao,
@@ -76,6 +80,8 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
     fim: agendamento.fim,
   }
   const mensagem = mensagemParaOSalao(salao, quando.dia, partesEmSaoPaulo(agendamento.inicio).hora, servicos)
+  const [vendoPix, setVendoPix] = useState(false)
+  const temPixParaPagar = agendamento.pix && typeof agendamento.valor_pix === 'number'
 
   return (
     <Card>
@@ -86,6 +92,11 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
         </p>
         <ChipDeStatus valor={agendamento.status} />
       </div>
+      {agendamento.forma_pagamento === 'pix' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <ChipDoPix agendamento={agendamento} />
+        </div>
+      )}
 
       <p className={destaque ? 'text-xl font-semibold' : 'font-semibold'}>{servicos}</p>
       <p>Com {agendamento.profissional.nome}</p>
@@ -95,6 +106,31 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
           {quando.horas} · {formatarDuracao(agendamento.servicos.reduce((total, item) => total + item.duracao_min, 0))}
         </span>
       </p>
+
+      {temPixParaPagar && (
+        <Botao larguraTotal aoClicar={() => setVendoPix(true)}>
+          <QrCode className="size-5" aria-hidden="true" />
+          Ver Pix
+        </Botao>
+      )}
+      {temPixParaPagar && (
+        <Dialogo aberto={vendoPix} titulo="Falta pagar o Pix" aoFechar={() => setVendoPix(false)}>
+          {vendoPix && (
+            <>
+              <BlocoDoPix
+                titulo={null}
+                pix={agendamento.pix}
+                valor={agendamento.valor_pix}
+                detalhe={detalheDoPix(agendamento.valor_pix, agendamento.valor_total)}
+                txid={txidDoAgendamento(agendamento.id)}
+              />
+              <Botao variante="secundario" larguraTotal aoClicar={() => setVendoPix(false)}>
+                Fechar
+              </Botao>
+            </>
+          )}
+        </Dialogo>
+      )}
 
       {podeAlterar ? (
         <div className="mt-2 grid grid-cols-2 gap-2">

@@ -39,6 +39,7 @@ import { formatarDataLonga, formatarDuracao, formatarPreco, linkDoWhatsapp } fro
 import { instanteEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
 import { textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../../utils/agenda.js'
+import { textoDoValorDoPix, valorDoPix } from '../../utils/pix.js'
 
 function Bloco({ titulo, para, children }) {
   return (
@@ -96,6 +97,14 @@ function AvisoParaVoltar({ texto, botao, para }) {
       </RodapeFixo>
     </>
   )
+}
+
+function pixDaTela({ salao, resumo }) {
+  if (!salao.pix_ativo) return null
+  const precos = resumo.itens.map((item) => (item.servico.tipo_preco === 'consulta' ? null : item.preco))
+  const valor = valorDoPix(salao.pix_cobranca, salao.pix_sinal, precos)
+  if (valor === null) return null
+  return textoDoValorDoPix(valor, resumo.aPartir || resumo.aCombinar ? null : resumo.valorTotal)
 }
 
 function AgendarConfirmacao() {
@@ -249,7 +258,7 @@ function AgendarConfirmacao() {
         duracao_min: item.duracao_min,
       })),
       observacoes: cliente.observacao,
-      formaPagamento,
+      formaPagamento: pixDaTela(dados) === null ? 'salao' : formaPagamento,
     })
 
     if (resultado.erro) {
@@ -282,6 +291,9 @@ function AgendarConfirmacao() {
       profissional: agendamento.profissional.nome,
       valor: valorFinal(agendamento),
       formaPagamento: agendamento.forma_pagamento,
+      valorTotal: agendamento.valor_total,
+      valorPix: agendamento.valor_pix,
+      pix: agendamento.pix,
       remarcado,
     })
     limparEscolha()
@@ -457,7 +469,7 @@ function AgendarConfirmacao() {
       {!original && (
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-semibold">Pagamento</h2>
-        {salao.pix_ativo && !pixIndisponivel ? (
+        {pixDaTela(dados) !== null && !pixIndisponivel ? (
           <fieldset className="flex flex-col gap-3">
             <legend className="sr-only">Como você quer pagar?</legend>
             <OpcaoDePagamento
@@ -472,7 +484,7 @@ function AgendarConfirmacao() {
               escolhida={formaPagamento === 'pix'}
               aoEscolher={setFormaPagamento}
               titulo="Pix pelo app"
-              detalhe="Pague agora pelo celular"
+              detalhe={pixDaTela(dados)}
             />
             {formaPagamento === 'pix' && (
               <p role="status" className="flex items-start gap-2 rounded-2xl border-2 border-principal bg-superficie p-3">

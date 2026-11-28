@@ -4,6 +4,7 @@ export {
   apagarServico,
   atualizarStatusAgendamento,
   buscarFichaDoCliente,
+  buscarPixDoSalao,
   buscarProfissional,
   buscarResumo,
   buscarSalao,
@@ -37,6 +38,7 @@ export {
   listarSituacaoDosDias,
   listarSituacaoDosDiasDaAgenda,
   listarSituacaoDosDiasDoSalao,
+  marcarPixPago,
   ouvirAvisosDoSalao,
   remarcarAgendamento,
   removerBloqueio,
@@ -45,6 +47,7 @@ export {
   salvarCliente,
   salvarHorarioEspecial,
   salvarHorariosDoProfissional,
+  salvarPix,
   salvarServico,
   verificarEncaixe,
 } from './supabase/consultas.js'

@@ -24,6 +24,7 @@ import NovoBloqueio from './pages/salao/NovoBloqueio.jsx'
 import Resumo from './pages/salao/Resumo.jsx'
 import FormularioDeServico from './pages/salao/FormularioDeServico.jsx'
 import HorariosEspeciais from './pages/salao/HorariosEspeciais.jsx'
+import PagamentoPix from './pages/salao/PagamentoPix.jsx'
 import HorariosDeTrabalho from './pages/salao/HorariosDeTrabalho.jsx'
 import ServicosDoSalao from './pages/salao/Servicos.jsx'
 
@@ -56,6 +57,7 @@ const rotas = createBrowserRouter(
         <Route path="configuracoes" element={<Configuracoes />} />
         <Route path="configuracoes/horarios" element={<HorariosDeTrabalho />} />
         <Route path="configuracoes/horarios-especiais" element={<HorariosEspeciais />} />
+        <Route path="configuracoes/pix" element={<PagamentoPix />} />
         <Route path="configuracoes/bloqueios" element={<Bloqueios />} />
         <Route path="configuracoes/bloqueios/novo" element={<NovoBloqueio />} />
         <Route path="novo" element={<NovoAgendamento />} />

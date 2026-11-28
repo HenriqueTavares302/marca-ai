@@ -237,6 +237,14 @@ begin
     execute $c$update public.clientes set removido_em = null where salao_id = '00000000-0000-4000-8000-000000000001' and id between 1 and 8 and removido_em is not null$c$;
   end if;
 
+  if exists (
+    select 1 from information_schema.columns c
+    where c.table_schema = 'public' and c.table_name = 'salao' and c.column_name = 'pix_chave'
+  ) then
+    execute $c$update public.salao set pix_ativo = false, pix_tipo_chave = null, pix_chave = null, pix_nome = null, pix_cidade = null, pix_cobranca = 'inteiro', pix_sinal = null where id = '00000000-0000-4000-8000-000000000001'$c$;
+    execute $c$update public.agendamentos set valor_pix = case when forma_pagamento = 'pix' then valor_total end where salao_id = '00000000-0000-4000-8000-000000000001' and id between 1 and 18$c$;
+  end if;
+
   delete from public.profissional_variacoes where salao_id = '00000000-0000-4000-8000-000000000001';
   delete from public.servico_variacoes where salao_id = '00000000-0000-4000-8000-000000000001' and id > 9;
   delete from public.servicos where salao_id = '00000000-0000-4000-8000-000000000001' and id > 12;

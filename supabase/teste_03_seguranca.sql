@@ -163,6 +163,14 @@ begin
     execute $c$update public.clientes set removido_em = null where salao_id = '00000000-0000-4000-8000-000000000001' and id between 1 and 8 and removido_em is not null$c$;
   end if;
 
+  if exists (
+    select 1 from information_schema.columns c
+    where c.table_schema = 'public' and c.table_name = 'salao' and c.column_name = 'pix_chave'
+  ) then
+    execute $c$update public.salao set pix_ativo = false, pix_tipo_chave = null, pix_chave = null, pix_nome = null, pix_cidade = null, pix_cobranca = 'inteiro', pix_sinal = null where id = '00000000-0000-4000-8000-000000000001'$c$;
+    execute $c$update public.agendamentos set valor_pix = case when forma_pagamento = 'pix' then valor_total end where salao_id = '00000000-0000-4000-8000-000000000001' and id between 1 and 18$c$;
+  end if;
+
   delete from public.profissional_variacoes where salao_id = '00000000-0000-4000-8000-000000000001';
   delete from public.servico_variacoes where salao_id = '00000000-0000-4000-8000-000000000001' and id > 9;
   delete from public.servicos where salao_id = '00000000-0000-4000-8000-000000000001' and id > 12;
@@ -563,7 +571,7 @@ select pg_temp.recusa('Ana não cria serviço',
   'row-level security');
 select pg_temp.igual('Ana não altera as configurações do salão',
   'authenticated', 'a0000000-0000-4000-8000-000000000002',
-  $c$with u as (update public.salao set pix_ativo = true returning 1) select to_jsonb(count(*)) from u$c$, '0');
+  $c$with u as (update public.salao set nome = 'Outro Nome' returning 1) select to_jsonb(count(*)) from u$c$, '0');
 select pg_temp.igual('Ana não vira dona',
   'authenticated', 'a0000000-0000-4000-8000-000000000002',
   $c$with u as (update public.profissionais set papel = 'dono' where id = 2 returning 1) select to_jsonb(count(*)) from u$c$, '0');
@@ -706,7 +714,7 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
   (select string_agg(nome, ',' order by nome) from (
      select p.pronamespace::regnamespace || '.' || p.proname as nome from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('authenticated', p.oid, 'execute')
-       and p.proname not in ('salvar_servico', 'apagar_servico', 'trocar_ordem_servico', 'salvar_horarios_do_profissional', 'salvar_horarios_especiais', 'remover_da_agenda')
+       and p.proname not in ('salvar_servico', 'apagar_servico', 'trocar_ordem_servico', 'salvar_horarios_do_profissional', 'salvar_horarios_especiais', 'remover_da_agenda', 'salvar_pix', 'marcar_pix_pago')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.criar_agendamento,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -715,7 +723,7 @@ select pg_temp.confere('nenhuma função liberada para public',
 select pg_temp.confere('as 24 funções security definer do Marca Aí com search_path vazio',
   (select bool_and(p.proconfig = array['search_path=""']) and count(*) = 24 from pg_proc p
    where p.prosecdef and (
-     (p.pronamespace = 'privado'::regnamespace and p.proname <> 'avisar_mudanca')
+     (p.pronamespace = 'privado'::regnamespace and p.proname not in ('avisar_mudanca', 'valor_do_pix'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

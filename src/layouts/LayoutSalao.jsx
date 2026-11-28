@@ -79,6 +79,13 @@ const itensDoSalao = [
     voltarPara: '/salao/configuracoes',
   },
   {
+    caminho: '/salao/configuracoes/pix',
+    titulo: 'Pagamento pelo Pix',
+    foraDaBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/configuracoes',
+  },
+  {
     caminho: '/salao/configuracoes/bloqueios',
     titulo: 'Folgas e bloqueios',
     foraDaBarra: true,

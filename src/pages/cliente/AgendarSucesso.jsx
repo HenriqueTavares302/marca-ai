@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { CalendarCheck, Check } from 'lucide-react'
 import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
+import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import { buscarSalao } from '../../data/consultas.js'
 import { carregarUltimoAgendamento } from '../../utils/agendamento.js'
 import { formatarDataLonga, mensagemParaOSalao } from '../../utils/formatos.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
+import { detalheDoPix, txidDoAgendamento } from '../../utils/pix.js'
 
 function AgendarSucesso() {
   const [ultimo] = useState(carregarUltimoAgendamento)
@@ -48,6 +50,16 @@ function AgendarSucesso() {
         <h2 className="text-3xl font-semibold">{ultimo.remarcado ? 'Horário remarcado!' : 'Horário agendado!'}</h2>
         <p className="text-texto-suave">Te esperamos no salão.</p>
       </section>
+
+      {ultimo.formaPagamento === 'pix' && ultimo.pix && typeof ultimo.valorPix === 'number' && (
+        <BlocoDoPix
+          pix={ultimo.pix}
+          valor={ultimo.valorPix}
+          detalhe={detalheDoPix(ultimo.valorPix, ultimo.valorTotal)}
+          txid={txidDoAgendamento(ultimo.id)}
+          rodape="O salão confere o pagamento e confirma. Você também encontra este Pix em Horários."
+        />
+      )}
 
       <Card>
         <p className="font-semibold">{ultimo.servicos.join(' + ')}</p>

@@ -1,5 +1,7 @@
 export const codigosDoBanco = [
   'antecedencia_minima',
+  'chave_pix_invalida',
+  'cidade_pix_invalida',
   'cliente_nao_encontrado',
   'codigos_demais',
   'direcao_invalida',
@@ -18,6 +20,7 @@ export const codigosDoBanco = [
   'nao_cancelado',
   'nao_encontrado',
   'nome_invalido',
+  'nome_pix_invalido',
   'observacoes_invalidas',
   'pedido_invalido',
   'periodo_invalido',
@@ -33,6 +36,7 @@ export const codigosDoBanco = [
   'servico_repetido',
   'servico_usado',
   'servicos_invalidos',
+  'sinal_invalido',
   'tamanho_invalido',
   'telefone_invalido',
   'tem_agendamento_futuro',
