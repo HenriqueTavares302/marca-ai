@@ -1,4 +1,4 @@
-import { formatarDataLonga, nomeDoMes } from './formatos.js'
+import { formatarDataCurta, formatarDataLonga, nomeDoMes } from './formatos.js'
 import { diaDaSemana, somarDias } from './fuso.js'
 
 export const quantidadeDeDiasDaFaixa = 21
@@ -12,6 +12,11 @@ export function limiteDoBalcao(hoje) {
   const [ano, mes, dia] = hoje.split('-')
   const diaDoLimite = mes === '02' && dia === '29' ? '28' : dia
   return Number(ano) + 1 + '-' + mes + '-' + diaDoLimite
+}
+
+export function textoDoLimite(limite, hoje) {
+  const texto = formatarDataCurta(limite)
+  return limite.slice(0, 4) === hoje.slice(0, 4) ? texto : texto + '. de ' + limite.slice(0, 4)
 }
 
 export function mesDaData(data) {

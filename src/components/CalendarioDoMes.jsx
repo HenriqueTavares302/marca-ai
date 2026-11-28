@@ -15,9 +15,10 @@ import {
   semanasDoMes,
   situacaoDoDia,
   somarMeses,
+  textoDoLimite,
   tituloDoMes,
 } from '../utils/calendarioDoMes.js'
-import { formatarDataCurta, numeroDoDia } from '../utils/formatos.js'
+import { numeroDoDia } from '../utils/formatos.js'
 
 const diasDaSemana = [
   ['D', 'domingo'],
@@ -187,7 +188,7 @@ function CalendarioDoMes({ aberto, aoFechar, hoje, limite, dataSelecionada, balc
 
         <p className="text-texto-suave">
           {balcao ? 'Dá para marcar até ' : 'Dá para agendar até '}
-          {formatarDataCurta(limite)}.
+          {textoDoLimite(limite, hoje)}.
           {balcao && ' Dias fechados e lotados podem ser escolhidos para um encaixe.'}
         </p>
       </div>
