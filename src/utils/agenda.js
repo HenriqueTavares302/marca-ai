@@ -2,7 +2,7 @@ import { formatarDataLonga, formatarPreco } from './formatos.js'
 import { partesEmSaoPaulo } from './fuso.js'
 import { minutosDaHora } from './horariosLivres.js'
 
-const ordemDosTipos = { bloqueio: 0, intervalo: 0, atendimento: 1, livre: 2 }
+const ordemDosTipos = { bloqueio: 0, intervalo: 0, atendimento: 1, livre: 2, passou: 2 }
 
 function minutosNoDia(dataIso, data) {
   const partes = partesEmSaoPaulo(dataIso)
@@ -11,7 +11,7 @@ function minutosNoDia(dataIso, data) {
   return partes.minutosDoDia
 }
 
-function horariosLivresDoProfissional({ data, profissionalId, agendamentos, bloqueios, turnos, intervalo, aPartirDe }) {
+function horariosLivresDoProfissional({ data, profissionalId, agendamentos, bloqueios, turnos, intervalo }) {
   const ocupados = [
     ...agendamentos.filter((agendamento) => agendamento.profissional_id === profissionalId && agendamento.status !== 'cancelado'),
     ...bloqueios.filter((bloqueio) => bloqueio.profissional_id === profissionalId),
@@ -21,7 +21,6 @@ function horariosLivresDoProfissional({ data, profissionalId, agendamentos, bloq
   for (const turno of turnos.filter((item) => item.profissional_id === profissionalId)) {
     const fimDoTurno = minutosDaHora(turno.fim)
     for (let inicio = minutosDaHora(turno.inicio); inicio + intervalo <= fimDoTurno; inicio += intervalo) {
-      if (inicio < aPartirDe) continue
       const fim = inicio + intervalo
       if (ocupados.some((ocupado) => ocupado.inicio < fim && ocupado.fim > inicio)) continue
       livres.push(inicio)
@@ -82,34 +81,31 @@ export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profis
     }
   }
 
-  if (data >= hoje) {
-    const aPartirDe = data === hoje ? agoraMinutos : 0
-    const livresPorHorario = new Map()
-    for (const profissional of profissionais) {
-      const livres = horariosLivresDoProfissional({
-        data,
-        profissionalId: profissional.id,
-        agendamentos,
-        bloqueios,
-        turnos,
-        intervalo,
-        aPartirDe,
-      })
-      for (const inicio of livres) {
-        if (!livresPorHorario.has(inicio)) livresPorHorario.set(inicio, [])
-        livresPorHorario.get(inicio).push(profissional.id)
-      }
+  const livresPorHorario = new Map()
+  for (const profissional of profissionais) {
+    const livres = horariosLivresDoProfissional({
+      data,
+      profissionalId: profissional.id,
+      agendamentos,
+      bloqueios,
+      turnos,
+      intervalo,
+    })
+    for (const inicio of livres) {
+      if (!livresPorHorario.has(inicio)) livresPorHorario.set(inicio, [])
+      livresPorHorario.get(inicio).push(profissional.id)
     }
-    for (const [inicio, profissionalIds] of livresPorHorario) {
-      itens.push({
-        tipo: 'livre',
-        chave: 'livre-' + inicio,
-        inicio,
-        fim: inicio + intervalo,
-        profissionalId: profissionalIds[0],
-        profissionalIds,
-      })
-    }
+  }
+  for (const [inicio, profissionalIds] of livresPorHorario) {
+    const passou = data < hoje || (data === hoje && inicio < agoraMinutos)
+    itens.push({
+      tipo: passou ? 'passou' : 'livre',
+      chave: (passou ? 'passou-' : 'livre-') + inicio,
+      inicio,
+      fim: inicio + intervalo,
+      profissionalId: profissionalIds[0],
+      profissionalIds,
+    })
   }
 
   return itens.sort(

@@ -187,6 +187,16 @@ function LinhaLivre({ item, data, nomes, mostrarNomes, aoEscolherProfissional })
   )
 }
 
+function LinhaQuePassou({ item }) {
+  return (
+    <p className="flex min-h-14 items-center gap-4 rounded-2xl border-2 border-dashed border-borda bg-fundo px-4 text-texto-suave">
+      <span className="text-2xl font-semibold">{formatarMinutos(item.inicio)}</span>
+      <span className="sr-only">,</span>
+      <span className="text-lg">passou</span>
+    </p>
+  )
+}
+
 function ItemSimples({ item, nomeDoProfissional }) {
   const horario = item.diaInteiro ? 'Dia inteiro' : formatarMinutos(item.inicio) + ' às ' + formatarMinutos(item.fim)
   const quem = nomeDoProfissional ? ' · ' + nomeDoProfissional : ''
@@ -365,7 +375,7 @@ function Agenda() {
       })
     : []
 
-  const itensComAgora = listaDoDia.filter((item) => !(esconderLivres && item.tipo === 'livre'))
+  const itensComAgora = listaDoDia.filter((item) => !(esconderLivres && (item.tipo === 'livre' || item.tipo === 'passou')))
   if (carregado && ehHoje) {
     const posicao = itensComAgora.findIndex((item) => item.inicio > agoraEmSaoPaulo.minutosDoDia)
     const marca = { tipo: 'agora', chave: 'agora' }
@@ -545,6 +555,7 @@ function Agenda() {
                 />
               )
             }
+            if (item.tipo === 'passou') return <LinhaQuePassou key={item.chave} item={item} />
             if (item.tipo === 'livre') {
               return (
                 <LinhaLivre
