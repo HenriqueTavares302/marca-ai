@@ -6,8 +6,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Coffee,
+  Eye,
   EyeOff,
+  MessageCircle,
   MessageSquareText,
+  Phone,
   Plus,
   RotateCcw,
 } from 'lucide-react'
@@ -20,11 +23,13 @@ import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
+import PainelInferior from '../../components/PainelInferior.jsx'
 import { buscarSalao, listarAgendaDoDia, listarProfissionaisAtivos, removerDaAgenda } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
-import { montarLinhaDoTempo, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
-import { formatarDataCurta, formatarDataLonga } from '../../utils/formatos.js'
+import { mensagemParaOCliente, montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
+import { apenasDigitosDoCelular } from '../../utils/cliente.js'
+import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
@@ -43,41 +48,62 @@ function primeiroNome(nome) {
   return nome.split(' ')[0]
 }
 
-function ItemDeAtendimento({ item, mostrarProfissional, aoAbrir, aoRemover }) {
+function enderecoDoNovo(data, minutos, profissionalId) {
+  return '/salao/novo?data=' + data + '&hora=' + formatarMinutos(minutos) + '&profissional=' + profissionalId
+}
+
+function ItemDeAtendimento({ item, mostrarProfissional, nomeDoSalao, aoAbrir, aoRemover }) {
   const agendamento = item.agendamento
   const cancelado = agendamento.status === 'cancelado'
+  const nome = agendamento.cliente.nome
+  const telefone = agendamento.cliente.telefone ? apenasDigitosDoCelular(agendamento.cliente.telefone) : ''
+  const divisoria = cancelado ? 'border-dashed border-texto-suave' : 'border-borda'
+  const estiloDaAcao = 'flex min-h-12 w-full items-center justify-center gap-2 px-3 font-semibold text-principal'
 
+  let acoes = null
   if (cancelado && aoRemover) {
-    return (
-      <div className="flex flex-col rounded-2xl border-2 border-dashed border-texto-suave bg-fundo">
-        <ConteudoDoAtendimento
-          item={item}
-          mostrarProfissional={mostrarProfissional}
-          aoAbrir={aoAbrir}
-          classes="rounded-t-2xl"
-        />
-        <button
-          type="button"
-          onClick={aoRemover}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-b-2xl border-t-2 border-dashed border-texto-suave px-3 font-semibold text-principal"
+    acoes = (
+      <button type="button" onClick={aoRemover} className={`${estiloDaAcao} rounded-b-2xl border-t-2 ${divisoria}`}>
+        <EyeOff className="size-5" aria-hidden="true" />
+        Remover da agenda
+        <span className="sr-only">
+          : {nome}, {formatarMinutos(item.inicio)}
+        </span>
+      </button>
+    )
+  } else if (!cancelado && telefone) {
+    acoes = (
+      <div className={`grid grid-cols-2 border-t-2 ${divisoria}`}>
+        <a href={'tel:+55' + telefone} aria-label={'Ligar para ' + nome} className={`${estiloDaAcao} rounded-bl-2xl`}>
+          <Phone className="size-5" aria-hidden="true" />
+          Ligar
+        </a>
+        <a
+          href={linkDoWhatsapp('55' + telefone, mensagemParaOCliente(agendamento, nomeDoSalao))}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={'WhatsApp de ' + nome + ' (abre em outra janela)'}
+          className={`${estiloDaAcao} rounded-br-2xl border-l-2 ${divisoria}`}
         >
-          <EyeOff className="size-5" aria-hidden="true" />
-          Remover da agenda
-          <span className="sr-only">
-            : {agendamento.cliente.nome}, {formatarMinutos(item.inicio)}
-          </span>
-        </button>
+          <MessageCircle className="size-5" aria-hidden="true" />
+          WhatsApp
+        </a>
       </div>
     )
   }
 
   return (
-    <ConteudoDoAtendimento
-      item={item}
-      mostrarProfissional={mostrarProfissional}
-      aoAbrir={aoAbrir}
-      classes={`rounded-2xl border-2 ${cancelado ? 'border-dashed border-texto-suave bg-fundo' : 'border-borda bg-superficie'}`}
-    />
+    <div
+      className={`flex flex-col rounded-2xl border-2 ${cancelado ? 'border-dashed border-texto-suave bg-fundo' : 'border-borda bg-superficie'}`}
+    >
+      <ConteudoDoAtendimento
+        item={item}
+        mostrarProfissional={mostrarProfissional}
+        aoAbrir={aoAbrir}
+        classes={acoes ? 'rounded-t-2xl' : 'rounded-2xl'}
+      />
+      {acoes}
+    </div>
   )
 }
 
@@ -85,54 +111,73 @@ function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes }) 
   const agendamento = item.agendamento
 
   return (
-    <button type="button" onClick={aoAbrir} className={`flex w-full gap-3 p-3 text-left ${classes}`}>
-      <span className="flex w-16 shrink-0 flex-col">
-        <span className="text-2xl font-semibold">{formatarMinutos(item.inicio)}</span>
-        <span className="text-texto-suave">{formatarMinutos(item.fim)}</span>
+    <button type="button" onClick={aoAbrir} className={`flex w-full flex-col gap-1 p-3 text-left ${classes}`}>
+      <span className="text-[1.75rem] leading-tight font-semibold">
+        {formatarMinutos(item.inicio)} às {formatarMinutos(item.fim)}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex items-start justify-between gap-2">
-          <span className="text-lg leading-tight font-semibold">{agendamento.cliente.nome}</span>
-          {agendamento.observacoes && (
-            <MessageSquareText className="mt-0.5 size-5 shrink-0 text-principal" aria-label="Tem observação" />
-          )}
-        </span>
-        <span className="text-texto-suave">{nomeDosServicos(agendamento)}</span>
-        {mostrarProfissional && <span className="text-texto-suave">com {primeiroNome(agendamento.profissional.nome)}</span>}
-        <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <ChipDeStatus valor={agendamento.status} />
-          <span className="font-semibold">{textoDoValor(valorDoAgendamento(agendamento))}</span>
-        </span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-[1.375rem] leading-tight font-semibold">{agendamento.cliente.nome}</span>
+        {agendamento.observacoes && (
+          <MessageSquareText className="mt-0.5 size-6 shrink-0 text-principal" aria-label="Tem observação" />
+        )}
+      </span>
+      <span className="text-texto-suave">{nomeDosServicos(agendamento)}</span>
+      {mostrarProfissional && <span className="text-texto-suave">com {primeiroNome(agendamento.profissional.nome)}</span>}
+      <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
+        <ChipDeStatus valor={agendamento.status} />
+        <span className="font-semibold">{textoDoValor(valorDoAgendamento(agendamento))}</span>
       </span>
     </button>
   )
 }
 
-function ItemSimples({ item, nomeDoProfissional, data }) {
-  const horario = item.diaInteiro ? 'Dia inteiro' : formatarMinutos(item.inicio) + ' às ' + formatarMinutos(item.fim)
-  const quem = nomeDoProfissional ? ' · ' + nomeDoProfissional : ''
+function LinhaLivre({ item, data, nomes, mostrarNomes, aoEscolherProfissional }) {
+  const hora = formatarMinutos(item.inicio)
+  const quem = item.profissionalIds.map((id) => nomes[id]).join(', ')
+  const varios = item.profissionalIds.length > 1
+  const classes =
+    'flex min-h-14 w-full items-center gap-4 rounded-2xl border-2 border-dashed border-texto-suave bg-superficie px-4 text-left'
+  const conteudo = (
+    <>
+      <span className="text-2xl font-semibold">{hora}</span>
+      <span className="min-w-0 flex-1 text-lg text-texto-suave">
+        {mostrarNomes ? (varios ? 'Livres: ' : 'Livre: ') + quem : 'Livre'}
+      </span>
+      <Plus className="size-8 shrink-0 text-principal" aria-hidden="true" />
+    </>
+  )
 
-  if (item.tipo === 'livre') {
-    const endereco =
-      '/salao/novo?data=' + data + '&hora=' + formatarMinutos(item.inicio) + '&profissional=' + item.profissionalId
+  if (varios) {
     return (
-      <Link
-        to={endereco}
-        aria-label={'Agendar no horário livre de ' + horario + quem}
-        className="flex min-h-12 items-center justify-between gap-2 rounded-2xl border-2 border-dashed border-texto-suave px-4 text-texto-suave"
+      <button
+        type="button"
+        onClick={() => aoEscolherProfissional(item)}
+        aria-haspopup="dialog"
+        aria-label={'Agendar às ' + hora + '. Livres: ' + quem}
+        className={classes}
       >
-        <span>
-          <span className="font-semibold">Livre</span> · {horario}
-          {quem}
-        </span>
-        <Plus className="size-5 shrink-0 text-principal" aria-hidden="true" />
-      </Link>
+        {conteudo}
+      </button>
     )
   }
 
+  return (
+    <Link
+      to={enderecoDoNovo(data, item.inicio, item.profissionalIds[0])}
+      aria-label={'Agendar às ' + hora + (mostrarNomes ? ' com ' + quem : '')}
+      className={classes}
+    >
+      {conteudo}
+    </Link>
+  )
+}
+
+function ItemSimples({ item, nomeDoProfissional }) {
+  const horario = item.diaInteiro ? 'Dia inteiro' : formatarMinutos(item.inicio) + ' às ' + formatarMinutos(item.fim)
+  const quem = nomeDoProfissional ? ' · ' + nomeDoProfissional : ''
   const Icone = item.tipo === 'intervalo' ? Coffee : CalendarOff
   return (
-    <p className="flex min-h-12 items-center gap-2 rounded-2xl bg-borda px-4 text-texto">
+    <p className="flex min-h-12 items-center gap-2 rounded-2xl bg-borda px-4 text-lg text-texto">
       <Icone className="size-5 shrink-0" aria-hidden="true" />
       <span>
         <span className="font-semibold">{item.motivo}</span> · {horario}
@@ -140,6 +185,24 @@ function ItemSimples({ item, nomeDoProfissional, data }) {
       </span>
     </p>
   )
+}
+
+const chaveDosLivres = 'marca-ai:agenda-esconder-livres'
+
+function lerEsconderLivres() {
+  try {
+    return localStorage.getItem(chaveDosLivres) === '1'
+  } catch {
+    return false
+  }
+}
+
+function guardarEsconderLivres(valor) {
+  try {
+    localStorage.setItem(chaveDosLivres, valor ? '1' : '0')
+  } catch {
+    return
+  }
 }
 
 function MarcaDeAgora({ hora }) {
@@ -177,7 +240,8 @@ function Agenda() {
   )
   const rolouParaAgora = useRef(false)
   const recargaVista = useRef(0)
-  const inicioDoToque = useRef(null)
+  const [esconderLivres, setEsconderLivres] = useState(lerEsconderLivres)
+  const [escolhendo, setEscolhendo] = useState(null)
 
   const agoraEmSaoPaulo = partesEmSaoPaulo(agora)
   const hoje = agoraEmSaoPaulo.data
@@ -238,19 +302,9 @@ function Agenda() {
     }
   }, [carregado, ehHoje])
 
-  function aoComecarToque(evento) {
-    const toque = evento.touches[0]
-    inicioDoToque.current = { x: toque.clientX, y: toque.clientY }
-  }
-
-  function aoTerminarToque(evento) {
-    if (!inicioDoToque.current) return
-    const toque = evento.changedTouches[0]
-    const dx = toque.clientX - inicioDoToque.current.x
-    const dy = toque.clientY - inicioDoToque.current.y
-    inicioDoToque.current = null
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-    setData((atual) => somarDias(atual, dx < 0 ? 1 : -1))
+  function trocarEsconderLivres() {
+    guardarEsconderLivres(!esconderLivres)
+    setEsconderLivres(!esconderLivres)
   }
 
   function aoMudarStatus(resultado) {
@@ -282,18 +336,20 @@ function Agenda() {
     setVersao((atual) => atual + 1)
   }
 
-  const linhaDoTempo = carregado
-    ? montarLinhaDoTempo({
+  const listaDoDia = carregado
+    ? montarListaDoDia({
         data,
         agendamentos: dados.agendamentos,
         bloqueios: dados.bloqueios,
         turnos: dados.turnos,
         profissionais: dados.profissionais,
-        intervaloMinimo: dados.salao.intervalo_minutos,
+        intervalo: dados.salao.intervalo_minutos,
+        hoje,
+        agoraMinutos: agoraEmSaoPaulo.minutosDoDia,
       })
     : []
 
-  const itensComAgora = [...linhaDoTempo]
+  const itensComAgora = listaDoDia.filter((item) => !(esconderLivres && item.tipo === 'livre'))
   if (carregado && ehHoje) {
     const posicao = itensComAgora.findIndex((item) => item.inicio > agoraEmSaoPaulo.minutosDoDia)
     const marca = { tipo: 'agora', chave: 'agora' }
@@ -376,6 +432,16 @@ function Agenda() {
           </Link>
         </div>
 
+        <button
+          type="button"
+          onClick={trocarEsconderLivres}
+          aria-pressed={esconderLivres}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+        >
+          {esconderLivres ? <Eye className="size-5" aria-hidden="true" /> : <EyeOff className="size-5" aria-hidden="true" />}
+          {esconderLivres ? 'Mostrar horários livres' : 'Esconder horários livres'}
+        </button>
+
         {resumo ? (
           <p className="text-texto-suave">
             {plural(resumo.atendimentos, 'atendimento', 'atendimentos')} · {plural(resumo.concluidos, 'concluído', 'concluídos')}{' '}
@@ -392,12 +458,7 @@ function Agenda() {
         )}
       </section>
 
-      <section
-        className="flex flex-col gap-2"
-        onTouchStart={aoComecarToque}
-        onTouchEnd={aoTerminarToque}
-        aria-label="Linha do tempo do dia"
-      >
+      <section className="flex flex-col gap-2" aria-label="Horários do dia">
         <p className="sr-only" role="status">
           {carregado ? '' : 'Carregando a agenda'}
         </p>
@@ -431,17 +492,31 @@ function Agenda() {
                   key={item.chave}
                   item={item}
                   mostrarProfissional={filtro === null}
+                  nomeDoSalao={dados.salao.nome}
                   aoAbrir={() => setAbertoId(item.agendamento.id)}
                   aoRemover={() => pedirRemocao([item.agendamento])}
                 />
               )
             }
-            return <ItemSimples
+            if (item.tipo === 'livre') {
+              return (
+                <LinhaLivre
+                  key={item.chave}
+                  item={item}
+                  data={data}
+                  nomes={nomes}
+                  mostrarNomes={filtro === null}
+                  aoEscolherProfissional={setEscolhendo}
+                />
+              )
+            }
+            return (
+              <ItemSimples
                 key={item.chave}
                 item={item}
-                data={data}
                 nomeDoProfissional={filtro !== null ? '' : nomes[item.profissionalId]}
               />
+            )
           })}
 
         {cancelados.length >= 2 && (
@@ -469,6 +544,23 @@ function Agenda() {
         aoMudar={aoMudarStatus}
         aoRemoverDaAgenda={(agendamento) => pedirRemocao([agendamento])}
       />
+
+      <PainelInferior
+        aberto={Boolean(escolhendo)}
+        titulo={escolhendo ? 'Agendar às ' + formatarMinutos(escolhendo.inicio) + ' com…' : ''}
+        aoFechar={() => setEscolhendo(null)}
+      >
+        {escolhendo && (
+          <div className="flex flex-col gap-2">
+            {escolhendo.profissionalIds.map((id) => (
+              <Botao key={id} variante="secundario" larguraTotal grande para={enderecoDoNovo(data, escolhendo.inicio, id)}>
+                {nomes[id]}
+                {id === idLogado ? ' (você)' : ''}
+              </Botao>
+            ))}
+          </div>
+        )}
+      </PainelInferior>
 
       <Dialogo
         aberto={Boolean(removendo)}

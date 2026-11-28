@@ -9,19 +9,15 @@ import OpcaoDeEscolha from './OpcaoDeEscolha.jsx'
 import PainelInferior from './PainelInferior.jsx'
 import PrecoDoServico from './PrecoDoServico.jsx'
 import { atualizarStatusAgendamento } from '../data/consultas.js'
-import { textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../utils/agenda.js'
+import { mensagemParaOCliente, textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../utils/agenda.js'
 import { apenasDigitosDoCelular, formatarCelular } from '../utils/cliente.js'
-import { formatarDataCurta, formatarDataLonga, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
+import { formatarDataCurta, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
 import { partesEmSaoPaulo } from '../utils/fuso.js'
 import { formasRecebidas } from '../utils/resumo.js'
 import { lerPreco, textoDoPreco } from '../utils/servico.js'
 
 const estiloDeBotaoComoLink =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal [&>svg]:shrink-0'
-
-function primeiroNome(nome) {
-  return nome.split(' ')[0]
-}
 
 function DetalheDoAtendimento({
   agendamento,
@@ -33,17 +29,7 @@ function DetalheDoAtendimento({
   aoRemoverDaAgenda,
 }) {
   const telefone = agendamento.cliente.telefone ? apenasDigitosDoCelular(agendamento.cliente.telefone) : ''
-  const inicio = partesEmSaoPaulo(agendamento.inicio)
-  const mensagem =
-    'Olá, ' +
-    primeiroNome(agendamento.cliente.nome) +
-    '! Aqui é do ' +
-    salao.nome +
-    '. Sobre o seu horário de ' +
-    formatarDataLonga(inicio.data).toLowerCase() +
-    ', às ' +
-    inicio.hora +
-    ': '
+  const mensagem = mensagemParaOCliente(agendamento, salao.nome)
   const valor = valorDoAgendamento(agendamento)
 
   return (

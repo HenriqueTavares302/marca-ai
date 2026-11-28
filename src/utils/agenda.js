@@ -1,4 +1,4 @@
-import { formatarPreco } from './formatos.js'
+import { formatarDataLonga, formatarPreco } from './formatos.js'
 import { partesEmSaoPaulo } from './fuso.js'
 import { minutosDaHora } from './horariosLivres.js'
 
@@ -11,7 +11,26 @@ function minutosNoDia(dataIso, data) {
   return partes.minutosDoDia
 }
 
-export function montarLinhaDoTempo({ data, agendamentos, bloqueios, turnos, profissionais, intervaloMinimo }) {
+function horariosLivresDoProfissional({ data, profissionalId, agendamentos, bloqueios, turnos, intervalo, aPartirDe }) {
+  const ocupados = [
+    ...agendamentos.filter((agendamento) => agendamento.profissional_id === profissionalId && agendamento.status !== 'cancelado'),
+    ...bloqueios.filter((bloqueio) => bloqueio.profissional_id === profissionalId),
+  ].map((item) => ({ inicio: minutosNoDia(item.inicio, data), fim: minutosNoDia(item.fim, data) }))
+
+  const livres = []
+  for (const turno of turnos.filter((item) => item.profissional_id === profissionalId)) {
+    const fimDoTurno = minutosDaHora(turno.fim)
+    for (let inicio = minutosDaHora(turno.inicio); inicio + intervalo <= fimDoTurno; inicio += intervalo) {
+      if (inicio < aPartirDe) continue
+      const fim = inicio + intervalo
+      if (ocupados.some((ocupado) => ocupado.inicio < fim && ocupado.fim > inicio)) continue
+      livres.push(inicio)
+    }
+  }
+  return livres
+}
+
+export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profissionais, intervalo, hoje, agoraMinutos }) {
   const itens = []
 
   for (const agendamento of agendamentos) {
@@ -63,49 +82,53 @@ export function montarLinhaDoTempo({ data, agendamentos, bloqueios, turnos, prof
     }
   }
 
-  for (const profissional of profissionais) {
-    const ocupados = [
-      ...agendamentos.filter(
-        (agendamento) => agendamento.profissional_id === profissional.id && agendamento.status !== 'cancelado',
-      ),
-      ...bloqueios.filter((bloqueio) => bloqueio.profissional_id === profissional.id),
-    ]
-      .map((item) => ({ inicio: minutosNoDia(item.inicio, data), fim: minutosNoDia(item.fim, data) }))
-      .sort((a, b) => a.inicio - b.inicio)
-
-    for (const turno of turnos.filter((item) => item.profissional_id === profissional.id)) {
-      const fimDoTurno = minutosDaHora(turno.fim)
-      let cursor = minutosDaHora(turno.inicio)
-
-      for (const ocupado of ocupados) {
-        if (ocupado.fim <= cursor) continue
-        if (ocupado.inicio >= fimDoTurno) break
-        if (ocupado.inicio - cursor >= intervaloMinimo) {
-          itens.push({
-            tipo: 'livre',
-            chave: 'livre-' + profissional.id + '-' + cursor,
-            inicio: cursor,
-            fim: ocupado.inicio,
-            profissionalId: profissional.id,
-          })
-        }
-        cursor = Math.max(cursor, ocupado.fim)
+  if (data >= hoje) {
+    const aPartirDe = data === hoje ? agoraMinutos : 0
+    const livresPorHorario = new Map()
+    for (const profissional of profissionais) {
+      const livres = horariosLivresDoProfissional({
+        data,
+        profissionalId: profissional.id,
+        agendamentos,
+        bloqueios,
+        turnos,
+        intervalo,
+        aPartirDe,
+      })
+      for (const inicio of livres) {
+        if (!livresPorHorario.has(inicio)) livresPorHorario.set(inicio, [])
+        livresPorHorario.get(inicio).push(profissional.id)
       }
-
-      if (fimDoTurno - cursor >= intervaloMinimo) {
-        itens.push({
-          tipo: 'livre',
-          chave: 'livre-' + profissional.id + '-' + cursor,
-          inicio: cursor,
-          fim: fimDoTurno,
-          profissionalId: profissional.id,
-        })
-      }
+    }
+    for (const [inicio, profissionalIds] of livresPorHorario) {
+      itens.push({
+        tipo: 'livre',
+        chave: 'livre-' + inicio,
+        inicio,
+        fim: inicio + intervalo,
+        profissionalId: profissionalIds[0],
+        profissionalIds,
+      })
     }
   }
 
   return itens.sort(
     (a, b) => a.inicio - b.inicio || ordemDosTipos[a.tipo] - ordemDosTipos[b.tipo] || a.profissionalId - b.profissionalId,
+  )
+}
+
+export function mensagemParaOCliente(agendamento, nomeDoSalao) {
+  const inicio = partesEmSaoPaulo(agendamento.inicio)
+  return (
+    'Olá, ' +
+    agendamento.cliente.nome.split(' ')[0] +
+    '! Aqui é do ' +
+    nomeDoSalao +
+    '. Sobre o seu horário de ' +
+    formatarDataLonga(inicio.data).toLowerCase() +
+    ', às ' +
+    inicio.hora +
+    ': '
   )
 }
 

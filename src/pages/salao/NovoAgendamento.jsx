@@ -59,7 +59,7 @@ function lerParametros(params, hoje, idLogado) {
   const profissional = Number(params.get('profissional'))
   const clienteId = Number(params.get('cliente'))
   const dataValida =
-    /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data >= hoje && data <= somarDias(hoje, quantidadeDeDiasDaFaixa - 1)
+    /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data >= hoje && data <= limiteDoBalcao(hoje)
   const horaValida = /^\d{2}:\d{2}$/.test(hora || '') && minutosDaHora(hora) < 24 * 60
   return {
     data: dataValida ? data : hoje,
@@ -144,7 +144,9 @@ function NovoAgendamento() {
 
   const [profissionalId, setProfissionalId] = useState(inicial.profissionalId)
   const [diasAbertos, setDiasAbertos] = useState([])
-  const [inicioDaFaixa, setInicioDaFaixa] = useState(hoje)
+  const [inicioDaFaixa, setInicioDaFaixa] = useState(() =>
+    inicial.data > somarDias(hoje, quantidadeDeDiasDaFaixa - 1) ? inicial.data : hoje,
+  )
   const [calendarioAberto, setCalendarioAberto] = useState(false)
   const limite = limiteDoBalcao(hoje)
   const dias = diasDaFaixa(inicioDaFaixa, limite)
