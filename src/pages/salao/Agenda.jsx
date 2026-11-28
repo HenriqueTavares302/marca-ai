@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
+  CalendarDays,
   CalendarOff,
   ChartColumn,
   ChevronLeft,
@@ -12,10 +13,10 @@ import {
   MessageSquareText,
   Phone,
   Plus,
-  RotateCcw,
 } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
+import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
 import Card from '../../components/Card.jsx'
 import Chip from '../../components/Chip.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
@@ -24,10 +25,17 @@ import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
 import PainelInferior from '../../components/PainelInferior.jsx'
-import { buscarSalao, listarAgendaDoDia, listarProfissionaisAtivos, removerDaAgenda } from '../../data/consultas.js'
+import {
+  buscarSalao,
+  listarAgendaDoDia,
+  listarProfissionaisAtivos,
+  listarSituacaoDosDiasDaAgenda,
+  removerDaAgenda,
+} from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
 import { mensagemParaOCliente, montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
+import { limiteDoBalcao, limiteParaTras } from '../../utils/calendarioDoMes.js'
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
@@ -242,6 +250,7 @@ function Agenda() {
   const recargaVista = useRef(0)
   const [esconderLivres, setEsconderLivres] = useState(lerEsconderLivres)
   const [escolhendo, setEscolhendo] = useState(null)
+  const [calendarioAberto, setCalendarioAberto] = useState(false)
 
   const agoraEmSaoPaulo = partesEmSaoPaulo(agora)
   const hoje = agoraEmSaoPaulo.data
@@ -386,17 +395,28 @@ function Agenda() {
           >
             <ChevronLeft className="size-6" aria-hidden="true" />
           </button>
-          <h2 className="min-w-0 flex-1 text-center text-lg leading-tight font-semibold" aria-live="polite">
-            <span className="sr-only">{ehHoje ? 'Hoje, ' : ''}{formatarDataLonga(data)}</span>
-            <span aria-hidden="true">{ehHoje ? 'Hoje · ' + formatarDataCurta(data) : formatarDataCurta(data)}</span>
+          <h2 className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setCalendarioAberto(true)}
+              aria-haspopup="dialog"
+              aria-label={'Escolher o dia no calendário. ' + (ehHoje ? 'Hoje, ' : '') + formatarDataLonga(data)}
+              className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl px-1 text-lg leading-tight font-semibold underline decoration-2 underline-offset-4"
+            >
+              <CalendarDays className="size-5 shrink-0 text-principal" aria-hidden="true" />
+              <span className="whitespace-nowrap">{ehHoje ? 'Hoje · ' + formatarDataCurta(data) : formatarDataCurta(data)}</span>
+            </button>
+            <span className="sr-only" aria-live="polite">
+              {ehHoje ? 'Hoje, ' : ''}
+              {formatarDataLonga(data)}
+            </span>
           </h2>
           {!ehHoje && (
             <button
               type="button"
               onClick={() => setData(hoje)}
-              className="flex min-h-12 shrink-0 items-center gap-1 px-1 font-semibold text-principal underline underline-offset-4"
+              className="flex min-h-12 min-w-12 shrink-0 items-center justify-center px-1 font-semibold text-principal underline underline-offset-4"
             >
-              <RotateCcw className="size-5" aria-hidden="true" />
               Hoje
             </button>
           )}
@@ -543,6 +563,22 @@ function Agenda() {
         aoFechar={() => setAbertoId(null)}
         aoMudar={aoMudarStatus}
         aoRemoverDaAgenda={(agendamento) => pedirRemocao([agendamento])}
+      />
+
+      <CalendarioDoMes
+        aberto={calendarioAberto}
+        aoFechar={() => setCalendarioAberto(false)}
+        hoje={hoje}
+        primeiroDia={limiteParaTras(hoje)}
+        limite={limiteDoBalcao(hoje)}
+        dataSelecionada={data}
+        modo="agenda"
+        chaveDosDias={String(filtro)}
+        carregarDias={(datas) => listarSituacaoDosDiasDaAgenda(datas, filtro)}
+        aoEscolher={(escolhida) => {
+          setCalendarioAberto(false)
+          setData(escolhida)
+        }}
       />
 
       <PainelInferior

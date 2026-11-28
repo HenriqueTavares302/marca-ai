@@ -34,6 +34,7 @@ export {
   listarServicosDoSalao,
   listarServicosPopulares,
   listarSituacaoDosDias,
+  listarSituacaoDosDiasDaAgenda,
   listarSituacaoDosDiasDoSalao,
   ouvirAvisosDoSalao,
   remarcarAgendamento,

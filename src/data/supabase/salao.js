@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase.js'
+import { situacaoDoDiaNaAgenda } from '../../utils/agenda.js'
 import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
 import { agendamentosForaDoHorario, errosDosHorarios, horariosDosDias } from '../../utils/expediente.js'
 import { diaDaSemana, hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
@@ -157,6 +158,46 @@ export async function listarAgendaDoDia(data, profissionalId) {
     turnos,
     salaoAberto,
   }
+}
+
+export async function listarSituacaoDosDiasDaAgenda(datas, profissionalId) {
+  if (datas.length === 0) return []
+  const filtro = await filtroDoProfissional(profissionalId)
+  const [ativos, vitrine] = await Promise.all([listarProfissionaisAtivos(), buscarVitrine()])
+  if (vitrine.erro) throw new ErroDosDados(vitrine.erro)
+  const profissionais = ativos.filter((profissional) => !filtro || profissional.id === filtro)
+  const ids = profissionais.map((profissional) => profissional.id)
+  const ordenadas = [...datas].sort()
+  const primeira = ordenadas[0]
+  const ultima = ordenadas[ordenadas.length - 1]
+  const de = inicioDoDia(primeira)
+  const ate = inicioDoDiaSeguinte(ultima)
+  const [agendamentos, bloqueios, semana, especiais] = await Promise.all([
+    ler((c) =>
+      c.from('agendamentos').select('id, profissional_id, inicio, fim, status').in('profissional_id', ids)
+        .gte('inicio', de).lt('inicio', ate).neq('status', 'cancelado'),
+    ),
+    ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim').in('profissional_id', ids).lt('inicio', ate).gt('fim', de)),
+    ler((c) => c.from('horarios_trabalho').select('profissional_id, dia_semana, inicio, fim').in('profissional_id', ids)),
+    ler((c) => c.from('horarios_especiais').select('profissional_id, data, inicio, fim').in('profissional_id', ids).gte('data', primeira).lte('data', ultima)),
+  ])
+  const hoje = hojeEmSaoPaulo()
+  const agoraMinutos = partesEmSaoPaulo(Date.now()).minutosDoDia
+  return datas.map((data) => ({
+    data,
+    situacao: situacaoDoDiaNaAgenda({
+      data,
+      agendamentos: agendamentos.filter((agendamento) => partesEmSaoPaulo(agendamento.inicio).data === data),
+      bloqueios,
+      turnos: ids.flatMap((id) =>
+        intervalosDoProfissionalNaData(semana, especiais, id, data).map((turno) => ({ ...turno, profissional_id: id })),
+      ),
+      profissionais,
+      intervalo: vitrine.dados.salao.intervalo_minutos,
+      hoje,
+      agoraMinutos,
+    }),
+  }))
 }
 
 export async function atualizarStatusAgendamento(id, novoStatus, recebimento = null) {

@@ -14,6 +14,27 @@ export function limiteDoBalcao(hoje) {
   return Number(ano) + 1 + '-' + mes + '-' + diaDoLimite
 }
 
+export function limiteParaTras(hoje) {
+  const [ano, mes, dia] = hoje.split('-')
+  const diaDoLimite = mes === '02' && dia === '29' ? '28' : dia
+  return Number(ano) - 1 + '-' + mes + '-' + diaDoLimite
+}
+
+export function situacaoNaAgenda(data, primeiroDia, limite, dias) {
+  if (data < primeiroDia || data > limite) return 'fora_do_prazo'
+  const dia = dias.find((item) => item.data === data)
+  return dia ? dia.situacao : 'livre'
+}
+
+export function palavraNaAgenda(situacao, data, hoje) {
+  if (situacao === 'fechado' || situacao === 'lotado') return situacao
+  return data === hoje ? 'hoje' : ''
+}
+
+export function textoDoPeriodo(primeiroDia, limite) {
+  return 'De ' + tituloDoMes(mesDaData(primeiroDia)).toLowerCase() + ' a ' + tituloDoMes(mesDaData(limite)).toLowerCase() + '.'
+}
+
 export function textoDoLimite(limite, hoje) {
   const texto = formatarDataCurta(limite)
   return limite.slice(0, 4) === hoje.slice(0, 4) ? texto : texto + '. de ' + limite.slice(0, 4)

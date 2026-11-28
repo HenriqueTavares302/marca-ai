@@ -117,6 +117,27 @@ export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profis
   )
 }
 
+function diaInteiroBloqueado(bloqueios, profissionalId, data) {
+  return bloqueios.some(
+    (bloqueio) =>
+      bloqueio.profissional_id === profissionalId &&
+      minutosNoDia(bloqueio.inicio, data) === 0 &&
+      minutosNoDia(bloqueio.fim, data) === 24 * 60,
+  )
+}
+
+export function situacaoDoDiaNaAgenda({ data, agendamentos, bloqueios, turnos, profissionais, intervalo, hoje, agoraMinutos }) {
+  const trabalham = profissionais.filter(
+    (profissional) =>
+      turnos.some((turno) => turno.profissional_id === profissional.id) &&
+      !diaInteiroBloqueado(bloqueios, profissional.id, data),
+  )
+  if (trabalham.length === 0) return 'fechado'
+  if (data < hoje) return 'livre'
+  const lista = montarListaDoDia({ data, agendamentos, bloqueios, turnos, profissionais, intervalo, hoje, agoraMinutos })
+  return lista.some((item) => item.tipo === 'livre') ? 'livre' : 'lotado'
+}
+
 export function mensagemParaOCliente(agendamento, nomeDoSalao) {
   const inicio = partesEmSaoPaulo(agendamento.inicio)
   return (

@@ -245,6 +245,7 @@ export {
   listarHorariosEspeciais,
   listarProfissionaisAtivos,
   listarServicosDoSalao,
+  listarSituacaoDosDiasDaAgenda,
   listarSituacaoDosDiasDoSalao,
   removerBloqueio,
   removerDaAgenda,

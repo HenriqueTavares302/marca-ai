@@ -9,13 +9,16 @@ import {
   diaTocavel,
   mesDaData,
   palavraDaSituacao,
+  palavraNaAgenda,
   podeAvancarMes,
   podeVoltarMes,
   rotuloDoDia,
   semanasDoMes,
   situacaoDoDia,
+  situacaoNaAgenda,
   somarMeses,
   textoDoLimite,
+  textoDoPeriodo,
   tituloDoMes,
 } from '../utils/calendarioDoMes.js'
 import { numeroDoDia } from '../utils/formatos.js'
@@ -30,8 +33,9 @@ const diasDaSemana = [
   ['S', 'sábado'],
 ]
 
-function CasaDoDia({ data, hoje, situacao, selecionado, balcao, aoEscolher }) {
-  const palavra = palavraDaSituacao(situacao)
+function CasaDoDia({ data, hoje, situacao, selecionado, balcao, agenda, aoEscolher }) {
+  const palavra = agenda ? palavraNaAgenda(situacao, data, hoje) : palavraDaSituacao(situacao)
+  const tocavel = agenda ? situacao !== 'fora_do_prazo' : diaTocavel(situacao, balcao)
   const conteudo = (
     <>
       <span aria-hidden="true" className={`text-lg leading-6 ${situacao === 'livre' ? 'font-semibold' : ''}`}>
@@ -44,7 +48,7 @@ function CasaDoDia({ data, hoje, situacao, selecionado, balcao, aoEscolher }) {
   )
   const marcaDeHoje = data === hoje ? 'underline decoration-2 underline-offset-4' : ''
 
-  if (!diaTocavel(situacao, balcao)) {
+  if (!tocavel) {
     return (
       <span
         id={'calendario-' + data}
@@ -58,9 +62,11 @@ function CasaDoDia({ data, hoje, situacao, selecionado, balcao, aoEscolher }) {
 
   const cores = selecionado
     ? 'border-principal bg-principal text-sobre-principal'
-    : situacao === 'livre'
-      ? 'border-texto-suave bg-superficie text-texto'
-      : 'border-dashed border-texto-suave bg-superficie text-texto-suave'
+    : agenda && data === hoje
+      ? 'border-principal bg-superficie text-texto'
+      : situacao === 'livre'
+        ? 'border-texto-suave bg-superficie text-texto'
+        : 'border-dashed border-texto-suave bg-superficie text-texto-suave'
 
   return (
     <button
@@ -76,7 +82,22 @@ function CasaDoDia({ data, hoje, situacao, selecionado, balcao, aoEscolher }) {
   )
 }
 
-function CalendarioDoMes({ aberto, aoFechar, hoje, limite, dataSelecionada, balcao = false, chaveDosDias, carregarDias, aoEscolher }) {
+function CalendarioDoMes({
+  aberto,
+  aoFechar,
+  hoje,
+  limite,
+  dataSelecionada,
+  balcao = false,
+  modo = 'agendar',
+  primeiroDia,
+  chaveDosDias,
+  carregarDias,
+  aoEscolher,
+}) {
+  const agenda = modo === 'agenda'
+  const inicio = agenda ? primeiroDia : hoje
+  const situacao = (data, dias) => (agenda ? situacaoNaAgenda(data, inicio, limite, dias) : situacaoDoDia(data, hoje, limite, dias))
   const [mes, setMes] = useState(() => mesDaData(dataSelecionada || hoje))
   const [dias, setDias] = useState(null)
   const [erro, setErro] = useState(null)
@@ -100,7 +121,7 @@ function CalendarioDoMes({ aberto, aoFechar, hoje, limite, dataSelecionada, balc
       setDias(null)
       setErro(null)
       try {
-        const resposta = await carregarAtual.current(datasParaBuscar(mes, hoje, limite))
+        const resposta = await carregarAtual.current(datasParaBuscar(mes, inicio, limite))
         if (atual) setDias(resposta)
       } catch (problema) {
         if (atual) setErro(codigoDoProblema(problema))
@@ -110,7 +131,7 @@ function CalendarioDoMes({ aberto, aoFechar, hoje, limite, dataSelecionada, balc
     return () => {
       atual = false
     }
-  }, [aberto, mes, hoje, limite, chaveDosDias, tentativa])
+  }, [aberto, mes, inicio, limite, chaveDosDias, tentativa])
 
   return (
     <PainelInferior aberto={aberto} titulo="Escolha o dia" aoFechar={aoFechar}>
@@ -119,7 +140,7 @@ function CalendarioDoMes({ aberto, aoFechar, hoje, limite, dataSelecionada, balc
           <button
             type="button"
             onClick={() => setMes(somarMeses(mes, -1))}
-            disabled={!podeVoltarMes(mes, hoje)}
+            disabled={!podeVoltarMes(mes, inicio)}
             aria-label="Mês anterior"
             className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-texto-suave disabled:border-borda disabled:text-borda"
           >
@@ -172,10 +193,11 @@ function CalendarioDoMes({ aberto, aoFechar, hoje, limite, dataSelecionada, balc
                         <CasaDoDia
                           data={data}
                           hoje={hoje}
-                          situacao={situacaoDoDia(data, hoje, limite, dias)}
+                          situacao={situacao(data, dias)}
                           selecionado={data === dataSelecionada}
                           balcao={balcao}
-                          aoEscolher={() => aoEscolher(data, situacaoDoDia(data, hoje, limite, dias))}
+                          agenda={agenda}
+                          aoEscolher={() => aoEscolher(data, situacao(data, dias))}
                         />
                       )}
                     </td>
@@ -186,11 +208,15 @@ function CalendarioDoMes({ aberto, aoFechar, hoje, limite, dataSelecionada, balc
           </table>
         )}
 
-        <p className="text-texto-suave">
-          {balcao ? 'Dá para marcar até ' : 'Dá para agendar até '}
-          {textoDoLimite(limite, hoje)}.
-          {balcao && ' Dias fechados e lotados podem ser escolhidos para um encaixe.'}
-        </p>
+        {agenda ? (
+          <p className="text-texto-suave">{textoDoPeriodo(inicio, limite)}</p>
+        ) : (
+          <p className="text-texto-suave">
+            {balcao ? 'Dá para marcar até ' : 'Dá para agendar até '}
+            {textoDoLimite(limite, hoje)}.
+            {balcao && ' Dias fechados e lotados podem ser escolhidos para um encaixe.'}
+          </p>
+        )}
       </div>
     </PainelInferior>
   )
