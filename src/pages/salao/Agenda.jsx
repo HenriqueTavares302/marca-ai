@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
+  CalendarClock,
   CalendarDays,
   CalendarOff,
   ChartColumn,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Coffee,
   Eye,
   EyeOff,
@@ -500,6 +502,26 @@ function Agenda() {
                   ? 'Você não atende neste dia.'
                   : 'Nenhum atendimento neste dia.'}
             </p>
+            {(!dados.salaoAberto || dados.turnos.length === 0) && data >= hoje && (
+              <div className="mt-3 flex flex-col gap-2">
+                <Botao
+                  variante="secundario"
+                  larguraTotal
+                  para={'/salao/configuracoes/horarios-especiais?data=' + data + '&profissional=' + (filtro || idLogado)}
+                >
+                  <CalendarClock className="size-5" aria-hidden="true" />
+                  Abrir este dia
+                </Botao>
+                <Botao
+                  variante="secundario"
+                  larguraTotal
+                  para={'/salao/novo?data=' + data + '&profissional=' + (filtro || idLogado) + '&encaixe=1'}
+                >
+                  <Clock className="size-5" aria-hidden="true" />
+                  Marcar fora do horário
+                </Botao>
+              </div>
+            )}
           </Card>
         )}
 

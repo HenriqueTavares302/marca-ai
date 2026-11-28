@@ -66,6 +66,7 @@ function lerParametros(params, hoje, idLogado) {
     minutos: dataValida && horaValida ? minutosDaHora(hora) : null,
     profissionalId: papelLogado() === 'dono' && Number.isInteger(profissional) && profissional > 0 ? profissional : idLogado,
     clienteId: Number.isInteger(clienteId) && clienteId > 0 ? clienteId : null,
+    encaixe: dataValida && params.get('encaixe') === '1',
   }
 }
 
@@ -155,7 +156,7 @@ function NovoAgendamento() {
   const [horario, setHorario] = useState(
     inicial.minutos === null ? null : { data: inicial.data, minutos: inicial.minutos, origem: 'lista' },
   )
-  const [mostrarEncaixe, setMostrarEncaixe] = useState(false)
+  const [mostrarEncaixe, setMostrarEncaixe] = useState(inicial.encaixe)
   const [horaDoEncaixe, setHoraDoEncaixe] = useState('')
   const [encaixe, setEncaixe] = useState(null)
   const [conferindo, setConferindo] = useState(false)

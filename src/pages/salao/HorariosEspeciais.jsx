@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CalendarClock, CircleAlert, Plus, Trash2 } from 'lucide-react'
 import AgendamentosAfetados from '../../components/AgendamentosAfetados.jsx'
 import Aviso from '../../components/Aviso.jsx'
@@ -21,22 +22,35 @@ import {
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { limiteDeIntervalos } from '../../utils/expediente.js'
 import { formatarDataCurta } from '../../utils/formatos.js'
-import { diaDaSemana, hojeEmSaoPaulo } from '../../utils/fuso.js'
-import { errosDoHorarioEspecial } from '../../utils/horarioEspecial.js'
+import { diaDaSemana, hojeEmSaoPaulo, somarDias } from '../../utils/fuso.js'
+import { errosDoHorarioEspecial, limiteDeDiasDoHorarioEspecial } from '../../utils/horarioEspecial.js'
 import { textoDoHorario } from '../../utils/horarios.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
+
+function dataPedida(params, hoje) {
+  const data = params.get('data')
+  return /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data >= hoje && data <= somarDias(hoje, limiteDeDiasDoHorarioEspecial)
+    ? data
+    : ''
+}
+
+function profissionalPedido(params, idLogado) {
+  const id = Number(params.get('profissional'))
+  return papelLogado() === 'dono' && Number.isInteger(id) && id > 0 ? id : idLogado
+}
 
 function HorariosEspeciais() {
   const idLogado = profissionalLogado()
   const hoje = hojeEmSaoPaulo()
+  const [params] = useSearchParams()
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
   const [profissionais, setProfissionais] = useState([])
   const [salao, setSalao] = useState(null)
-  const [profissionalId, setProfissionalId] = useState(idLogado)
+  const [profissionalId, setProfissionalId] = useState(() => profissionalPedido(params, idLogado))
   const [especiais, setEspeciais] = useState(null)
   const [semana, setSemana] = useState([])
   const [versao, setVersao] = useState(0)
-  const [data, setData] = useState('')
+  const [data, setData] = useState(() => dataPedida(params, hoje))
   const [intervalos, setIntervalos] = useState([{ inicio: '09:00', fim: '13:00', chave: 0 }])
   const [tentouSalvar, setTentouSalvar] = useState(false)
   const [salvando, setSalvando] = useState(false)
