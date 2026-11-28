@@ -1,4 +1,5 @@
 import { Check, Users } from 'lucide-react'
+import PrecoDoServico from './PrecoDoServico.jsx'
 
 function iniciais(nome) {
   const partes = nome.trim().split(' ')
@@ -7,7 +8,7 @@ function iniciais(nome) {
   return (primeira + ultima).toUpperCase()
 }
 
-function CardProfissional({ nome, detalhe, fotoUrl, valor, qualquer = false, escolhido, aoEscolher }) {
+function CardProfissional({ nome, detalhe, fotoUrl, itens, total, semPreferencia = false, escolhido, aoEscolher }) {
   const corDaBorda = escolhido ? 'border-principal' : 'border-borda'
 
   return (
@@ -15,23 +16,31 @@ function CardProfissional({ nome, detalhe, fotoUrl, valor, qualquer = false, esc
       type="button"
       onClick={aoEscolher}
       aria-pressed={escolhido}
-      className={`flex min-h-20 w-full items-center gap-4 rounded-2xl border-2 bg-superficie p-4 text-left ${corDaBorda}`}
+      className={`flex min-h-20 w-full items-start gap-4 rounded-2xl border-2 bg-superficie p-4 text-left ${corDaBorda}`}
     >
       <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-capa text-lg font-semibold text-sobre-capa ring-2 ring-destaque ring-offset-2 ring-offset-superficie">
-        {qualquer && <Users className="size-6" aria-hidden="true" />}
-        {!qualquer && fotoUrl && <img src={fotoUrl} alt="" className="size-full object-cover" />}
-        {!qualquer && !fotoUrl && <span aria-hidden="true">{iniciais(nome)}</span>}
+        {semPreferencia && <Users className="size-6" aria-hidden="true" />}
+        {!semPreferencia && fotoUrl && <img src={fotoUrl} alt="" className="size-full object-cover" />}
+        {!semPreferencia && !fotoUrl && <span aria-hidden="true">{iniciais(nome)}</span>}
       </span>
 
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="text-lg font-semibold">{nome}</span>
-        <span className="text-texto-suave">{detalhe}</span>
-        {valor && (
-          <span className="font-semibold">
-            <span className="sr-only">Total: </span>
-            {valor}
-          </span>
-        )}
+        {detalhe && <span className="text-texto-suave">{detalhe}</span>}
+        <span className="flex flex-col divide-y divide-borda rounded-xl border border-borda px-3">
+          {itens.map((item) => (
+            <span key={item.chave} className="flex items-start justify-between gap-3 py-2">
+              <span className="min-w-0">{item.nome}</span>
+              <PrecoDoServico tipoPreco={item.tipoPreco} preco={item.preco} />
+            </span>
+          ))}
+          {itens.length > 1 && (
+            <span className="flex items-start justify-between gap-3 py-2">
+              <span className="font-semibold">Total</span>
+              <span className="text-right font-semibold">{total}</span>
+            </span>
+          )}
+        </span>
         {escolhido && (
           <span className="inline-flex w-fit items-center gap-1 rounded-full border-2 border-principal bg-principal px-3 py-0.5 font-semibold text-sobre-principal">
             <Check className="size-4" aria-hidden="true" />

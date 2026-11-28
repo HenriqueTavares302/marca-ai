@@ -166,7 +166,7 @@ function AgendarHorario() {
         servicoIds,
         itens,
         duracao: resumo.duracaoTotal,
-        nomeDoProfissional: profissional ? profissional.nome : 'Qualquer profissional',
+        nomeDoProfissional: profissional ? profissional.nome : 'Sem preferência',
         nomes: Object.fromEntries(profissionais.map((item) => [item.id, item.nome])),
         remarcacao,
         ignorarAgendamentoId,

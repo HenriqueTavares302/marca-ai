@@ -74,6 +74,7 @@ function AgendarSucesso() {
           </span>
         </p>
         <p className="text-texto-suave">
+          {ultimo.servicos.length > 1 ? 'Total: ' : ''}
           {ultimo.valor} · {ultimo.formaPagamento === 'pix' ? 'Pix pelo app' : 'pagamento no salão'}
         </p>
         {evento && (

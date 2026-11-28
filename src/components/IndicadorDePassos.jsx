@@ -1,6 +1,11 @@
-const passosDoAgendamento = ['Profissional', 'Data e horário', 'Seus dados', 'Confirmação']
+import { passoDoProfissionalPulado } from '../utils/agendamento.js'
 
-function IndicadorDePassos({ passo }) {
+const todosOsPassos = ['Profissional', 'Data e horário', 'Seus dados', 'Confirmação']
+
+function IndicadorDePassos({ passo: passoNoFluxo }) {
+  const pulado = passoDoProfissionalPulado()
+  const passosDoAgendamento = pulado ? todosOsPassos.slice(1) : todosOsPassos
+  const passo = pulado ? passoNoFluxo - 1 : passoNoFluxo
   const total = passosDoAgendamento.length
 
   return (

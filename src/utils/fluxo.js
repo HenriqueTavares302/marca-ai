@@ -21,7 +21,7 @@ export async function carregarResumoDoFluxo() {
     resumo,
     horario,
     quando,
-    nomeDoProfissional: profissional ? profissional.nome : 'Qualquer profissional',
+    nomeDoProfissional: profissional ? profissional.nome : 'Sem preferência',
     profissionalEscolhidoId: carregarProfissional(),
     profissionalId: idDoProfissional,
     servicos,

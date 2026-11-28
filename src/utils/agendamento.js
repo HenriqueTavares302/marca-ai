@@ -3,6 +3,24 @@ import { faixaDoPreco, precoComProfissional } from './precos.js'
 
 const chave = 'marca-ai:escolha'
 const chaveDoProfissional = 'marca-ai:profissional'
+const chaveDoPassoPulado = 'marca-ai:sem-passo-do-profissional'
+
+export function passoDoProfissionalPulado() {
+  try {
+    return sessionStorage.getItem(chaveDoPassoPulado) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function pularPassoDoProfissional(pular) {
+  try {
+    if (pular) sessionStorage.setItem(chaveDoPassoPulado, '1')
+    else sessionStorage.removeItem(chaveDoPassoPulado)
+  } catch {
+    return
+  }
+}
 
 export function carregarProfissional() {
   try {
@@ -281,10 +299,24 @@ export function textoDaFaixa(faixa) {
   if (faixa.menor === faixa.maior) {
     texto = (faixa.aPartir ? 'a partir de ' : '') + formatarPreco(faixa.menor)
   } else {
-    texto = formatarPreco(faixa.menor) + ' a ' + formatarPreco(faixa.maior)
-    if (faixa.aPartir) texto += ' · valor final no salão'
+    texto = 'a partir de ' + formatarPreco(faixa.menor)
   }
   return faixa.aCombinar ? texto + ' + valor a combinar' : texto
+}
+
+export function precosDoCartao(escolha, servicos, profissionalIds) {
+  const resumos = profissionalIds.map((id) => resumirEscolha(escolha, servicos, id))
+  if (resumos.length === 0) return []
+  return resumos[0].itens.map((item, indice) => {
+    const precos = resumos.map((resumo) => resumo.itens[indice].preco)
+    const chave = item.servico.id + '-' + (item.variacao ? item.variacao.id : '')
+    if (item.servico.tipo_preco === 'consulta' || precos.some((preco) => preco === null)) {
+      return { chave, nome: item.nome, tipoPreco: 'consulta', preco: null }
+    }
+    const menor = Math.min(...precos)
+    const varia = menor !== Math.max(...precos)
+    return { chave, nome: item.nome, tipoPreco: item.servico.tipo_preco === 'a_partir' || varia ? 'a_partir' : 'fixo', preco: menor }
+  })
 }
 
 export function itensParaOBanco(resumo) {

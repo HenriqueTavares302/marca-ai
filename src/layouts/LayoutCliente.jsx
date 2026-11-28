@@ -1,6 +1,6 @@
 import { CalendarCheck, House, Scissors } from 'lucide-react'
 import LayoutDaArea from '../components/LayoutDaArea.jsx'
-import { carregarRemarcacao } from '../utils/agendamento.js'
+import { carregarRemarcacao, passoDoProfissionalPulado } from '../utils/agendamento.js'
 
 function tituloDoFluxo() {
   return carregarRemarcacao() ? 'Remarcar horário' : 'Agendar horário'
@@ -11,7 +11,14 @@ const itensDoCliente = [
   { caminho: '/servicos', rotulo: 'Serviços', titulo: 'Serviços', icone: Scissors },
   { caminho: '/meus-agendamentos', rotulo: 'Horários', titulo: 'Meus agendamentos', icone: CalendarCheck },
   { caminho: '/agendar', titulo: tituloDoFluxo, foraDaBarra: true, semBarra: true, comVoltar: true, voltarPara: '/servicos' },
-  { caminho: '/agendar/horario', titulo: tituloDoFluxo, foraDaBarra: true, semBarra: true, comVoltar: true, voltarPara: '/agendar' },
+  {
+    caminho: '/agendar/horario',
+    titulo: tituloDoFluxo,
+    foraDaBarra: true,
+    semBarra: true,
+    comVoltar: true,
+    voltarPara: () => (passoDoProfissionalPulado() ? '/servicos' : '/agendar'),
+  },
   { caminho: '/agendar/dados', titulo: tituloDoFluxo, foraDaBarra: true, semBarra: true, comVoltar: true, voltarPara: '/agendar/horario' },
   {
     caminho: '/agendar/confirmacao',

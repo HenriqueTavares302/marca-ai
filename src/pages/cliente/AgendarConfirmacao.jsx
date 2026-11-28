@@ -26,6 +26,7 @@ import {
   carregarEscolha,
   itensParaOBanco,
   limparEscolha,
+  passoDoProfissionalPulado,
   resumirEscolha,
   salvarHorario,
   salvarUltimoAgendamento,
@@ -433,8 +434,8 @@ function AgendarConfirmacao() {
         )}
       </Bloco>
 
-      <Bloco titulo="Profissional" para={original ? null : '/agendar'}>
-        <p>{dados.nomeDoProfissional}</p>
+      <Bloco titulo="Profissional" para={original || passoDoProfissionalPulado() ? null : '/agendar'}>
+        <p>Com {dados.nomeDoProfissional}</p>
       </Bloco>
 
       <Bloco titulo="Quando" para="/agendar/horario">

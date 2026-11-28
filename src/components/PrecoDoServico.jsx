@@ -7,7 +7,7 @@ function PrecoDoServico({ tipoPreco, preco }) {
 
   return (
     <span className="block text-right font-semibold">
-      {tipoPreco === 'a_partir' && <span className="block font-normal text-texto-suave">a partir de</span>}
+      {tipoPreco === 'a_partir' && <span className="block font-normal whitespace-nowrap text-texto-suave">a partir de</span>}
       {formatarPreco(preco)}
     </span>
   )

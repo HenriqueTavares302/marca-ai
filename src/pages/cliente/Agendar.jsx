@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, CircleAlert, Info } from 'lucide-react'
 import AvisoDaVolta from '../../components/AvisoDaVolta.jsx'
 import Botao from '../../components/Botao.jsx'
@@ -11,14 +11,16 @@ import IndicadorDePassos from '../../components/IndicadorDePassos.jsx'
 import ResumoDosServicos from '../../components/ResumoDosServicos.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
 import SemServicosEscolhidos from '../../components/SemServicosEscolhidos.jsx'
-import { listarCategorias, listarProfissionaisComServicos, listarServicosComVariacoes } from '../../data/consultas.js'
+import { listarProfissionaisComServicos, listarServicosComVariacoes } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import {
   carregarEscolha,
   carregarProfissional,
   faixaDosProfissionais,
   juntarComE,
+  precosDoCartao,
   profissionaisQueFazemTudo,
+  pularPassoDoProfissional,
   resumirEscolha,
   salvarProfissional,
   servicosQueFaltam,
@@ -26,19 +28,12 @@ import {
   textoDoValorTotal,
 } from '../../utils/agendamento.js'
 
-function descreverEspecialidades(profissional, servicos, categorias) {
-  const categoriasQueFaz = categorias.filter((categoria) =>
-    servicos.some((servico) => servico.categoria === categoria && profissional.servico_ids.includes(servico.id)),
-  )
-  const texto = juntarComE(categoriasQueFaz).toLowerCase()
-  return texto.charAt(0).toUpperCase() + texto.slice(1)
-}
-
 function Agendar() {
   const [dados, setDados] = useState(null)
   const [profissionalId, setProfissionalId] = useState(null)
   const [avisoDeTroca, setAvisoDeTroca] = useState('')
   const location = useLocation()
+  const navegar = useNavigate()
   const avisoDaVolta = location.state && location.state.aviso ? location.state.aviso : ''
   const [erro, setErro] = useState(null)
   const [tentando, setTentando] = useState(false)
@@ -48,11 +43,7 @@ function Agendar() {
     async function carregar() {
       let lidos
       try {
-        lidos = await Promise.all([
-          listarServicosComVariacoes(),
-          listarProfissionaisComServicos(),
-          listarCategorias(),
-        ])
+        lidos = await Promise.all([listarServicosComVariacoes(), listarProfissionaisComServicos()])
       } catch (problema) {
         setErro(codigoDoProblema(problema))
         setTentando(false)
@@ -60,17 +51,25 @@ function Agendar() {
       }
       setErro(null)
       setTentando(false)
-      const [servicos, profissionais, categorias] = lidos
+      const [servicos, profissionais] = lidos
       const resumo = resumirEscolha(carregarEscolha(), servicos)
       const possiveis = profissionaisQueFazemTudo(profissionais, resumo.itens)
       const salvo = carregarProfissional()
+
+      if (profissionais.length === 1 && possiveis.length === 1 && resumo.quantidade > 0) {
+        salvarProfissional(possiveis[0].id)
+        pularPassoDoProfissional(true)
+        navegar('/agendar/horario', { replace: true })
+        return
+      }
+      pularPassoDoProfissional(false)
 
       if (salvo !== null && !possiveis.some((profissional) => profissional.id === salvo)) {
         const antigo = profissionais.find((profissional) => profissional.id === salvo)
         if (antigo && resumo.quantidade > 0) {
           const faltam = servicosQueFaltam(antigo, resumo.itens).map((servico) => servico.nome)
           setAvisoDeTroca(
-            antigo.nome.split(' ')[0] + ' não faz ' + juntarComE(faltam) + '. Voltamos para "Qualquer profissional".',
+            antigo.nome.split(' ')[0] + ' não faz ' + juntarComE(faltam) + '. Voltamos para "Sem preferência".',
           )
         }
         salvarProfissional(null)
@@ -79,10 +78,10 @@ function Agendar() {
         setProfissionalId(salvo)
       }
 
-      setDados({ servicos, profissionais, categorias, resumo, possiveis, escolha: carregarEscolha() })
+      setDados({ servicos, profissionais, resumo, possiveis, escolha: carregarEscolha() })
     }
     carregar()
-  }, [tentativa])
+  }, [tentativa, navegar])
 
   function tentarDeNovo() {
     setTentando(true)
@@ -111,14 +110,14 @@ function Agendar() {
     )
   }
 
-  const { servicos, profissionais, categorias, resumo, possiveis, escolha } = dados
+  const { servicos, profissionais, resumo, possiveis, escolha } = dados
 
   if (resumo.quantidade === 0) {
     return <SemServicosEscolhidos />
   }
 
   const escolhido = possiveis.find((profissional) => profissional.id === profissionalId)
-  const nomeDoProfissional = escolhido ? escolhido.nome : 'Qualquer profissional'
+  const nomeDoProfissional = escolhido ? escolhido.nome : 'Sem preferência'
   const textoDaFaixaDeTodos = textoDaFaixa(faixaDosProfissionais(escolha, servicos, possiveis))
   const totalCom = (id) => textoDoValorTotal(resumirEscolha(escolha, servicos, id))
 
@@ -163,10 +162,11 @@ function Agendar() {
             <ul className="flex flex-col gap-3">
               <li>
                 <CardProfissional
-                  qualquer
-                  nome="Qualquer profissional"
-                  detalhe="Mostramos os horários de todos"
-                  valor={textoDaFaixaDeTodos}
+                  semPreferencia
+                  nome="Sem preferência"
+                  detalhe="O salão escolhe quem estiver livre no horário que você marcar"
+                  itens={precosDoCartao(escolha, servicos, possiveis.map((profissional) => profissional.id))}
+                  total={textoDaFaixaDeTodos}
                   escolhido={!escolhido}
                   aoEscolher={() => escolher(null)}
                 />
@@ -175,9 +175,9 @@ function Agendar() {
                 <li key={profissional.id}>
                   <CardProfissional
                     nome={profissional.nome}
-                    detalhe={descreverEspecialidades(profissional, servicos, categorias)}
                     fotoUrl={profissional.foto_url}
-                    valor={totalCom(profissional.id)}
+                    itens={precosDoCartao(escolha, servicos, [profissional.id])}
+                    total={totalCom(profissional.id)}
                     escolhido={Boolean(escolhido && escolhido.id === profissional.id)}
                     aoEscolher={() => escolher(profissional.id)}
                   />

@@ -32,7 +32,7 @@ function LayoutDaArea({ itens }) {
     if (temPaginaAnterior) {
       navegar(-1)
     } else {
-      navegar(itemAtual.voltarPara)
+      navegar(typeof itemAtual.voltarPara === 'function' ? itemAtual.voltarPara() : itemAtual.voltarPara)
     }
   }
 
