@@ -111,6 +111,13 @@ begin
   delete from public.agendamentos
   where salao_id = '00000000-0000-4000-8000-000000000001' and id > 18;
 
+  if exists (
+    select 1 from information_schema.columns c
+    where c.table_schema = 'public' and c.table_name = 'agendamentos' and c.column_name = 'removido_da_agenda_em'
+  ) then
+    execute $c$update public.agendamentos set removido_da_agenda_em = null where salao_id = '00000000-0000-4000-8000-000000000001' and removido_da_agenda_em is not null$c$;
+  end if;
+
   update public.agendamentos a
   set status = s.status, valor_total = s.valor_total, forma_pagamento = s.forma_pagamento,
       pago = s.pago, forma_recebida = null, observacoes = s.observacoes

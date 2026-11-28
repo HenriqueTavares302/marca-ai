@@ -38,6 +38,7 @@ export {
   ouvirAvisosDoSalao,
   remarcarAgendamento,
   removerBloqueio,
+  removerDaAgenda,
   removerDadosDoCliente,
   salvarCliente,
   salvarHorarioEspecial,

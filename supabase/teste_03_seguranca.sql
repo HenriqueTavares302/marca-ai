@@ -110,6 +110,13 @@ begin
   delete from public.agendamentos
   where salao_id = '00000000-0000-4000-8000-000000000001' and id > 18;
 
+  if exists (
+    select 1 from information_schema.columns c
+    where c.table_schema = 'public' and c.table_name = 'agendamentos' and c.column_name = 'removido_da_agenda_em'
+  ) then
+    execute $c$update public.agendamentos set removido_da_agenda_em = null where salao_id = '00000000-0000-4000-8000-000000000001' and removido_da_agenda_em is not null$c$;
+  end if;
+
   update public.agendamentos a
   set status = s.status, valor_total = s.valor_total, forma_pagamento = s.forma_pagamento,
       pago = s.pago, forma_recebida = null, observacoes = s.observacoes
@@ -692,7 +699,7 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
   (select string_agg(nome, ',' order by nome) from (
      select p.pronamespace::regnamespace || '.' || p.proname as nome from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('authenticated', p.oid, 'execute')
-       and p.proname not in ('salvar_servico', 'apagar_servico', 'trocar_ordem_servico', 'salvar_horarios_do_profissional', 'salvar_horarios_especiais')
+       and p.proname not in ('salvar_servico', 'apagar_servico', 'trocar_ordem_servico', 'salvar_horarios_do_profissional', 'salvar_horarios_especiais', 'remover_da_agenda')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.criar_agendamento,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',

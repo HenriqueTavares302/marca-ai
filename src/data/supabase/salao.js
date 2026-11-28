@@ -138,7 +138,7 @@ export async function listarAgendaDoDia(data, profissionalId) {
   const de = inicioDoDia(data)
   const ate = inicioDoDiaSeguinte(data)
   const [agendamentos, bloqueios, semana, especiais] = await Promise.all([
-    lerAgendamentos((q) => q.in('profissional_id', ids).gte('inicio', de).lt('inicio', ate)),
+    lerAgendamentos((q) => q.in('profissional_id', ids).gte('inicio', de).lt('inicio', ate).is('removido_da_agenda_em', null)),
     ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim, motivo').in('profissional_id', ids).lt('inicio', ate).gt('fim', de).order('inicio')),
     ler((c) => c.from('horarios_trabalho').select('id, profissional_id, dia_semana, inicio, fim').in('profissional_id', ids).eq('dia_semana', diaDaSemana(data)).order('inicio')),
     ler((c) => c.from('horarios_especiais').select('id, profissional_id, data, inicio, fim').in('profissional_id', ids).eq('data', data).order('inicio')),
@@ -172,6 +172,10 @@ export async function atualizarStatusAgendamento(id, novoStatus, recebimento = n
   const catalogo = await lerCatalogoDoSalao()
   const [agendamento] = await lerAgendamentos((q) => q.eq('id', id))
   return { agendamento: agendamento ? completarAgendamento(agendamento, catalogo) : null }
+}
+
+export async function removerDaAgenda(ids) {
+  return executar((c) => c.rpc('remover_da_agenda', { p_ids: ids }))
 }
 
 export async function listarClientes() {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CircleCheck, CircleX, MessageCircle, MessageSquareText, Phone, RotateCcw, UserX } from 'lucide-react'
+import { CircleCheck, CircleX, EyeOff, MessageCircle, MessageSquareText, Phone, RotateCcw, UserX } from 'lucide-react'
 import Botao from './Botao.jsx'
 import CampoTexto from './CampoTexto.jsx'
 import ChipDeStatus from './ChipDeStatus.jsx'
@@ -23,7 +23,15 @@ function primeiroNome(nome) {
   return nome.split(' ')[0]
 }
 
-function DetalheDoAtendimento({ agendamento, salao, salvando, aoMudarStatus, aoPedirConclusao, aoPedirCancelamento }) {
+function DetalheDoAtendimento({
+  agendamento,
+  salao,
+  salvando,
+  aoMudarStatus,
+  aoPedirConclusao,
+  aoPedirCancelamento,
+  aoRemoverDaAgenda,
+}) {
   const telefone = agendamento.cliente.telefone ? apenasDigitosDoCelular(agendamento.cliente.telefone) : ''
   const inicio = partesEmSaoPaulo(agendamento.inicio)
   const mensagem =
@@ -133,6 +141,13 @@ function DetalheDoAtendimento({ agendamento, salao, salvando, aoMudarStatus, aoP
       )}
 
       {agendamento.status === 'cancelado' && <p className="text-texto-suave">Este atendimento foi cancelado.</p>}
+
+      {agendamento.status === 'cancelado' && aoRemoverDaAgenda && (
+        <Botao variante="secundario" larguraTotal aoClicar={() => aoRemoverDaAgenda(agendamento)}>
+          <EyeOff className="size-5" aria-hidden="true" />
+          Remover da agenda
+        </Botao>
+      )}
     </div>
   )
 }
@@ -224,7 +239,7 @@ function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar }) {
   )
 }
 
-function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar }) {
+function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverDaAgenda }) {
   const [salvando, setSalvando] = useState(false)
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
@@ -267,6 +282,7 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar }) {
             aoMudarStatus={mudarStatus}
             aoPedirConclusao={() => setConcluindo(true)}
             aoPedirCancelamento={() => setConfirmandoCancelamento(true)}
+            aoRemoverDaAgenda={aoRemoverDaAgenda}
           />
         )}
       </PainelInferior>

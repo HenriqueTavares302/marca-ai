@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Coffee,
+  EyeOff,
   MessageSquareText,
   Plus,
   RotateCcw,
@@ -15,10 +16,11 @@ import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import Chip from '../../components/Chip.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
+import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
-import { buscarSalao, listarAgendaDoDia, listarProfissionaisAtivos } from '../../data/consultas.js'
+import { buscarSalao, listarAgendaDoDia, listarProfissionaisAtivos, removerDaAgenda } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
 import { montarLinhaDoTempo, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
@@ -41,18 +43,49 @@ function primeiroNome(nome) {
   return nome.split(' ')[0]
 }
 
-function ItemDeAtendimento({ item, mostrarProfissional, aoAbrir }) {
+function ItemDeAtendimento({ item, mostrarProfissional, aoAbrir, aoRemover }) {
   const agendamento = item.agendamento
   const cancelado = agendamento.status === 'cancelado'
 
+  if (cancelado && aoRemover) {
+    return (
+      <div className="flex flex-col rounded-2xl border-2 border-dashed border-texto-suave bg-fundo">
+        <ConteudoDoAtendimento
+          item={item}
+          mostrarProfissional={mostrarProfissional}
+          aoAbrir={aoAbrir}
+          classes="rounded-t-2xl"
+        />
+        <button
+          type="button"
+          onClick={aoRemover}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-b-2xl border-t-2 border-dashed border-texto-suave px-3 font-semibold text-principal"
+        >
+          <EyeOff className="size-5" aria-hidden="true" />
+          Remover da agenda
+          <span className="sr-only">
+            : {agendamento.cliente.nome}, {formatarMinutos(item.inicio)}
+          </span>
+        </button>
+      </div>
+    )
+  }
+
   return (
-    <button
-      type="button"
-      onClick={aoAbrir}
-      className={`flex w-full gap-3 rounded-2xl border-2 p-3 text-left ${
-        cancelado ? 'border-dashed border-texto-suave bg-fundo' : 'border-borda bg-superficie'
-      }`}
-    >
+    <ConteudoDoAtendimento
+      item={item}
+      mostrarProfissional={mostrarProfissional}
+      aoAbrir={aoAbrir}
+      classes={`rounded-2xl border-2 ${cancelado ? 'border-dashed border-texto-suave bg-fundo' : 'border-borda bg-superficie'}`}
+    />
+  )
+}
+
+function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes }) {
+  const agendamento = item.agendamento
+
+  return (
+    <button type="button" onClick={aoAbrir} className={`flex w-full gap-3 p-3 text-left ${classes}`}>
       <span className="flex w-16 shrink-0 flex-col">
         <span className="text-2xl font-semibold">{formatarMinutos(item.inicio)}</span>
         <span className="text-texto-suave">{formatarMinutos(item.fim)}</span>
@@ -135,6 +168,8 @@ function Agenda() {
   const [ativos, setAtivos] = useState(null)
   const [erro, setErro] = useState(null)
   const [abertoId, setAbertoId] = useState(null)
+  const [removendo, setRemovendo] = useState(null)
+  const [salvandoRemocao, setSalvandoRemocao] = useState(false)
   const [aviso, setAviso] = useState(() =>
     location.state && typeof location.state.aviso === 'string'
       ? { id: Date.now(), tipo: 'sucesso', mensagem: location.state.aviso }
@@ -224,6 +259,29 @@ function Agenda() {
     setVersao((atual) => atual + 1)
   }
 
+  function pedirRemocao(agendamentos) {
+    setAbertoId(null)
+    setRemovendo(agendamentos)
+  }
+
+  async function confirmarRemocao() {
+    const ids = removendo.map((agendamento) => agendamento.id)
+    setSalvandoRemocao(true)
+    const resultado = await removerDaAgenda(ids)
+    setSalvandoRemocao(false)
+    setRemovendo(null)
+    setAviso({
+      id: Date.now(),
+      tipo: resultado.erro ? 'erro' : 'sucesso',
+      mensagem: resultado.erro
+        ? 'Não conseguimos remover da agenda. Confira a agenda e tente de novo.'
+        : ids.length === 1
+          ? 'Removido da agenda.'
+          : ids.length + ' cancelados removidos da agenda.',
+    })
+    setVersao((atual) => atual + 1)
+  }
+
   const linhaDoTempo = carregado
     ? montarLinhaDoTempo({
         data,
@@ -246,6 +304,7 @@ function Agenda() {
   const resumo = carregado ? resumirDia(dados.agendamentos) : null
   const nomes = carregado ? Object.fromEntries(dados.profissionais.map((item) => [item.id, primeiroNome(item.nome)])) : {}
   const aberto = carregado ? dados.agendamentos.find((agendamento) => agendamento.id === abertoId) || null : null
+  const cancelados = carregado ? dados.agendamentos.filter((agendamento) => agendamento.status === 'cancelado') : []
 
   if (erro) {
     return (
@@ -373,6 +432,7 @@ function Agenda() {
                   item={item}
                   mostrarProfissional={filtro === null}
                   aoAbrir={() => setAbertoId(item.agendamento.id)}
+                  aoRemover={() => pedirRemocao([item.agendamento])}
                 />
               )
             }
@@ -383,6 +443,12 @@ function Agenda() {
                 nomeDoProfissional={filtro !== null ? '' : nomes[item.profissionalId]}
               />
           })}
+
+        {cancelados.length >= 2 && (
+          <Botao variante="secundario" larguraTotal aoClicar={() => pedirRemocao(cancelados)}>
+            Remover os {cancelados.length} cancelados do dia
+          </Botao>
+        )}
 
         <div className="h-24" aria-hidden="true" />
       </section>
@@ -401,7 +467,37 @@ function Agenda() {
         salao={carregado ? dados.salao : null}
         aoFechar={() => setAbertoId(null)}
         aoMudar={aoMudarStatus}
+        aoRemoverDaAgenda={(agendamento) => pedirRemocao([agendamento])}
       />
+
+      <Dialogo
+        aberto={Boolean(removendo)}
+        titulo={removendo && removendo.length > 1 ? 'Remover os ' + removendo.length + ' cancelados do dia?' : 'Remover da agenda?'}
+        aoFechar={() => setRemovendo(null)}
+      >
+        {removendo && (
+          <>
+            <p>
+              {removendo.length === 1
+                ? 'O atendimento cancelado de ' +
+                  removendo[0].cliente.nome +
+                  ' (' +
+                  partesEmSaoPaulo(removendo[0].inicio).hora +
+                  ') sai da Agenda. Ele continua no Resumo e na ficha do cliente.'
+                : 'Eles saem da Agenda deste dia e continuam no Resumo e na ficha de cada cliente.'}
+            </p>
+            <div className="flex flex-col gap-2">
+              <Botao variante="secundario" larguraTotal aoClicar={() => setRemovendo(null)}>
+                Voltar
+              </Botao>
+              <Botao larguraTotal carregando={salvandoRemocao} aoClicar={confirmarRemocao}>
+                {!salvandoRemocao && <EyeOff className="size-5" aria-hidden="true" />}
+                {removendo.length === 1 ? 'Remover da agenda' : 'Remover os ' + removendo.length}
+              </Botao>
+            </div>
+          </>
+        )}
+      </Dialogo>
 
       <Aviso aviso={aviso} definirAviso={setAviso} alto />
     </>
