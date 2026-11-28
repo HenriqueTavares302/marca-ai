@@ -80,6 +80,12 @@ begin
   end if;
 
   if v_sem_servico then
+    if not exists (
+      select 1 from public.profissionais p
+      where p.id = p_profissional_id and p.salao_id = v_salao_id and p.ativo
+    ) then
+      raise exception 'profissional_invalido';
+    end if;
     select coalesce(p_duracao_min, s.intervalo_minutos) into v_duracao from public.salao s where s.id = v_salao_id;
     if v_duracao is null or v_duracao not between 5 and 720 then
       raise exception 'horario_invalido';
@@ -97,7 +103,9 @@ begin
   end if;
 
   if p_cliente_id is not null then
-    if not privado.vejo_cliente(p_cliente_id) then
+    if not privado.vejo_cliente(p_cliente_id) or exists (
+      select 1 from public.clientes c where c.id = p_cliente_id and c.removido_em is not null
+    ) then
       raise exception 'cliente_nao_encontrado';
     end if;
     v_cliente_id := p_cliente_id;

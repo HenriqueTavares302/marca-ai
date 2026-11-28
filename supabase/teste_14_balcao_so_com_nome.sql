@@ -361,6 +361,25 @@ select pg_temp.recusa('Ana não marca sem serviço para o Roberto', 'authenticat
 select pg_temp.recusa('visitante não chama a função do balcão', 'anon', null, format(
   $c$select to_jsonb(public.salao_criar_agendamento('[]', 1, %L, null, 'Visitante'))$c$, pg_temp.momento(6, '11:00')), 'permission denied');
 
+insert into public.profissionais (salao_id, nome, telefone, papel, ativo)
+values ('00000000-0000-4000-8000-000000000001', 'Carla Dias', '00900000012', 'profissional', false);
+select pg_temp.guarde('carla', to_jsonb(id)) from public.profissionais where nome = 'Carla Dias';
+select pg_temp.recusa('sem serviço para a Carla desativada: mesmo erro do caminho com serviço', 'authenticated', 'a0000000-0000-4000-8000-000000000001', format(
+  $c$select to_jsonb(public.salao_criar_agendamento('[]', %s, %L, 4))$c$, pg_temp.lido('carla'), pg_temp.momento(6, '11:00')), 'profissional_invalido');
+select pg_temp.recusa('... e o caminho com serviço dá o mesmo erro', 'authenticated', 'a0000000-0000-4000-8000-000000000001', format(
+  $c$select to_jsonb(public.salao_criar_agendamento('[{"servico_id": 1}]', %s, %L, 4))$c$, pg_temp.lido('carla'), pg_temp.momento(6, '11:00')), 'profissional_invalido');
+select pg_temp.recusa('sem serviço para a Carla desativada num horário passado: continua profissional_invalido', 'authenticated', 'a0000000-0000-4000-8000-000000000001', format(
+  $c$select to_jsonb(public.salao_criar_agendamento('[]', %s, now() - interval '2 hours', 4))$c$, pg_temp.lido('carla')), 'profissional_invalido');
+select pg_temp.recusa('sem serviço para profissional de outro salão', 'authenticated', 'a0000000-0000-4000-8000-000000000001', format(
+  $c$select to_jsonb(public.salao_criar_agendamento('[]', 999999, %L, 4))$c$, pg_temp.momento(6, '11:00')), 'profissional_invalido');
+update public.clientes set nome = 'Cliente removido', telefone = null, observacoes = null, removido_em = now() where id = 7;
+select pg_temp.recusa('sem serviço para um cliente removido', 'authenticated', 'a0000000-0000-4000-8000-000000000001', format(
+  $c$select to_jsonb(public.salao_criar_agendamento('[]', 1, %L, 7))$c$, pg_temp.momento(6, '11:00')), 'cliente_nao_encontrado');
+select pg_temp.recusa('com serviço para um cliente removido', 'authenticated', 'a0000000-0000-4000-8000-000000000001', format(
+  $c$select to_jsonb(public.salao_criar_agendamento('[{"servico_id": 1}]', 1, %L, 7))$c$, pg_temp.momento(6, '11:00')), 'cliente_nao_encontrado');
+select pg_temp.recusa('Ana também não marca para um cliente removido', 'authenticated', 'a0000000-0000-4000-8000-000000000002', format(
+  $c$select to_jsonb(public.salao_criar_agendamento('[]', 2, %L, 7))$c$, pg_temp.momento(6, '11:00')), 'cliente_nao_encontrado');
+
 
 select pg_temp.confere('--- COM SERVIÇO, IGUAL A ANTES', true);
 
