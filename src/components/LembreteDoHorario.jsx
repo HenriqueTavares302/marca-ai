@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bell, BellOff, BellRing } from 'lucide-react'
-import Botao from './Botao.jsx'
+import { Bell, BellOff, BellRing, LoaderCircle } from 'lucide-react'
 import { desligarLembrete, ligarLembrete, listarLembretesLigados } from '../data/consultas.js'
 import { inscreverEsteAparelho, inscricaoDoAparelho, lembretesConfigurados, situacaoDoAparelho } from '../utils/lembretes.js'
 
@@ -114,10 +113,20 @@ function LembreteDoHorario({ agendamentoId }) {
           </button>
         </div>
       ) : (
-        <Botao variante="secundario" larguraTotal carregando={salvando} aoClicar={ligar}>
-          {!salvando && <Bell className="size-5" aria-hidden="true" />}
-          Me lembrar 1 dia e 2 horas antes
-        </Botao>
+        <button
+          type="button"
+          onClick={ligar}
+          disabled={salvando}
+          aria-busy={salvando}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-3 font-semibold text-principal disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {salvando ? (
+            <LoaderCircle className="size-5 shrink-0 animate-spin" aria-hidden="true" />
+          ) : (
+            <Bell className="size-5 shrink-0" aria-hidden="true" />
+          )}
+          Me lembrar antes do horário
+        </button>
       )}
       {erro && (
         <p className="text-perigo" role="alert">
