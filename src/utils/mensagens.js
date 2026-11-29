@@ -89,3 +89,18 @@ export function mensagemDeQuemAgendou({ servicos, profissional, inicio, nomeDoCl
 export function mensagemDaFicha(primeiroNomeDoCliente, nomeDoSalao) {
   return 'Olá, ' + primeiroNomeDoCliente + '! Aqui é do ' + nomeDoSalao + '. '
 }
+
+export function mensagemDeLembrete(agendamento, nomeDoSalao) {
+  const quando = partesEmSaoPaulo(agendamento.inicio)
+  return (
+    'Olá, ' +
+    primeiroNome(agendamento.cliente.nome) +
+    '! Passando para lembrar do seu horário amanhã, ' +
+    formatarDiaComData(quando.data) +
+    ', às ' +
+    quando.hora +
+    ' no ' +
+    nomeDoSalao +
+    '. Até lá!'
+  )
+}

@@ -11,6 +11,7 @@ import {
   Coffee,
   Eye,
   EyeOff,
+  BellRing,
   MessageCircle,
   MessageSquareText,
   Phone,
@@ -25,6 +26,7 @@ import ChipDeStatus from '../../components/ChipDeStatus.jsx'
 import ChipDoPix from '../../components/ChipDoPix.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
+import LembretesDeAmanha from '../../components/LembretesDeAmanha.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
 import PainelInferior from '../../components/PainelInferior.jsx'
@@ -277,6 +279,7 @@ function Agenda() {
   const [esconderLivres, setEsconderLivres] = useState(lerEsconderLivres)
   const [escolhendo, setEscolhendo] = useState(null)
   const [calendarioAberto, setCalendarioAberto] = useState(false)
+  const [lembrando, setLembrando] = useState(false)
 
   const agoraEmSaoPaulo = partesEmSaoPaulo(agora)
   const hoje = agoraEmSaoPaulo.data
@@ -488,6 +491,17 @@ function Agenda() {
           {esconderLivres ? 'Mostrar horários livres' : 'Esconder horários livres'}
         </button>
 
+        {ehHoje && (
+          <button
+            type="button"
+            onClick={() => setLembrando(true)}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+          >
+            <BellRing className="size-5" aria-hidden="true" />
+            Lembrar os clientes de amanhã
+          </button>
+        )}
+
         {resumo ? (
           <p className="text-texto-suave">
             {plural(resumo.atendimentos, 'atendimento', 'atendimentos')} · {plural(resumo.concluidos, 'concluído', 'concluídos')}{' '}
@@ -627,6 +641,17 @@ function Agenda() {
           setData(escolhida)
         }}
       />
+
+      {carregado && (
+        <LembretesDeAmanha
+          aberto={lembrando}
+          amanha={somarDias(hoje, 1)}
+          filtro={filtro}
+          nomeDoSalao={dados.salao.nome}
+          mostrarProfissional={filtro === null}
+          aoFechar={() => setLembrando(false)}
+        />
+      )}
 
       <PainelInferior
         aberto={Boolean(escolhendo)}
