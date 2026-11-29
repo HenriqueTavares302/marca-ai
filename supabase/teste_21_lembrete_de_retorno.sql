@@ -298,6 +298,9 @@ declare
   v_id bigint;
   v_inicio timestamptz := ((pg_temp.hoje() - p_dias) + p_hora) at time zone 'America/Sao_Paulo';
 begin
+  update public.agendamentos a set status = 'cancelado', forma_recebida = null
+  where a.profissional_id = p_profissional and a.status <> 'cancelado'
+    and tstzrange(a.inicio, a.fim) && tstzrange(v_inicio, v_inicio + interval '30 minutes');
   insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, valor_total)
   values ('00000000-0000-4000-8000-000000000001', pg_temp.lido(p_cliente)::bigint, p_profissional,
     v_inicio, v_inicio + interval '30 minutes', p_status, 45)

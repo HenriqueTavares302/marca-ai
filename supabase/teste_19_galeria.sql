@@ -280,6 +280,9 @@ language plpgsql as $$
 declare
   v_id bigint;
 begin
+  update public.agendamentos a set status = 'cancelado', forma_recebida = null
+  where a.profissional_id = p_profissional and a.status <> 'cancelado'
+    and tstzrange(a.inicio, a.fim) && tstzrange(date_trunc('minute', now()) + p_quando, date_trunc('minute', now()) + p_quando + interval '30 minutes');
   insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_recebida)
   values ('00000000-0000-4000-8000-000000000001', p_cliente, p_profissional,
     date_trunc('minute', now()) + p_quando, date_trunc('minute', now()) + p_quando + interval '30 minutes',

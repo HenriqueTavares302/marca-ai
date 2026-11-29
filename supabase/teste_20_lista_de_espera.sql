@@ -505,6 +505,9 @@ select pg_temp.confere('a espera do outro dia continua',
 select pg_temp.confere('--- REMOVER DADOS DO CLIENTE', true);
 
 insert into public.clientes (salao_id, nome, telefone) values ('00000000-0000-4000-8000-000000000001', 'Cliente Que Sai Exemplo', '00900000991');
+update public.agendamentos a set status = 'cancelado', forma_recebida = null
+where a.profissional_id = 1 and a.status <> 'cancelado'
+  and tstzrange(a.inicio, a.fim) && tstzrange(now() - interval '20 days', now() - interval '20 days' + interval '30 minutes');
 insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_recebida)
 select '00000000-0000-4000-8000-000000000001', id, 1, now() - interval '20 days', now() - interval '20 days' + interval '30 minutes', 'concluido', 45, 'dinheiro'
 from public.clientes where telefone = '00900000991';
