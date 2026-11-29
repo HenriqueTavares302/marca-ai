@@ -6,6 +6,7 @@ import CapaDoSalao from '../../components/CapaDoSalao.jsx'
 import Card from '../../components/Card.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
+import GaleriaDaVitrine from '../../components/GaleriaDaVitrine.jsx'
 import PrecoDoServico from '../../components/PrecoDoServico.jsx'
 import { buscarSalao, listarHorarioDoSalao, listarHorariosEspeciaisDoSalao, listarServicosPopulares } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
@@ -158,6 +159,8 @@ function Inicio() {
           </Link>
         </Card>
       </section>
+
+      {!carregando && <GaleriaDaVitrine />}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-semibold">Onde estamos</h2>

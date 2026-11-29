@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, LogOut, QrCode, Store } from 'lucide-react'
+import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Store } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import { papelLogado, sair } from '../../utils/sessao.js'
@@ -29,6 +29,12 @@ const itensDoMenu = [
     titulo: 'Folgas e bloqueios',
     explicacao: 'Férias, folgas e compromissos.',
     icone: CalendarOff,
+  },
+  {
+    caminho: '/salao/galeria',
+    titulo: 'Galeria de trabalhos',
+    explicacao: 'Fotos dos cortes que aparecem na vitrine.',
+    icone: Images,
   },
   {
     caminho: '/salao/configuracoes/pix',

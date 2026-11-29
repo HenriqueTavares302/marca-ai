@@ -745,10 +745,27 @@ export async function salvarCliente(dados) {
   return { cliente: resultado.dados }
 }
 
+async function caminhosDasFotosDoCliente(clienteId) {
+  const resultado = await executar((c) => c.from('fotos_da_galeria').select('caminho, caminho_miniatura').eq('cliente_id', clienteId))
+  if (resultado.erro || !Array.isArray(resultado.dados)) return []
+  return resultado.dados.flatMap((foto) => [foto.caminho, foto.caminho_miniatura])
+}
+
+async function apagarFotosDoCliente(caminhos) {
+  if (!supabase || caminhos.length === 0) return
+  try {
+    await supabase.storage.from('galeria').remove(caminhos)
+  } catch {
+    return
+  }
+}
+
 export async function removerDadosDoCliente(id) {
+  const caminhos = await caminhosDasFotosDoCliente(id)
   const resultado = await executar((c) => c.rpc('remover_dados_do_cliente', { p_cliente_id: id }))
   if (resultado.erro === 'tem_agendamento_futuro') return { erro: 'tem_futuros' }
   if (resultado.erro) return { erro: resultado.erro }
+  await apagarFotosDoCliente(caminhos)
   return resultado.dados === 'anonimizado' ? { anonimizado: true } : { apagado: true }
 }
 

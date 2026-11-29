@@ -295,3 +295,11 @@ export {
   verificarEncaixe,
 } from './salao.js'
 export { ouvirAvisosDoSalao } from './tempoReal.js'
+export {
+  apagarFotoDaGaleria,
+  buscarAtendimentoDaFoto,
+  enviarFotoDaGaleria,
+  esconderFotoDaGaleria,
+  listarGaleriaDaVitrine,
+  listarGaleriaDoSalao,
+} from './galeria.js'

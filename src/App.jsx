@@ -19,6 +19,8 @@ import EsqueciSenha from './pages/salao/EsqueciSenha.jsx'
 import NovaSenha from './pages/salao/NovaSenha.jsx'
 import FichaDoCliente from './pages/salao/FichaDoCliente.jsx'
 import FormularioDeCliente from './pages/salao/FormularioDeCliente.jsx'
+import EnviarFotos from './pages/salao/EnviarFotos.jsx'
+import Galeria from './pages/salao/Galeria.jsx'
 import NovoAgendamento from './pages/salao/NovoAgendamento.jsx'
 import NovoBloqueio from './pages/salao/NovoBloqueio.jsx'
 import Resumo from './pages/salao/Resumo.jsx'
@@ -60,6 +62,8 @@ const rotas = createBrowserRouter(
         <Route path="configuracoes/pix" element={<PagamentoPix />} />
         <Route path="configuracoes/bloqueios" element={<Bloqueios />} />
         <Route path="configuracoes/bloqueios/novo" element={<NovoBloqueio />} />
+        <Route path="galeria" element={<Galeria />} />
+        <Route path="galeria/enviar" element={<EnviarFotos />} />
         <Route path="novo" element={<NovoAgendamento />} />
         <Route path="resumo" element={<Resumo />} />
       </Route>

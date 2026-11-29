@@ -93,6 +93,21 @@ const itensDoSalao = [
     voltarPara: '/salao/configuracoes',
   },
   {
+    caminho: '/salao/galeria',
+    titulo: 'Galeria',
+    foraDaBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/configuracoes',
+  },
+  {
+    caminho: '/salao/galeria/enviar',
+    titulo: 'Enviar fotos',
+    foraDaBarra: true,
+    semBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/galeria',
+  },
+  {
     caminho: '/salao/configuracoes/bloqueios/novo',
     titulo: 'Novo bloqueio',
     foraDaBarra: true,

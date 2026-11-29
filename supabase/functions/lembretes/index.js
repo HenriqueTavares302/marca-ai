@@ -1,4 +1,5 @@
 import webpush from 'npm:web-push@3.6.7'
+import { limparArquivosSoltos } from './galeria.js'
 import { conferirSegredo, processarLembretes } from './lembretes.js'
 
 function chaveSecreta() {
@@ -34,6 +35,23 @@ async function chamar(funcao, parametros) {
   return resposta.json()
 }
 
+async function apagarArquivos(nomes) {
+  const resposta = await fetch(enderecoDoBanco + '/storage/v1/object/galeria', {
+    method: 'DELETE',
+    headers: cabecalhos(),
+    body: JSON.stringify({ prefixes: nomes }),
+  })
+  if (!resposta.ok) throw new Error('arquivos_' + resposta.status)
+}
+
+async function limparGaleria() {
+  try {
+    return await limparArquivosSoltos({ chamar, apagarArquivos })
+  } catch {
+    return { erro: 'falha_na_galeria' }
+  }
+}
+
 async function enviar(lembrete, conteudo, validade) {
   try {
     await webpush.sendNotification(
@@ -56,7 +74,8 @@ Deno.serve(async (pedido) => {
   }
   try {
     webpush.setVapidDetails(enderecoDoApp, vapidPublica, vapidPrivada)
-    return Response.json(await processarLembretes({ chamar, enviar }))
+    const lembretes = await processarLembretes({ chamar, enviar })
+    return Response.json({ ...lembretes, galeria: await limparGaleria() })
   } catch {
     return Response.json({ erro: 'falha_ao_processar' }, { status: 500 })
   }

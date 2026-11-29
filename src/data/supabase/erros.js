@@ -1,6 +1,8 @@
 export const codigosDoBanco = [
   'antecedencia_minima',
+  'arquivo_nao_encontrado',
   'atendimento_cancelado',
+  'autorizacao_obrigatoria',
   'chave_pix_invalida',
   'cidade_pix_invalida',
   'cliente_nao_encontrado',
@@ -12,6 +14,8 @@ export const codigosDoBanco = [
   'fora_do_expediente',
   'fora_do_prazo',
   'forma_de_pagamento_invalida',
+  'foto_invalida',
+  'galeria_cheia',
   'horario_bloqueado',
   'horario_invalido',
   'horario_ocupado',

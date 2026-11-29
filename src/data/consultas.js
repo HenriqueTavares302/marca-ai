@@ -1,6 +1,12 @@
 export {
   alterarOrdemServico,
   apagarFichaDoAtendimento,
+  apagarFotoDaGaleria,
+  buscarAtendimentoDaFoto,
+  enviarFotoDaGaleria,
+  esconderFotoDaGaleria,
+  listarGaleriaDaVitrine,
+  listarGaleriaDoSalao,
   apagarHorarioEspecial,
   apagarServico,
   atualizarStatusAgendamento,

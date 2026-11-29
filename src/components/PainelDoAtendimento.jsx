@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CircleCheck, CircleX, EyeOff, MessageCircle, MessageSquareText, Phone, QrCode, RotateCcw, UserX } from 'lucide-react'
+import { CircleCheck, CircleX, EyeOff, ImagePlus, MessageCircle, MessageSquareText, Phone, QrCode, RotateCcw, UserX } from 'lucide-react'
 import BlocoDoPix from './BlocoDoPix.jsx'
 import Botao from './Botao.jsx'
 import CampoTexto from './CampoTexto.jsx'
@@ -20,7 +20,13 @@ import { mensagemParaOCliente } from '../utils/mensagens.js'
 import { formasRecebidas } from '../utils/resumo.js'
 import { detalheDoPix, txidDoAgendamento } from '../utils/pix.js'
 import { lerPreco, textoDoPreco } from '../utils/servico.js'
-import { papelLogado } from '../utils/sessao.js'
+import { papelLogado, profissionalLogado } from '../utils/sessao.js'
+
+function recebeFoto(agendamento) {
+  if (agendamento.cliente.removido_em) return false
+  if (agendamento.status !== 'agendado' && agendamento.status !== 'concluido') return false
+  return papelLogado() === 'dono' || agendamento.profissional_id === profissionalLogado()
+}
 
 function formatarDuracaoDoAtendimento(agendamento) {
   return formatarDuracao(Math.round((new Date(agendamento.fim) - new Date(agendamento.inicio)) / 60000))
@@ -53,6 +59,13 @@ function DetalheDoAtendimento({
       </div>
 
       <FichaDoAtendimento key={agendamento.id} agendamento={agendamento} aoMudar={aoMudarFicha} />
+
+      {recebeFoto(agendamento) && (
+        <Botao variante="secundario" larguraTotal para={'/salao/galeria/enviar?agendamento=' + agendamento.id}>
+          <ImagePlus className="size-5" aria-hidden="true" />
+          Adicionar foto à galeria
+        </Botao>
+      )}
 
       {telefone ? (
         <>
