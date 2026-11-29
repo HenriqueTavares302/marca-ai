@@ -201,13 +201,13 @@ function FichaDoAtendimento({ agendamento, aoMudar }) {
 
   if (removido || !fichas) return null
 
-  const eu = profissionalLogado()
+  const idLogado = profissionalLogado()
   const dono = papelLogado() === 'dono'
   const desta = fichas.find((ficha) => ficha.agendamento_id === agendamento.id) || null
   const ultima = ultimaFichaAntes(fichas, agendamento)
   const podeRegistrar =
-    (agendamento.status === 'agendado' || agendamento.status === 'concluido') && (dono || (eu && agendamento.profissional_id === eu.id))
-  const podeMudar = desta && (dono || (eu && desta.registrado_por === eu.id))
+    (agendamento.status === 'agendado' || agendamento.status === 'concluido') && (dono || agendamento.profissional_id === idLogado)
+  const podeMudar = desta && (dono || desta.registrado_por === idLogado)
 
   async function salvar(dados) {
     setSalvando(true)
