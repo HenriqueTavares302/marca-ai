@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { CalendarPlus, LockKeyhole, MessageCircle, Pencil, Phone, UserX } from 'lucide-react'
+import { CalendarPlus, ClipboardList, LockKeyhole, MessageCircle, Pencil, Phone, UserX } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
+import { ConteudoDaFicha } from '../../components/FichaDoAtendimento.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
 import { buscarFichaDoCliente, buscarSalao, removerDadosDoCliente } from '../../data/consultas.js'
@@ -15,6 +16,7 @@ import { papelLogado } from '../../utils/sessao.js'
 import { textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
 import { formatarCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
+import { diaEMes } from '../../utils/fichaDoAtendimento.js'
 import { mensagemDaFicha } from '../../utils/mensagens.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
 
@@ -123,7 +125,7 @@ function FichaDoCliente() {
     )
   }
 
-  const { cliente, proximos, historico, numeros } = ficha
+  const { cliente, fichas, proximos, historico, numeros } = ficha
   const primeiroNome = cliente.nome.split(' ')[0]
   const todos = [...proximos, ...historico]
   const aberto = todos.find((agendamento) => agendamento.id === abertoId) || null
@@ -207,6 +209,38 @@ function FichaDoCliente() {
           <Pencil className="size-5" aria-hidden="true" />
           Editar dados
         </Botao>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-2xl font-semibold">Fichas dos atendimentos</h2>
+          <span className="flex items-center gap-1 text-texto-suave">
+            <LockKeyhole className="size-4" aria-hidden="true" />
+            Só o salão vê
+          </span>
+        </div>
+        {fichas.length === 0 ? (
+          <p className="text-texto-suave">Nenhuma ficha ainda. Registre pelo atendimento, na Agenda.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {fichas.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => setAbertoId(item.agendamento_id)}
+                  className="flex w-full flex-col gap-2 rounded-2xl border-2 border-borda bg-superficie p-3 text-left"
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    <ClipboardList className="size-5 shrink-0 text-principal" aria-hidden="true" />
+                    {diaEMes(item.inicio)}
+                    {item.nome_do_profissional ? ' · com ' + item.nome_do_profissional.split(' ')[0] : ''}
+                  </span>
+                  <ConteudoDaFicha ficha={item} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="flex flex-col gap-2">

@@ -7,6 +7,7 @@ import {
   ChartColumn,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Clock,
   Coffee,
   Eye,
@@ -142,6 +143,11 @@ function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes }) 
         <span className="flex flex-wrap items-center gap-2">
           <ChipDeStatus valor={agendamento.status} />
           <ChipDoPix agendamento={agendamento} />
+          {agendamento.tem_ficha && (
+            <Chip variante="principal" icone={ClipboardList}>
+              Ficha
+            </Chip>
+          )}
         </span>
         <span className="font-semibold">{textoDoValor(valorDoAgendamento(agendamento))}</span>
       </span>

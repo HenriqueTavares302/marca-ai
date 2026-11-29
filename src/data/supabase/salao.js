@@ -152,9 +152,18 @@ export async function listarAgendaDoDia(data, profissionalId) {
   const salaoAberto =
     turnos.length > 0 ||
     (vitrine.dados ? intervalosDoSalaoNaData(vitrine.dados.horarios_trabalho, vitrine.dados.horarios_especiais, ativos, data).length > 0 : false)
+  const comFicha = new Set(
+    agendamentos.length === 0
+      ? []
+      : (
+          await ler((c) =>
+            c.from('fichas_do_atendimento').select('agendamento_id').in('agendamento_id', agendamentos.map((agendamento) => agendamento.id)),
+          )
+        ).map((linha) => linha.agendamento_id),
+  )
   return {
     profissionais: doDia,
-    agendamentos: agendamentos.map((agendamento) => completarAgendamento(agendamento, catalogo)),
+    agendamentos: agendamentos.map((agendamento) => ({ ...completarAgendamento(agendamento, catalogo), tem_ficha: comFicha.has(agendamento.id) })),
     bloqueios,
     turnos,
     salaoAberto,
@@ -237,6 +246,37 @@ export async function atualizarStatusAgendamento(id, novoStatus, recebimento = n
   const catalogo = await lerCatalogoDoSalao()
   const [agendamento] = await lerAgendamentos((q) => q.eq('id', id))
   return { agendamento: agendamento ? completarAgendamento(agendamento, catalogo) : null }
+}
+
+const colunasDaFicha =
+  'id, agendamento_id, cliente_id, registrado_por, como_foi_feito, cor_marca, cor_formula, cor_oxidante, cor_pausa_min, observacoes, criado_em, atualizado_em, agendamento:agendamentos(inicio, profissional_id)'
+
+export async function listarFichasDoCliente(clienteId) {
+  const [fichas, profissionais] = await Promise.all([
+    ler((c) => c.from('fichas_do_atendimento').select(colunasDaFicha).eq('cliente_id', clienteId)),
+    ler((c) => c.from('profissionais').select('id, nome')),
+  ])
+  const nomes = new Map(profissionais.map((profissional) => [profissional.id, profissional.nome]))
+  return fichas
+    .filter((ficha) => ficha.agendamento)
+    .map((ficha) => {
+      const { agendamento, ...campos } = ficha
+      return {
+        ...campos,
+        inicio: agendamento.inicio,
+        profissional_id: agendamento.profissional_id,
+        nome_do_profissional: nomes.get(agendamento.profissional_id) || '',
+      }
+    })
+    .sort((a, b) => b.inicio.localeCompare(a.inicio))
+}
+
+export async function salvarFichaDoAtendimento(agendamentoId, dados) {
+  return executar((c) => c.rpc('salvar_ficha_do_atendimento', { p_agendamento_id: agendamentoId, p_dados: dados }))
+}
+
+export async function apagarFichaDoAtendimento(agendamentoId) {
+  return executar((c) => c.rpc('apagar_ficha_do_atendimento', { p_agendamento_id: agendamentoId }))
 }
 
 export async function removerDaAgenda(ids) {
@@ -644,13 +684,18 @@ export async function listarClientesDoSalao() {
 export async function buscarFichaDoCliente(id) {
   const cliente = await ler((c) => c.from('clientes').select(colunasDoCliente).eq('id', id).maybeSingle())
   if (!cliente || cliente.removido_em) return null
-  const [catalogo, dele] = await Promise.all([lerCatalogoDoSalao(), lerAgendamentos((q) => q.eq('cliente_id', id))])
+  const [catalogo, dele, fichas] = await Promise.all([
+    lerCatalogoDoSalao(),
+    lerAgendamentos((q) => q.eq('cliente_id', id)),
+    listarFichasDoCliente(id),
+  ])
   const agora = Date.now()
   const completos = dele.map((agendamento) => completarAgendamento(agendamento, catalogo))
   const ehProximo = (agendamento) => agendamento.status === 'agendado' && new Date(agendamento.fim).getTime() > agora
   const concluidos = completos.filter((agendamento) => agendamento.status === 'concluido')
   return {
     cliente,
+    fichas,
     proximos: completos.filter(ehProximo),
     historico: completos.filter((agendamento) => !ehProximo(agendamento)).reverse(),
     numeros: {

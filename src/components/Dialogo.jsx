@@ -16,7 +16,8 @@ function Dialogo({ aberto, titulo, children, aoFechar }) {
     }
   }, [aberto])
 
-  function aoFecharDialogo() {
+  function aoFecharDialogo(evento) {
+    if (evento.target !== dialogo.current) return
     aoFechar()
     const anterior = quemAbriu.current
     if (anterior && document.contains(anterior)) anterior.focus()

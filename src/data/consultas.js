@@ -1,5 +1,6 @@
 export {
   alterarOrdemServico,
+  apagarFichaDoAtendimento,
   apagarHorarioEspecial,
   apagarServico,
   atualizarStatusAgendamento,
@@ -27,6 +28,7 @@ export {
   listarDiasLotados,
   listarHorarioDoSalao,
   listarHorariosDoProfissional,
+  listarFichasDoCliente,
   listarHorariosEspeciais,
   listarHorariosEspeciaisDoSalao,
   listarHorariosLivres,
@@ -48,6 +50,7 @@ export {
   removerDaAgenda,
   removerDadosDoCliente,
   salvarCliente,
+  salvarFichaDoAtendimento,
   salvarHorarioEspecial,
   salvarHorariosDoProfissional,
   salvarPix,

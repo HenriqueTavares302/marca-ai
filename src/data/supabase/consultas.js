@@ -258,6 +258,7 @@ export async function remarcarAgendamento(id, profissionalId, novoInicio) {
 
 export {
   alterarOrdemServico,
+  apagarFichaDoAtendimento,
   apagarHorarioEspecial,
   apagarServico,
   atualizarStatusAgendamento,
@@ -274,6 +275,7 @@ export {
   listarClientes,
   listarClientesDoSalao,
   listarHorariosDoProfissional,
+  listarFichasDoCliente,
   listarHorariosEspeciais,
   listarHorariosSemServico,
   listarProfissionaisAtivos,
@@ -285,6 +287,7 @@ export {
   removerDaAgenda,
   removerDadosDoCliente,
   salvarCliente,
+  salvarFichaDoAtendimento,
   salvarHorarioEspecial,
   salvarHorariosDoProfissional,
   salvarPix,

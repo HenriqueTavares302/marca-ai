@@ -17,7 +17,8 @@ function PainelInferior({ aberto, titulo, subtitulo, aoFechar, children }) {
     }
   }, [aberto])
 
-  function aoFecharPainel() {
+  function aoFecharPainel(evento) {
+    if (evento.target !== painel.current) return
     aoFechar()
     const anterior = quemAbriu.current
     if (anterior && document.contains(anterior)) anterior.focus()

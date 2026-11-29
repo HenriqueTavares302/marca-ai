@@ -6,6 +6,7 @@ import CampoTexto from './CampoTexto.jsx'
 import ChipDeStatus from './ChipDeStatus.jsx'
 import ChipDoPix from './ChipDoPix.jsx'
 import Dialogo from './Dialogo.jsx'
+import FichaDoAtendimento from './FichaDoAtendimento.jsx'
 import MensagemErro from './MensagemErro.jsx'
 import OpcaoDeEscolha from './OpcaoDeEscolha.jsx'
 import PainelInferior from './PainelInferior.jsx'
@@ -38,6 +39,7 @@ function DetalheDoAtendimento({
   aoRemoverDaAgenda,
   aoMarcarPix,
   aoMostrarPix,
+  aoMudarFicha,
 }) {
   const telefone = agendamento.cliente.telefone ? apenasDigitosDoCelular(agendamento.cliente.telefone) : ''
   const mensagem = mensagemParaOCliente(agendamento, salao.nome)
@@ -49,6 +51,8 @@ function DetalheDoAtendimento({
         <ChipDeStatus valor={agendamento.status} />
         <span className="text-texto-suave">com {agendamento.profissional.nome}</span>
       </div>
+
+      <FichaDoAtendimento key={agendamento.id} agendamento={agendamento} aoMudar={aoMudarFicha} />
 
       {telefone ? (
         <>
@@ -354,6 +358,7 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
             aoRemoverDaAgenda={aoRemoverDaAgenda}
             aoMarcarPix={marcarPix}
             aoMostrarPix={mostrarPix}
+            aoMudarFicha={aoMudar}
           />
         )}
       </PainelInferior>
