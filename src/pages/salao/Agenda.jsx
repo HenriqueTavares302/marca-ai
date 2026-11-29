@@ -267,7 +267,7 @@ function Agenda() {
           mensagem: location.state.aviso,
           link:
             typeof location.state.whatsapp === 'string' && location.state.whatsapp.startsWith('https://wa.me/')
-              ? { texto: 'Enviar confirmação pelo WhatsApp', endereco: location.state.whatsapp }
+              ? { texto: 'Confirmar pelo WhatsApp', endereco: location.state.whatsapp }
               : null,
         }
       : null,
