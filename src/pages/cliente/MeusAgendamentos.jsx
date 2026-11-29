@@ -42,8 +42,9 @@ import {
   preencherEscolhaComAgendamento,
   profissionaisQueFazemTudo,
 } from '../../utils/agendamento.js'
-import { formatarDataLonga, formatarDuracao, linkDoWhatsapp, mensagemParaOSalao } from '../../utils/formatos.js'
+import { formatarDataLonga, formatarDuracao, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
+import { mensagemParaOSalao } from '../../utils/mensagens.js'
 
 
 function nomesDosServicos(agendamento) {

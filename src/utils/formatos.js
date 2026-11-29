@@ -63,24 +63,15 @@ export function formatarDataLonga(data) {
   return diasLongos[diaDaSemana] + ', ' + dia + ' de ' + mesesLongos[mes - 1]
 }
 
+export function formatarDiaComData(data) {
+  const { mes, dia, diaDaSemana } = partesDaData(data)
+  return diasLongos[diaDaSemana].toLowerCase() + ', ' + String(dia).padStart(2, '0') + '/' + String(mes).padStart(2, '0')
+}
+
 export function linkDoMapa(endereco) {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(endereco)
 }
 
 export function linkDoWhatsapp(numero, mensagem) {
   return 'https://wa.me/' + numero + '?text=' + encodeURIComponent(mensagem)
-}
-
-export function mensagemParaOSalao(salao, diaPorExtenso, hora, servicos) {
-  return (
-    'Olá! Tenho um horário marcado no ' +
-    salao.nome +
-    ': ' +
-    diaPorExtenso.toLowerCase() +
-    ', às ' +
-    hora +
-    ' (' +
-    servicos +
-    ').'
-  )
 }

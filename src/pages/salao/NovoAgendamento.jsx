@@ -47,11 +47,13 @@ import {
   semAcento,
 } from '../../utils/cliente.js'
 import { diasDaFaixa, limiteDoBalcao, quantidadeDeDiasDaFaixa } from '../../utils/calendarioDoMes.js'
-import { formatarDataCurta, formatarDuracao, formatarPreco } from '../../utils/formatos.js'
+import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos, minutosDaHora } from '../../utils/horariosLivres.js'
 import { mostrarAcimaDoRodape, rolarFaixaParaODia } from '../../utils/rolagem.js'
 import { valorDoPix } from '../../utils/pix.js'
+import { mensagemDeConfirmacaoDoBalcao } from '../../utils/mensagens.js'
+import { linkDaVitrine } from '../../lib/salao.js'
 import { precoParaMostrar } from '../../utils/precos.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
@@ -476,10 +478,25 @@ function NovoAgendamento() {
       return
     }
 
+    const nomeDoCliente = quem.id ? quem.nome : nomeNovo
+    const celularDoCliente = quem.id ? apenasDigitosDoCelular(quem.telefone || '') : celularNovo
+    const whatsapp = celularDoCliente
+      ? linkDoWhatsapp(
+          '55' + celularDoCliente,
+          mensagemDeConfirmacaoDoBalcao({
+            nomeDoCliente,
+            salao: base.salao,
+            inicio: new Date(instanteEmSaoPaulo(data, horario.minutos)).toISOString(),
+            servicos: resumo.itens.map((item) => item.nome),
+            linkDaVitrine: linkDaVitrine(),
+          }),
+        )
+      : null
     saindoDeProposito.current = true
     navegar('/salao?data=' + data, {
       state: {
-        aviso: 'Agendado para ' + (quem.id ? quem.nome : nomeNovo).split(' ')[0] + ' às ' + formatarMinutos(horario.minutos),
+        aviso: 'Agendado para ' + nomeDoCliente.split(' ')[0] + ' às ' + formatarMinutos(horario.minutos),
+        whatsapp,
         todos: profissionalId !== idLogado,
       },
     })

@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { CalendarCheck, Check } from 'lucide-react'
+import { CalendarCheck, Check, MessageCircle } from 'lucide-react'
 import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
 import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import { buscarSalao } from '../../data/consultas.js'
 import { carregarUltimoAgendamento } from '../../utils/agendamento.js'
-import { formatarDataLonga, mensagemParaOSalao } from '../../utils/formatos.js'
+import { formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
+import { mensagemDeQuemAgendou } from '../../utils/mensagens.js'
 import { detalheDoPix, txidDoAgendamento } from '../../utils/pix.js'
 
 function AgendarSucesso() {
@@ -82,10 +83,30 @@ function AgendarSucesso() {
             evento={evento}
             nomeDoArquivo={'agendamento-' + inicio.data + '.ics'}
             salao={salao}
-            mensagem={mensagemParaOSalao(salao, formatarDataLonga(inicio.data), inicio.hora, ultimo.servicos.join(' + '))}
+            mostrarWhatsapp={false}
           />
         )}
       </Card>
+
+      {salao && salao.whatsapp && (
+        <Botao
+          variante="secundario"
+          larguraTotal
+          linkExterno={linkDoWhatsapp(
+            salao.whatsapp,
+            mensagemDeQuemAgendou({
+              servicos: ultimo.servicos,
+              profissional: ultimo.profissional,
+              inicio: ultimo.inicio,
+              nomeDoCliente: typeof ultimo.nomeDoCliente === 'string' ? ultimo.nomeDoCliente : '',
+              remarcado: ultimo.remarcado,
+            }),
+          )}
+        >
+          <MessageCircle className="size-5" aria-hidden="true" />
+          Avisar o salão pelo WhatsApp
+        </Botao>
+      )}
 
       <section className="flex flex-col gap-3">
         <Botao para="/meus-agendamentos" larguraTotal grande>

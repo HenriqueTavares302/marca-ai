@@ -37,12 +37,13 @@ import {
 } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
-import { mensagemParaOCliente, montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
+import { montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
 import { limiteDoBalcao, limiteParaTras } from '../../utils/calendarioDoMes.js'
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
+import { mensagemParaOCliente } from '../../utils/mensagens.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
 function plural(quantidade, singular, pluralDaPalavra) {
@@ -260,7 +261,15 @@ function Agenda() {
   const [salvandoRemocao, setSalvandoRemocao] = useState(false)
   const [aviso, setAviso] = useState(() =>
     location.state && typeof location.state.aviso === 'string'
-      ? { id: Date.now(), tipo: 'sucesso', mensagem: location.state.aviso }
+      ? {
+          id: Date.now(),
+          tipo: 'sucesso',
+          mensagem: location.state.aviso,
+          link:
+            typeof location.state.whatsapp === 'string' && location.state.whatsapp.startsWith('https://wa.me/')
+              ? { texto: 'Enviar confirmação pelo WhatsApp', endereco: location.state.whatsapp }
+              : null,
+        }
       : null,
   )
   const rolouParaAgora = useRef(false)

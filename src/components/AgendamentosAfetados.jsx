@@ -1,21 +1,7 @@
 import { MessageCircle } from 'lucide-react'
 import { formatarDataCurta, linkDoWhatsapp } from '../utils/formatos.js'
+import { mensagemDeRemarcacao } from '../utils/mensagens.js'
 import { partesEmSaoPaulo } from '../utils/fuso.js'
-
-function mensagemDeRemarcacao(agendamento, nomeDoSalao) {
-  const inicio = partesEmSaoPaulo(agendamento.inicio)
-  return (
-    'Olá, ' +
-    agendamento.cliente.nome.split(' ')[0] +
-    '! Aqui é do ' +
-    nomeDoSalao +
-    '. Precisamos remarcar seu horário de ' +
-    formatarDataCurta(inicio.data).toLowerCase() +
-    ' às ' +
-    inicio.hora +
-    '. Qual outro horário fica bom para você?'
-  )
-}
 
 function AgendamentosAfetados({ agendamentos, nomeDoSalao }) {
   return (

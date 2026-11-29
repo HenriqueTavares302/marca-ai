@@ -1,4 +1,4 @@
-import { formatarDataLonga, formatarPreco } from './formatos.js'
+import { formatarPreco } from './formatos.js'
 import { partesEmSaoPaulo } from './fuso.js'
 import { minutosDaHora } from './horariosLivres.js'
 
@@ -140,21 +140,6 @@ export function horariosQueCabem(lista, intervalo, duracao) {
   return [...livres]
     .filter((inicio) => Array.from({ length: passos }, (_, indice) => inicio + indice * intervalo).every((minutos) => livres.has(minutos)))
     .sort((a, b) => a - b)
-}
-
-export function mensagemParaOCliente(agendamento, nomeDoSalao) {
-  const inicio = partesEmSaoPaulo(agendamento.inicio)
-  return (
-    'Olá, ' +
-    agendamento.cliente.nome.split(' ')[0] +
-    '! Aqui é do ' +
-    nomeDoSalao +
-    '. Sobre o seu horário de ' +
-    formatarDataLonga(inicio.data).toLowerCase() +
-    ', às ' +
-    inicio.hora +
-    ': '
-  )
 }
 
 export function tipoDoPrecoGuardado(item) {

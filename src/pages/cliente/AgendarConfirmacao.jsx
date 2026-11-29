@@ -295,6 +295,7 @@ function AgendarConfirmacao() {
       valorTotal: agendamento.valor_total,
       valorPix: agendamento.valor_pix,
       pix: agendamento.pix,
+      nomeDoCliente: dados.cliente && typeof dados.cliente.nome === 'string' ? dados.cliente.nome.trim().slice(0, 80) : '',
       remarcado,
     })
     limparEscolha()

@@ -15,6 +15,7 @@ import { papelLogado } from '../../utils/sessao.js'
 import { textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
 import { formatarCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
+import { mensagemDaFicha } from '../../utils/mensagens.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
 
 const estiloDoLink =
@@ -126,7 +127,7 @@ function FichaDoCliente() {
   const primeiroNome = cliente.nome.split(' ')[0]
   const todos = [...proximos, ...historico]
   const aberto = todos.find((agendamento) => agendamento.id === abertoId) || null
-  const mensagem = 'Olá, ' + primeiroNome + '! Aqui é do ' + (salao ? salao.nome : 'salão') + '. '
+  const mensagem = mensagemDaFicha(primeiroNome, salao ? salao.nome : 'salão')
 
   function aoMudarStatus(resultado) {
     setAviso({ id: Date.now(), tipo: resultado.erro ? 'erro' : 'sucesso', mensagem: resultado.mensagem })
