@@ -5,6 +5,7 @@ import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
 import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
+import LembreteDoHorario from '../../components/LembreteDoHorario.jsx'
 import { buscarSalao } from '../../data/consultas.js'
 import { carregarUltimoAgendamento } from '../../utils/agendamento.js'
 import { formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
@@ -86,6 +87,7 @@ function AgendarSucesso() {
             mostrarWhatsapp={false}
           />
         )}
+        <LembreteDoHorario agendamentoId={ultimo.id} />
       </Card>
 
       {salao && salao.whatsapp && (

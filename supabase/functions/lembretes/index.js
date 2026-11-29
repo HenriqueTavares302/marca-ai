@@ -1,0 +1,63 @@
+import webpush from 'npm:web-push@3.6.7'
+import { conferirSegredo, processarLembretes } from './lembretes.js'
+
+function chaveSecreta() {
+  try {
+    const chaves = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}')
+    if (typeof chaves.default === 'string' && chaves.default) return chaves.default
+  } catch {
+    return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+}
+
+const enderecoDoBanco = Deno.env.get('SUPABASE_URL')
+const chaveDoServidor = chaveSecreta()
+const segredo = Deno.env.get('LEMBRETES_SEGREDO')
+const vapidPublica = Deno.env.get('VAPID_CHAVE_PUBLICA')
+const vapidPrivada = Deno.env.get('VAPID_CHAVE_PRIVADA')
+const enderecoDoApp = 'https://marca-ai-nine.vercel.app'
+
+function cabecalhos() {
+  const lista = { apikey: chaveDoServidor, 'Content-Type': 'application/json' }
+  if (chaveDoServidor.startsWith('eyJ')) lista.Authorization = 'Bearer ' + chaveDoServidor
+  return lista
+}
+
+async function chamar(funcao, parametros) {
+  const resposta = await fetch(enderecoDoBanco + '/rest/v1/rpc/' + funcao, {
+    method: 'POST',
+    headers: cabecalhos(),
+    body: JSON.stringify(parametros),
+  })
+  if (!resposta.ok) throw new Error('banco_' + resposta.status)
+  return resposta.json()
+}
+
+async function enviar(lembrete, conteudo, validade) {
+  try {
+    await webpush.sendNotification(
+      { endpoint: lembrete.endpoint, keys: { p256dh: lembrete.p256dh, auth: lembrete.auth } },
+      conteudo,
+      { TTL: validade, urgency: 'high', timeout: 10000 },
+    )
+    return 'enviado'
+  } catch (erro) {
+    if (erro && (erro.statusCode === 404 || erro.statusCode === 410)) return 'apagar'
+    return 'falhou'
+  }
+}
+
+Deno.serve(async (pedido) => {
+  if (pedido.method !== 'POST') return new Response(null, { status: 405 })
+  if (!conferirSegredo(pedido.headers.get('x-segredo-dos-lembretes'), segredo)) return new Response(null, { status: 401 })
+  if (!enderecoDoBanco || !chaveDoServidor || !vapidPublica || !vapidPrivada) {
+    return Response.json({ erro: 'configuracao_incompleta' }, { status: 500 })
+  }
+  try {
+    webpush.setVapidDetails(enderecoDoApp, vapidPublica, vapidPrivada)
+    return Response.json(await processarLembretes({ chamar, enviar }))
+  } catch {
+    return Response.json({ erro: 'falha_ao_processar' }, { status: 500 })
+  }
+})

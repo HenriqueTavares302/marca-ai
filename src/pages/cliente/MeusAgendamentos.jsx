@@ -22,6 +22,7 @@ import ChipDoPix from '../../components/ChipDoPix.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
+import LembreteDoHorario from '../../components/LembreteDoHorario.jsx'
 import {
   buscarSalao,
   cancelarAgendamento,
@@ -171,6 +172,8 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
           </Botao>
         </>
       )}
+
+      <LembreteDoHorario agendamentoId={agendamento.id} />
 
       <AcoesDoAgendamento
         evento={evento}

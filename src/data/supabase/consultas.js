@@ -217,6 +217,37 @@ async function alterarComCodigo(funcao, id, parametros) {
   return agendamento ? { agendamento } : { erro: 'erro_inesperado' }
 }
 
+export async function ligarLembrete(id, inscricao) {
+  const codigo = codigoDoAgendamento(id)
+  if (!codigo) return { erro: 'nao_encontrado' }
+  const resultado = await executar((cliente) =>
+    cliente.rpc('ligar_lembrete', {
+      p_agendamento_id: id,
+      p_codigo: codigo,
+      p_endpoint: inscricao.endpoint,
+      p_p256dh: inscricao.p256dh,
+      p_auth: inscricao.auth,
+    }),
+  )
+  return resultado.erro ? { erro: resultado.erro } : { ligado: true }
+}
+
+export async function desligarLembrete(id, endpoint) {
+  const codigo = codigoDoAgendamento(id)
+  if (!codigo) return { erro: 'nao_encontrado' }
+  const resultado = await executar((cliente) =>
+    cliente.rpc('desligar_lembrete', { p_agendamento_id: id, p_codigo: codigo, p_endpoint: endpoint }),
+  )
+  return resultado.erro ? { erro: resultado.erro } : { ligado: false }
+}
+
+export async function listarLembretesLigados(endpoint) {
+  const codigos = lerMeusCodigos()
+  if (codigos.length === 0) return []
+  const ids = await lerDoBanco('lembretes_ligados', { p_codigos: codigos.map((item) => item.codigo), p_endpoint: endpoint })
+  return Array.isArray(ids) ? ids.filter((id) => Number.isInteger(id)) : []
+}
+
 export async function cancelarAgendamento(id) {
   return alterarComCodigo('cancelar_agendamento', id, {})
 }

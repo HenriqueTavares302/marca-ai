@@ -1,0 +1,6 @@
+project_id = "marca-ai"
+
+[functions.lembretes]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/lembretes/index.js"
