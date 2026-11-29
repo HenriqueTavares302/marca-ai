@@ -23,6 +23,7 @@ import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import LembreteDoHorario from '../../components/LembreteDoHorario.jsx'
+import MinhasEsperas from '../../components/MinhasEsperas.jsx'
 import {
   buscarSalao,
   cancelarAgendamento,
@@ -428,6 +429,7 @@ function MeusAgendamentos() {
             Agendar horário
           </Botao>
         </Card>
+        <MinhasEsperas aoAvisar={setAviso} />
         <Aviso aviso={aviso} definirAviso={setAviso} />
       </>
     )
@@ -477,6 +479,8 @@ function MeusAgendamentos() {
           </ul>
         </section>
       )}
+
+      <MinhasEsperas aoAvisar={setAviso} />
 
       {historico.length > 0 && (
         <section className="flex flex-col gap-3">

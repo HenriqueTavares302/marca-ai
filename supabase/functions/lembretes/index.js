@@ -1,4 +1,5 @@
 import webpush from 'npm:web-push@3.6.7'
+import { processarEsperas } from './espera.js'
 import { limparArquivosSoltos } from './galeria.js'
 import { conferirSegredo, processarLembretes } from './lembretes.js'
 
@@ -44,6 +45,14 @@ async function apagarArquivos(nomes) {
   if (!resposta.ok) throw new Error('arquivos_' + resposta.status)
 }
 
+async function avisarEsperas() {
+  try {
+    return await processarEsperas({ chamar, enviar })
+  } catch {
+    return { erro: 'falha_na_lista_de_espera' }
+  }
+}
+
 async function limparGaleria() {
   try {
     return await limparArquivosSoltos({ chamar, apagarArquivos })
@@ -75,7 +84,7 @@ Deno.serve(async (pedido) => {
   try {
     webpush.setVapidDetails(enderecoDoApp, vapidPublica, vapidPrivada)
     const lembretes = await processarLembretes({ chamar, enviar })
-    return Response.json({ ...lembretes, galeria: await limparGaleria() })
+    return Response.json({ ...lembretes, esperas: await avisarEsperas(), galeria: await limparGaleria() })
   } catch {
     return Response.json({ erro: 'falha_ao_processar' }, { status: 500 })
   }

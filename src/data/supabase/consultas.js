@@ -303,3 +303,10 @@ export {
   listarGaleriaDaVitrine,
   listarGaleriaDoSalao,
 } from './galeria.js'
+export {
+  entrarNaListaDeEspera,
+  listarListaDeEsperaDoDia,
+  listarMinhasEsperas,
+  marcarAvisadoNaEspera,
+  sairDaListaDeEspera,
+} from './listaDeEspera.js'

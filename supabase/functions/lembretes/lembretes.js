@@ -1,4 +1,4 @@
-const servicosDePush = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//
+export const servicosDePush = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//
 
 export function textoDoLembrete(lembrete) {
   const servicos = lembrete.servicos ? lembrete.servicos : 'seu horário'

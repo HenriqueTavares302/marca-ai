@@ -38,13 +38,25 @@ function CaixaDoAviso({ aviso, aoFechar, alto }) {
           <span className="sr-only">(abre em outra janela)</span>
         </a>
       )}
+      {aviso.acao && (
+        <button
+          type="button"
+          onClick={() => {
+            aviso.acao.aoClicar()
+            aoFechar()
+          }}
+          className="mb-1 flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-principal bg-principal px-3 text-center font-semibold text-sobre-principal"
+        >
+          {aviso.acao.texto}
+        </button>
+      )}
     </div>
   )
 }
 
 function Aviso({ aviso, definirAviso, duracao = 5000, alto = false }) {
   useEffect(() => {
-    if (!aviso || aviso.tipo === 'erro' || aviso.link) return
+    if (!aviso || aviso.tipo === 'erro' || aviso.link || aviso.acao) return
     const temporizador = setTimeout(() => definirAviso(null), duracao)
     return () => clearTimeout(temporizador)
   }, [aviso, definirAviso, duracao])

@@ -104,3 +104,16 @@ export function mensagemDeLembrete(agendamento, nomeDoSalao) {
     '. Até lá!'
   )
 }
+
+export function mensagemDeVagaNaEspera(espera, nomeDoSalao, linkDaVitrine) {
+  return (
+    'Olá, ' +
+    primeiroNome(espera.nome) +
+    '! Abriu um horário no ' +
+    nomeDoSalao +
+    ' em ' +
+    formatarDiaComData(espera.data) +
+    '. Para agendar: ' +
+    linkDaVitrine
+  )
+}

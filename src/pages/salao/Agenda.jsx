@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   BellRing,
+  Hourglass,
   MessageCircle,
   MessageSquareText,
   Phone,
@@ -28,12 +29,14 @@ import ChipDoPix from '../../components/ChipDoPix.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import LembretesDeAmanha from '../../components/LembretesDeAmanha.jsx'
+import ListaDeEsperaDoDia from '../../components/ListaDeEsperaDoDia.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
 import PainelInferior from '../../components/PainelInferior.jsx'
 import {
   buscarSalao,
   listarAgendaDoDia,
+  listarListaDeEsperaDoDia,
   listarProfissionaisAtivos,
   listarSituacaoDosDiasDaAgenda,
   removerDaAgenda,
@@ -46,6 +49,7 @@ import { apenasDigitosDoCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
+import { textoDaQuantidadeNaEspera } from '../../utils/listaDeEspera.js'
 import { mensagemParaOCliente } from '../../utils/mensagens.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
@@ -286,6 +290,9 @@ function Agenda() {
   const [escolhendo, setEscolhendo] = useState(null)
   const [calendarioAberto, setCalendarioAberto] = useState(false)
   const [lembrando, setLembrando] = useState(false)
+  const [esperas, setEsperas] = useState({ data: null, lista: [] })
+  const [vendoEspera, setVendoEspera] = useState(false)
+  const [versaoDaEspera, setVersaoDaEspera] = useState(0)
 
   const agoraEmSaoPaulo = partesEmSaoPaulo(agora)
   const hoje = agoraEmSaoPaulo.data
@@ -331,6 +338,26 @@ function Agenda() {
   }, [data, filtro, versao, recarga])
 
   useEffect(() => {
+    let atual = true
+    async function carregarEsperas() {
+      if (data < hoje) {
+        setEsperas({ data, lista: [] })
+        return
+      }
+      try {
+        const lista = await listarListaDeEsperaDoDia(data)
+        if (atual) setEsperas({ data, lista })
+      } catch {
+        if (atual) setEsperas((anterior) => (anterior.data === data ? anterior : { data, lista: [] }))
+      }
+    }
+    carregarEsperas()
+    return () => {
+      atual = false
+    }
+  }, [data, hoje, versao, recarga, versaoDaEspera])
+
+  useEffect(() => {
     const relogio = setInterval(() => setAgora(Date.now()), 60000)
     return () => clearInterval(relogio)
   }, [])
@@ -352,6 +379,18 @@ function Agenda() {
   }
 
   function aoMudarStatus(resultado) {
+    const quantosEsperam = esperas.data === data ? esperas.lista.length : 0
+    if (!resultado.erro && resultado.status === 'cancelado' && quantosEsperam > 0) {
+      setAviso({
+        id: Date.now(),
+        tipo: 'sucesso',
+        mensagem: resultado.mensagem + ' ' + textoDaQuantidadeNaEspera(quantosEsperam) + '.',
+        acao: { texto: 'Ver lista de espera', aoClicar: () => setVendoEspera(true) },
+      })
+      setAbertoId(null)
+      setVersao((atual) => atual + 1)
+      return
+    }
     setAviso({ id: Date.now(), tipo: resultado.erro ? 'erro' : 'sucesso', mensagem: resultado.mensagem })
     if (!resultado.erro && resultado.status === 'cancelado') setAbertoId(null)
     setVersao((atual) => atual + 1)
@@ -402,6 +441,7 @@ function Agenda() {
   }
 
   const resumo = carregado ? resumirDia(dados.agendamentos) : null
+  const esperasDoDia = esperas.data === data ? esperas.lista : []
   const nomes = carregado ? Object.fromEntries(dados.profissionais.map((item) => [item.id, primeiroNome(item.nome)])) : {}
   const aberto = carregado ? dados.agendamentos.find((agendamento) => agendamento.id === abertoId) || null : null
   const cancelados = carregado ? dados.agendamentos.filter((agendamento) => agendamento.status === 'cancelado') : []
@@ -505,6 +545,18 @@ function Agenda() {
           >
             <BellRing className="size-5" aria-hidden="true" />
             Lembrar os clientes de amanhã
+          </button>
+        )}
+
+        {esperasDoDia.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setVendoEspera(true)}
+            aria-haspopup="dialog"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+          >
+            <Hourglass className="size-5" aria-hidden="true" />
+            Lista de espera ({esperasDoDia.length})
           </button>
         )}
 
@@ -647,6 +699,17 @@ function Agenda() {
           setData(escolhida)
         }}
       />
+
+      {carregado && (
+        <ListaDeEsperaDoDia
+          aberto={vendoEspera}
+          data={data}
+          esperas={esperasDoDia}
+          nomeDoSalao={dados.salao.nome}
+          aoFechar={() => setVendoEspera(false)}
+          aoMarcar={() => setVersaoDaEspera((atual) => atual + 1)}
+        />
+      )}
 
       {carregado && (
         <LembretesDeAmanha

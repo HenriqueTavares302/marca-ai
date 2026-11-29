@@ -124,8 +124,9 @@ export function rotuloDoDia(data, hoje, situacao) {
   return partes.join(', ')
 }
 
-export function diaTocavel(situacao, balcao) {
+export function diaTocavel(situacao, balcao, lotadoTocavel = false) {
   if (situacao === 'livre') return true
+  if (lotadoTocavel && situacao === 'lotado') return true
   return balcao && (situacao === 'fechado' || situacao === 'lotado' || situacao === 'encerrado')
 }
 

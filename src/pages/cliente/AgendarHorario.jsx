@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Info, RotateCcw } from 'lucide-react'
+import { ArrowRight, CalendarDays, Hourglass, Info, RotateCcw } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
 import Card from '../../components/Card.jsx'
 import DiaDaFaixa from '../../components/DiaDaFaixa.jsx'
+import EntrarNaListaDeEspera from '../../components/EntrarNaListaDeEspera.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import FileiraRolavel from '../../components/FileiraRolavel.jsx'
@@ -102,6 +103,7 @@ function AgendarHorario() {
   const [aviso, setAviso] = useState('')
   const [semVagaNaFaixa, setSemVagaNaFaixa] = useState(false)
   const [calendarioAberto, setCalendarioAberto] = useState(false)
+  const [esperando, setEsperando] = useState(false)
   const [erro, setErro] = useState(null)
   const [tentativa, setTentativa] = useState(0)
   const [erroDosHorarios, setErroDosHorarios] = useState(null)
@@ -109,6 +111,7 @@ function AgendarHorario() {
   const location = useLocation()
   const navegar = useNavigate()
   const avisoRecebido = useRef(location.state && location.state.aviso ? location.state.aviso : '')
+  const dataDaEspera = useRef(location.state && typeof location.state.dataDaEspera === 'string' ? location.state.dataDaEspera : null)
 
   useEffect(() => {
     async function carregar() {
@@ -144,8 +147,10 @@ function AgendarHorario() {
       const salvo = carregarHorario()
       const salvoDepoisDaFaixa =
         salvo && salvo.data > somarDias(hoje, quantidadeDeDiasDaFaixa - 1) && salvo.data <= limite
+      const pedida = dataDaEspera.current && dataDaEspera.current >= hoje && dataDaEspera.current <= limite ? dataDaEspera.current : null
+      const pedidaDepoisDaFaixa = pedida && pedida > somarDias(hoje, quantidadeDeDiasDaFaixa - 1)
       const faixa = await carregarFaixa(
-        salvoDepoisDaFaixa ? salvo.data : hoje,
+        pedidaDepoisDaFaixa ? pedida : salvoDepoisDaFaixa ? salvo.data : hoje,
         limite,
         profissionalId,
         servicoIds,
@@ -202,6 +207,7 @@ function AgendarHorario() {
         }
       }
 
+      if (!dataInicial && pedida && dias.includes(pedida)) dataInicial = pedida
       if (!dataInicial && possiveis.length > 0) {
         dataInicial = await buscarDiaComVaga(dias, 0, novosDados)
       }
@@ -353,6 +359,9 @@ function AgendarHorario() {
     ? textoDoValorTotal(resumirEscolha(dados.escolha, dados.servicos, idDoTotal))
     : textoDaFaixa(faixa)
   const totalMudaComOProfissional = !dados.profissionalId && faixa.temValor && faixa.menor !== faixa.maior
+  const comListaDeEspera = !dados.remarcacao
+  const diaComEspera =
+    comListaDeEspera && dados.diasAbertos.includes(dataSelecionada) && !dados.encerrados.includes(dataSelecionada)
 
   return (
     <>
@@ -393,6 +402,7 @@ function AgendarHorario() {
                 aberto={dados.diasAbertos.includes(data)}
                 lotado={dados.lotados.includes(data)}
                 encerrado={dados.encerrados.includes(data)}
+                lotadoTocavel={comListaDeEspera}
                 selecionado={data === dataSelecionada}
                 aoEscolher={() => {
                   setSemVagaNaFaixa(false)
@@ -418,7 +428,16 @@ function AgendarHorario() {
 
         {horarios !== null && horarios.length === 0 && (
           <Card>
-            <p className="font-semibold">Sem horários livres neste dia.</p>
+            <p className="font-semibold">{diaComEspera ? 'Este dia está lotado.' : 'Sem horários livres neste dia.'}</p>
+            {diaComEspera && (
+              <>
+                <p className="text-texto-suave">Entre na lista de espera e avisamos se abrir um horário.</p>
+                <Botao larguraTotal aoClicar={() => setEsperando(true)}>
+                  <Hourglass className="size-5" aria-hidden="true" />
+                  Entrar na lista de espera
+                </Botao>
+              </>
+            )}
             {semVagaNaFaixa ? (
               <>
                 <p className="text-texto-suave">
@@ -446,6 +465,17 @@ function AgendarHorario() {
             aoEscolher={escolherHorario}
           />
         )}
+
+        {horarios !== null && horarios.length > 0 && diaComEspera && (
+          <button
+            type="button"
+            onClick={() => setEsperando(true)}
+            className="flex min-h-12 items-center justify-center gap-2 px-1 font-semibold text-principal underline underline-offset-4"
+          >
+            <Hourglass className="size-5" aria-hidden="true" />
+            Nenhum horário serve? Entrar na lista de espera
+          </button>
+        )}
       </section>
 
       <CalendarioDoMes
@@ -456,8 +486,21 @@ function AgendarHorario() {
         dataSelecionada={dataSelecionada}
         chaveDosDias={JSON.stringify([dados.profissionalId, dados.itens, dados.ignorarAgendamentoId])}
         carregarDias={(datas) => listarSituacaoDosDias(dados.profissionalId, dados.itens, datas, dados.ignorarAgendamentoId)}
+        lotadoTocavel={comListaDeEspera}
         aoEscolher={(data) => escolherNoCalendario(data)}
       />
+
+      {comListaDeEspera && (
+        <EntrarNaListaDeEspera
+          aberto={esperando}
+          data={dataSelecionada}
+          servicos={dados.resumo.itens.map((item) => item.nome).join(' + ')}
+          nomeDoProfissional={dados.profissionalId ? 'Com ' + dados.nomeDoProfissional : 'Sem preferência de profissional'}
+          profissionalId={dados.profissionalId}
+          itens={dados.itens}
+          aoFechar={() => setEsperando(false)}
+        />
+      )}
 
       <RodapeFixo>
         {escolhido ? (

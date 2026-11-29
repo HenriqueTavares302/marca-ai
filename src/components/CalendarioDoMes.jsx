@@ -33,9 +33,9 @@ const diasDaSemana = [
   ['S', 'sábado'],
 ]
 
-function CasaDoDia({ data, hoje, situacao, selecionado, balcao, agenda, aoEscolher }) {
+function CasaDoDia({ data, hoje, situacao, selecionado, balcao, agenda, lotadoTocavel, aoEscolher }) {
   const palavra = agenda ? palavraNaAgenda(situacao, data, hoje) : palavraDaSituacao(situacao)
-  const tocavel = agenda ? situacao !== 'fora_do_prazo' : diaTocavel(situacao, balcao)
+  const tocavel = agenda ? situacao !== 'fora_do_prazo' : diaTocavel(situacao, balcao, lotadoTocavel)
   const conteudo = (
     <>
       <span aria-hidden="true" className={`text-lg leading-6 ${situacao === 'livre' ? 'font-semibold' : ''}`}>
@@ -89,6 +89,7 @@ function CalendarioDoMes({
   limite,
   dataSelecionada,
   balcao = false,
+  lotadoTocavel = false,
   modo = 'agendar',
   primeiroDia,
   chaveDosDias,
@@ -197,6 +198,7 @@ function CalendarioDoMes({
                           selecionado={data === dataSelecionada}
                           balcao={balcao}
                           agenda={agenda}
+                          lotadoTocavel={lotadoTocavel}
                           aoEscolher={() => aoEscolher(data, situacao(data, dias))}
                         />
                       )}
@@ -215,6 +217,7 @@ function CalendarioDoMes({
             {balcao ? 'Dá para marcar até ' : 'Dá para agendar até '}
             {textoDoLimite(limite, hoje)}.
             {balcao && ' Dias fechados e lotados podem ser escolhidos para um encaixe.'}
+            {lotadoTocavel && ' Nos dias lotados, dá para entrar na lista de espera.'}
           </p>
         )}
       </div>
