@@ -310,3 +310,4 @@ export {
   marcarAvisadoNaEspera,
   sairDaListaDeEspera,
 } from './listaDeEspera.js'
+export { buscarRetornoDoCliente, listarRetornos, marcarRetornoAvisado, mudarLembreteDeRetorno } from './retornos.js'

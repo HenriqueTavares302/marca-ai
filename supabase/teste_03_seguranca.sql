@@ -719,7 +719,8 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
        and p.proname not in ('salvar_servico', 'apagar_servico', 'trocar_ordem_servico', 'salvar_horarios_do_profissional', 'salvar_horarios_especiais', 'remover_da_agenda', 'salvar_pix', 'marcar_pix_pago',
          'ligar_lembrete', 'desligar_lembrete', 'lembretes_ligados', 'salvar_ficha_do_atendimento', 'apagar_ficha_do_atendimento',
          'registrar_foto_da_galeria', 'apagar_foto_da_galeria', 'esconder_foto_da_galeria', 'galeria_da_vitrine', 'foto_registrada',
-         'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera', 'lista_de_espera_do_dia', 'marcar_avisado_na_espera')
+         'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera', 'lista_de_espera_do_dia', 'marcar_avisado_na_espera',
+         'retornos_para_avisar', 'retorno_do_cliente', 'marcar_retorno_avisado', 'lembrete_de_retorno')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.criar_agendamento,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -729,7 +730,8 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
   (select bool_and(p.proconfig = array['search_path=""']) and count(*) = 24 from pg_proc p
    where p.prosecdef and (
      (p.pronamespace = 'privado'::regnamespace and p.proname not in ('avisar_mudanca', 'valor_do_pix', 'agendamento_pelo_codigo', 'zerar_lembretes', 'foto_registrada',
-       'faz_tudo_da_espera', 'vaga_na_espera', 'servicos_da_espera', 'espera_para_o_cliente', 'vejo_a_espera', 'sair_da_espera_ao_agendar'))
+       'faz_tudo_da_espera', 'vaga_na_espera', 'servicos_da_espera', 'espera_para_o_cliente', 'vejo_a_espera', 'sair_da_espera_ao_agendar',
+       'servicos_do_agendamento', 'retornos_do_salao', 'retorno_em_jsonb', 'tem_horario_marcado'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

@@ -3,13 +3,16 @@ import { Link, useLocation } from 'react-router-dom'
 import { ChevronRight, Search, UserPlus } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
+import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
 import Card from '../../components/Card.jsx'
 import Chip from '../../components/Chip.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
-import { listarClientesDoSalao } from '../../data/consultas.js'
+import HoraDeVoltar from '../../components/HoraDeVoltar.jsx'
+import { buscarSalao, listarClientesDoSalao, listarProfissionaisAtivos } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { useRetornos } from '../../hooks/useRetornos.js'
 import {
   filtrarClientes,
   formatarCelular,
@@ -19,6 +22,8 @@ import {
   textoDoUltimoAtendimento,
 } from '../../utils/cliente.js'
 import { hojeEmSaoPaulo } from '../../utils/fuso.js'
+import { retornosParaAvisar } from '../../utils/retorno.js'
+import { mostrarEscolhaDeProfissional, papelLogado } from '../../utils/sessao.js'
 
 function Clientes() {
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
@@ -27,6 +32,10 @@ function Clientes() {
   const [clientes, setClientes] = useState(null)
   const [busca, setBusca] = useState('')
   const [ordem, setOrdem] = useState('nome')
+  const [salao, setSalao] = useState(null)
+  const [quantosAtivos, setQuantosAtivos] = useState(0)
+  const [vendoRetornos, setVendoRetornos] = useState(false)
+  const { retornos, recarregar } = useRetornos(true, 0)
   const [aviso, setAviso] = useState(() =>
     location.state && typeof location.state.aviso === 'string'
       ? { id: Date.now(), tipo: 'sucesso', mensagem: location.state.aviso }
@@ -40,6 +49,15 @@ function Clientes() {
     carregar().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
   }, [])
 
+  useEffect(() => {
+    async function carregarSalao() {
+      const [dadosDoSalao, ativos] = await Promise.all([buscarSalao(), listarProfissionaisAtivos()])
+      setSalao(dadosDoSalao)
+      setQuantosAtivos(ativos.length)
+    }
+    carregarSalao().catch(() => setSalao(null))
+  }, [])
+
   if (erroAoCarregar) {
     return <ErroAoCarregar codigo={erroAoCarregar} aoTentarDeNovo={() => window.location.reload()} />
   }
@@ -49,6 +67,10 @@ function Clientes() {
 
   return (
     <>
+      {salao && (
+        <BotaoHoraDeVoltar quantidade={retornosParaAvisar(retornos).length} aoAbrir={() => setVendoRetornos(true)} />
+      )}
+
       <CampoTexto
         id="campo-busca-clientes"
         rotulo="Buscar por nome ou celular"
@@ -134,6 +156,17 @@ function Clientes() {
           </Botao>
         </div>
       </div>
+
+      {salao && (
+        <HoraDeVoltar
+          aberto={vendoRetornos}
+          retornos={retornos}
+          nomeDoSalao={salao.nome}
+          mostrarProfissional={papelLogado() === 'dono' && mostrarEscolhaDeProfissional('dono', quantosAtivos)}
+          aoFechar={() => setVendoRetornos(false)}
+          aoMudar={recarregar}
+        />
+      )}
 
       <Aviso aviso={aviso} definirAviso={setAviso} alto />
     </>

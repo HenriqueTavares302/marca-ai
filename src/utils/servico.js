@@ -1,3 +1,5 @@
+import { erroDoPrazoDeRetorno } from './retorno.js'
+
 export const duracoesRapidas = [30, 45, 60, 90, 120]
 export const tamanhosPadrao = ['Curto', 'Médio', 'Longo']
 export const limiteDeVariacoes = 10
@@ -92,6 +94,9 @@ export function errosDoServico(dados) {
     return erro
   })
   if (errosDasVariacoes.some((erro) => Object.keys(erro).length > 0)) erros.variacoes = errosDasVariacoes
+
+  const erroDoRetorno = erroDoPrazoDeRetorno(dados.retorno_dias === undefined ? null : dados.retorno_dias)
+  if (erroDoRetorno) erros.retorno = erroDoRetorno
 
   if (dados.profissional_ids.length === 0) erros.profissionais = 'Marque pelo menos um profissional.'
 

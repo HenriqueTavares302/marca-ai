@@ -28,6 +28,8 @@ import ChipDeStatus from '../../components/ChipDeStatus.jsx'
 import ChipDoPix from '../../components/ChipDoPix.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
+import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
+import HoraDeVoltar from '../../components/HoraDeVoltar.jsx'
 import LembretesDeAmanha from '../../components/LembretesDeAmanha.jsx'
 import ListaDeEsperaDoDia from '../../components/ListaDeEsperaDoDia.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
@@ -43,6 +45,7 @@ import {
 } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
+import { useRetornos } from '../../hooks/useRetornos.js'
 import { montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
 import { limiteDoBalcao, limiteParaTras } from '../../utils/calendarioDoMes.js'
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
@@ -50,6 +53,7 @@ import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../util
 import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
 import { textoDaQuantidadeNaEspera } from '../../utils/listaDeEspera.js'
+import { retornosParaAvisar } from '../../utils/retorno.js'
 import { mensagemParaOCliente } from '../../utils/mensagens.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
@@ -293,12 +297,14 @@ function Agenda() {
   const [esperas, setEsperas] = useState({ data: null, lista: [] })
   const [vendoEspera, setVendoEspera] = useState(false)
   const [versaoDaEspera, setVersaoDaEspera] = useState(0)
+  const [vendoRetornos, setVendoRetornos] = useState(false)
 
   const agoraEmSaoPaulo = partesEmSaoPaulo(agora)
   const hoje = agoraEmSaoPaulo.data
   const ehHoje = data === hoje
   const podeVerTodos = papelLogado() === 'dono' && (ativos === null || mostrarEscolhaDeProfissional('dono', ativos.length))
   const filtro = soEu || !podeVerTodos ? idLogado : null
+  const { retornos, recarregar: recarregarRetornos } = useRetornos(ehHoje, recarga + '-' + versao)
 
   useAvisosDoSalao((tipos) => {
     if (mudouAEquipe(tipos)) setVersaoDaEquipe((atual) => atual + 1)
@@ -548,6 +554,10 @@ function Agenda() {
           </button>
         )}
 
+        {ehHoje && (
+          <BotaoHoraDeVoltar quantidade={retornosParaAvisar(retornos).length} aoAbrir={() => setVendoRetornos(true)} />
+        )}
+
         {esperasDoDia.length > 0 && (
           <button
             type="button"
@@ -708,6 +718,17 @@ function Agenda() {
           nomeDoSalao={dados.salao.nome}
           aoFechar={() => setVendoEspera(false)}
           aoMarcar={() => setVersaoDaEspera((atual) => atual + 1)}
+        />
+      )}
+
+      {carregado && (
+        <HoraDeVoltar
+          aberto={vendoRetornos}
+          retornos={retornos}
+          nomeDoSalao={dados.salao.nome}
+          mostrarProfissional={podeVerTodos}
+          aoFechar={() => setVendoRetornos(false)}
+          aoMudar={recarregarRetornos}
         />
       )}
 

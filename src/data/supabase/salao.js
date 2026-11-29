@@ -57,7 +57,7 @@ export async function filtroDoProfissional(profissionalId) {
 
 async function lerCatalogoDoSalao() {
   const [servicos, variacoes, ligacoes, precosDeVariacao, categorias, profissionais] = await Promise.all([
-    ler((c) => c.from('servicos').select('id, categoria_id, nome, descricao, foto_url, duracao_min, preco, tipo_preco, ativo, ordem, criado_em').order('ordem').order('id')),
+    ler((c) => c.from('servicos').select('id, categoria_id, nome, descricao, foto_url, duracao_min, preco, tipo_preco, ativo, ordem, criado_em, retorno_dias').order('ordem').order('id')),
     ler((c) => c.from('servico_variacoes').select('id, servico_id, nome, preco, duracao_min, ordem, ativa').order('ordem').order('id')),
     ler((c) => c.from('profissional_servicos').select('profissional_id, servico_id, preco')),
     ler((c) => c.from('profissional_variacoes').select('profissional_id, variacao_id, preco')),
@@ -78,6 +78,7 @@ async function lerCatalogoDoSalao() {
       ativo: servico.ativo,
       ordem: servico.ordem,
       criado_em: servico.criado_em,
+      retorno_dias: servico.retorno_dias,
     })),
     variacoes: variacoes.map((variacao) => ({ ...variacao, preco: numeroOuNulo(variacao.preco) })),
     ligacoes: ligacoes.map((ligacao) => ({ ...ligacao, preco: numeroOuNulo(ligacao.preco) })),
@@ -494,6 +495,7 @@ export async function salvarServico(dados) {
         preco: dados.preco,
         duracao_min: dados.duracao_min,
         ativo: dados.ativo !== false,
+        retorno_dias: Number.isInteger(dados.retorno_dias) ? dados.retorno_dias : null,
         variacoes: dados.variacoes.map((variacao) => ({
           id: variacao.id || null,
           nome: variacao.nome,

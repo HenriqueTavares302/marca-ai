@@ -32,6 +32,7 @@ import {
   temErros,
   textoDoPreco,
 } from '../../utils/servico.js'
+import { lerPrazoDeRetorno, prazosDeRetorno, textoDeDias } from '../../utils/retorno.js'
 import { papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
 const tiposDePreco = [
@@ -53,6 +54,7 @@ function formularioVazio(idLogado) {
     variacoes: [],
     profissionalIds: idLogado ? [idLogado] : [],
     precosProprios: {},
+    retorno: '',
     ativo: true,
   }
 }
@@ -90,6 +92,7 @@ function formularioDoServico(servico) {
     })),
     profissionalIds: servico.profissional_ids,
     precosProprios: precosDoServico(servico),
+    retorno: servico.retorno_dias ? String(servico.retorno_dias) : '',
     ativo: servico.ativo,
   }
 }
@@ -104,6 +107,7 @@ function montarDados(formulario, id) {
     tipo_preco: formulario.tipoPreco,
     preco: lerPreco(formulario.preco),
     ativo: formulario.ativo,
+    retorno_dias: lerPrazoDeRetorno(formulario.retorno),
     variacoes: formulario.variacoes.map((variacao) => ({
       id: variacao.id,
       nome: variacao.nome,
@@ -341,6 +345,7 @@ function FormularioDeServico() {
   const tamanhosQueFaltam = tamanhosPadrao.filter((nome) => !nomesDasVariacoes.includes(nome.toLowerCase()))
   const variacoesValidas = dados.variacoes.filter((variacao) => variacao.preco > 0 && variacao.duracao_min > 0)
   const duracaoLida = lerMinutos(formulario.duracao)
+  const retornoLido = dados.retorno_dias
 
   function primeiroCampoComErro() {
     if (erros.nome) return 'campo-nome'
@@ -362,6 +367,7 @@ function FormularioDeServico() {
       const indice = erro.variacoes.findIndex(Boolean)
       return 'preco-prof-' + profissionalId + '-var-' + formulario.variacoes[indice].chave
     }
+    if (erros.retorno) return 'campo-retorno'
     return null
   }
 
@@ -713,6 +719,44 @@ function FormularioDeServico() {
               })}
           </>
         )}
+      </Secao>
+
+      <Secao id="titulo-retorno" titulo="Retorno">
+        <p className="text-texto-suave">
+          Passado o prazo, o cliente aparece em Hora de voltar, na Agenda e em Clientes, para o salão chamar pelo WhatsApp.
+        </p>
+        <div className="flex flex-col gap-2">
+          <p className="font-medium" id="rotulo-atalhos-retorno">
+            Lembrar o cliente de voltar depois de
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-labelledby="rotulo-atalhos-retorno">
+            <Chip selecionado={retornoLido === null} aoClicar={() => mudar('retorno', '')}>
+              Sem lembrete
+            </Chip>
+            {prazosDeRetorno.map((dias) => (
+              <Chip key={dias} selecionado={retornoLido === dias} aoClicar={() => mudar('retorno', String(dias))}>
+                {dias} dias
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <CampoTexto
+          id="campo-retorno"
+          rotulo="Retorno em dias"
+          valor={formulario.retorno}
+          aoMudar={(valor) => mudar('retorno', valor.replace(/\D/g, ''))}
+          erro={mostrar('retorno')}
+          ajuda={
+            retornoLido === null
+              ? 'Vazio: este serviço não gera lembrete.'
+              : Number.isNaN(retornoLido) || retornoLido < 7 || retornoLido > 365
+                ? 'De 7 a 365 dias.'
+                : 'Conta ' + textoDeDias(retornoLido) + ' a partir do último atendimento.'
+          }
+          modoDeEntrada="numeric"
+          autoCompletar="off"
+          limite={3}
+        />
       </Secao>
 
       <Secao id="titulo-situacao" titulo="Situação">

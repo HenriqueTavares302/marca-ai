@@ -117,3 +117,17 @@ export function mensagemDeVagaNaEspera(espera, nomeDoSalao, linkDaVitrine) {
     linkDaVitrine
   )
 }
+
+export function mensagemDeRetorno(retorno, nomeDoSalao, linkDaVitrine) {
+  return (
+    'Olá, ' +
+    primeiroNome(retorno.nome) +
+    '! Já faz ' +
+    (retorno.dias === 1 ? '1 dia' : retorno.dias + ' dias') +
+    ' do seu último atendimento no ' +
+    nomeDoSalao +
+    (retorno.servicos ? ' (' + retorno.servicos + ')' : '') +
+    '. Que tal agendar o próximo? Para agendar: ' +
+    linkDaVitrine
+  )
+}

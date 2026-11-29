@@ -12,6 +12,7 @@ import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { papelLogado } from '../../utils/sessao.js'
 import { semAcento } from '../../utils/cliente.js'
 import { formatarDuracao } from '../../utils/formatos.js'
+import { textoDoPrazoDeRetorno } from '../../utils/retorno.js'
 import { textoDoPrecoParaMostrar } from '../../utils/precos.js'
 
 function textoDaDuracao(servico) {
@@ -63,6 +64,7 @@ function ItemDoServico({ servico, primeiro, ultimo, mostrarOrdem, aoMover, soLei
               {servico.variacoes.map((variacao) => variacao.nome).join(', ')}
             </span>
           )}
+          {servico.retorno_dias && <span className="text-texto-suave">{textoDoPrazoDeRetorno(servico.retorno_dias)}</span>}
           <span>
             {servico.ativo ? (
               <Chip variante="principal" icone={Eye}>

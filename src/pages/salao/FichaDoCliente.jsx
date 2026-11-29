@@ -10,7 +10,8 @@ import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import { ConteudoDaFicha } from '../../components/FichaDoAtendimento.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
-import { buscarFichaDoCliente, buscarSalao, removerDadosDoCliente } from '../../data/consultas.js'
+import RetornoDoCliente from '../../components/RetornoDoCliente.jsx'
+import { buscarFichaDoCliente, buscarRetornoDoCliente, buscarSalao, removerDadosDoCliente } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { papelLogado } from '../../utils/sessao.js'
 import { textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
@@ -74,6 +75,7 @@ function FichaDoCliente() {
   const navegar = useNavigate()
   const [ficha, setFicha] = useState(undefined)
   const [salao, setSalao] = useState(null)
+  const [retorno, setRetorno] = useState(null)
   const [versao, setVersao] = useState(0)
   const [abertoId, setAbertoId] = useState(null)
   const [removendo, setRemovendo] = useState(false)
@@ -86,12 +88,14 @@ function FichaDoCliente() {
 
   useEffect(() => {
     async function carregar() {
-      const [dados, dadosDoSalao] = await Promise.all([
+      const [dados, dadosDoSalao, dadosDoRetorno] = await Promise.all([
         Number.isInteger(id) ? buscarFichaDoCliente(id) : null,
         buscarSalao(),
+        Number.isInteger(id) ? buscarRetornoDoCliente(id).catch(() => null) : null,
       ])
       setFicha(dados)
       setSalao(dadosDoSalao)
+      setRetorno(dadosDoRetorno)
     }
     carregar().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
   }, [id, versao])
@@ -255,6 +259,13 @@ function FichaDoCliente() {
           />
         </div>
       </section>
+
+      <RetornoDoCliente
+        cliente={cliente}
+        dados={retorno}
+        nomeDoSalao={salao ? salao.nome : 'salão'}
+        aoMudar={() => setVersao((atual) => atual + 1)}
+      />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-semibold">Próximos agendamentos</h2>
