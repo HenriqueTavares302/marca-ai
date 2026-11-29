@@ -82,3 +82,8 @@ export function dispensarAvisoDosHorariosDeTeste() {
     return
   }
 }
+
+export function esquecerMeusCodigos(ids) {
+  const tirar = new Set(ids)
+  return gravar(lerMeusCodigos().filter((item) => !tirar.has(item.id)))
+}

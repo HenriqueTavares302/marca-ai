@@ -6,6 +6,7 @@ import {
   CircleX,
   Clock,
   Info,
+  ListX,
   MessageCircle,
   QrCode,
   RotateCcw,
@@ -29,7 +30,11 @@ import {
 } from '../../data/consultas.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
 import { detalheDoPix, txidDoAgendamento } from '../../utils/pix.js'
-import { dispensarAvisoDosHorariosDeTeste, temAvisoDosHorariosDeTeste } from '../../data/supabase/meusCodigos.js'
+import {
+  dispensarAvisoDosHorariosDeTeste,
+  esquecerMeusCodigos,
+  temAvisoDosHorariosDeTeste,
+} from '../../data/supabase/meusCodigos.js'
 import {
   encerrarRemarcacao,
   iniciarRemarcacao,
@@ -67,6 +72,40 @@ function textoDoQuando(agendamento) {
   return { dia: formatarDataLonga(inicio.data), horas: inicio.hora + ' às ' + fim.hora }
 }
 
+function temPixParaPagar(agendamento) {
+  return Boolean(agendamento.pix) && typeof agendamento.valor_pix === 'number'
+}
+
+function VerPix({ agendamento }) {
+  const [aberto, setAberto] = useState(false)
+  if (!temPixParaPagar(agendamento)) return null
+
+  return (
+    <>
+      <Botao larguraTotal aoClicar={() => setAberto(true)}>
+        <QrCode className="size-5" aria-hidden="true" />
+        Ver Pix
+      </Botao>
+      <Dialogo aberto={aberto} titulo="Falta pagar o Pix" aoFechar={() => setAberto(false)}>
+        {aberto && (
+          <>
+            <BlocoDoPix
+              titulo={null}
+              pix={agendamento.pix}
+              valor={agendamento.valor_pix}
+              detalhe={detalheDoPix(agendamento.valor_pix, agendamento.valor_total)}
+              txid={txidDoAgendamento(agendamento.id)}
+            />
+            <Botao variante="secundario" larguraTotal aoClicar={() => setAberto(false)}>
+              Fechar
+            </Botao>
+          </>
+        )}
+      </Dialogo>
+    </>
+  )
+}
+
 
 function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancelar, aoRemarcar }) {
   const quando = textoDoQuando(agendamento)
@@ -80,8 +119,6 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
     fim: agendamento.fim,
   }
   const mensagem = mensagemParaOSalao(salao, quando.dia, partesEmSaoPaulo(agendamento.inicio).hora, servicos)
-  const [vendoPix, setVendoPix] = useState(false)
-  const temPixParaPagar = agendamento.pix && typeof agendamento.valor_pix === 'number'
 
   return (
     <Card>
@@ -107,30 +144,7 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
         </span>
       </p>
 
-      {temPixParaPagar && (
-        <Botao larguraTotal aoClicar={() => setVendoPix(true)}>
-          <QrCode className="size-5" aria-hidden="true" />
-          Ver Pix
-        </Botao>
-      )}
-      {temPixParaPagar && (
-        <Dialogo aberto={vendoPix} titulo="Falta pagar o Pix" aoFechar={() => setVendoPix(false)}>
-          {vendoPix && (
-            <>
-              <BlocoDoPix
-                titulo={null}
-                pix={agendamento.pix}
-                valor={agendamento.valor_pix}
-                detalhe={detalheDoPix(agendamento.valor_pix, agendamento.valor_total)}
-                txid={txidDoAgendamento(agendamento.id)}
-              />
-              <Botao variante="secundario" larguraTotal aoClicar={() => setVendoPix(false)}>
-                Fechar
-              </Botao>
-            </>
-          )}
-        </Dialogo>
-      )}
+      <VerPix agendamento={agendamento} />
 
       {podeAlterar ? (
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -204,22 +218,75 @@ function mensagemDoCancelamento(codigo) {
   return 'Não conseguimos cancelar. Tente de novo.'
 }
 
-function AgendamentoPassado({ agendamento, aoAgendarDeNovo }) {
+function AgendamentoPassado({ agendamento, aoAgendarDeNovo, aoRemover }) {
   const quando = textoDoQuando(agendamento)
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="font-semibold">{nomesDosServicos(agendamento)}</p>
-        <ChipDeStatus valor={agendamento.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ChipDeStatus valor={agendamento.status} />
+          <ChipDoPix agendamento={agendamento} />
+        </div>
       </div>
       <p className="text-texto-suave">
         {quando.dia} · {quando.horas} · com {agendamento.profissional.nome}
       </p>
+      <VerPix agendamento={agendamento} />
       <Botao variante="secundario" larguraTotal aoClicar={aoAgendarDeNovo}>
         <RotateCcw className="size-5" aria-hidden="true" />
         Agendar de novo
       </Botao>
+      <Botao variante="secundario" larguraTotal aoClicar={aoRemover}>
+        <ListX className="size-5" aria-hidden="true" />
+        Remover da lista
+      </Botao>
     </Card>
+  )
+}
+
+function textoDoPixNaRemocao(tudo, comPix) {
+  if (!tudo) return 'Este horário ainda está com o Pix a confirmar. Depois de remover, você não vê mais o QR Code dele aqui.'
+  if (comPix === 1) return 'Um dos horários ainda está com o Pix a confirmar. Depois de limpar, você não vê mais o QR Code dele aqui.'
+  return comPix + ' horários ainda estão com o Pix a confirmar. Depois de limpar, você não vê mais o QR Code deles aqui.'
+}
+
+function ConfirmacaoDaRemocao({ removendo, aoVoltar, aoConfirmar }) {
+  const { itens, tudo } = removendo
+  const comPix = itens.filter(temPixParaPagar).length
+  const primeiro = itens[0]
+
+  return (
+    <>
+      {tudo ? (
+        <p>
+          {itens.length === 1
+            ? 'O horário cancelado ou que já passou sai desta lista.'
+            : 'Os ' + itens.length + ' horários cancelados ou que já passaram saem desta lista.'}{' '}
+          Os próximos horários continuam aqui.
+        </p>
+      ) : (
+        <p>
+          {nomesDosServicos(primeiro)}, {textoDoQuando(primeiro).dia.toLowerCase()}, {textoDoQuando(primeiro).horas}.
+        </p>
+      )}
+      <p className="text-texto-suave">Sai só deste aparelho e não dá para trazer de volta. O salão continua com o registro.</p>
+      {comPix > 0 && (
+        <p className="flex items-start gap-2 rounded-2xl border-2 border-perigo p-3">
+          <QrCode className="mt-0.5 size-5 shrink-0 text-perigo" aria-hidden="true" />
+          {textoDoPixNaRemocao(tudo, comPix)}
+        </p>
+      )}
+      <div className="flex flex-col gap-2">
+        <Botao variante="secundario" larguraTotal aoClicar={aoVoltar}>
+          Voltar
+        </Botao>
+        <Botao variante="perigo" larguraTotal aoClicar={aoConfirmar}>
+          <ListX className="size-5" aria-hidden="true" />
+          {tudo ? 'Limpar histórico' : 'Remover da lista'}
+        </Botao>
+      </div>
+    </>
   )
 }
 
@@ -232,6 +299,7 @@ function MeusAgendamentos() {
   const [avisoDeTeste, setAvisoDeTeste] = useState(temAvisoDosHorariosDeTeste)
   const [paraCancelar, setParaCancelar] = useState(null)
   const [cancelando, setCancelando] = useState(false)
+  const [removendo, setRemovendo] = useState(null)
   const [aviso, setAviso] = useState(null)
   const [versao, setVersao] = useState(0)
 
@@ -267,6 +335,18 @@ function MeusAgendamentos() {
       setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: 'Horário cancelado.' })
     }
     setVersao(versao + 1)
+  }
+
+  function confirmarRemocao() {
+    const ids = removendo.itens.map((agendamento) => agendamento.id)
+    const tudo = removendo.tudo
+    setRemovendo(null)
+    if (!esquecerMeusCodigos(ids)) {
+      setAviso({ id: Date.now(), tipo: 'erro', mensagem: 'Não conseguimos remover. Tente de novo.' })
+      return
+    }
+    setDados({ ...dados, lista: dados.lista.filter((agendamento) => !ids.includes(agendamento.id)) })
+    setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: tudo ? 'Histórico limpo.' : 'Removido da lista.' })
   }
 
   function remarcar(agendamento) {
@@ -344,6 +424,7 @@ function MeusAgendamentos() {
             Agendar horário
           </Botao>
         </Card>
+        <Aviso aviso={aviso} definirAviso={setAviso} />
       </>
     )
   }
@@ -395,11 +476,21 @@ function MeusAgendamentos() {
 
       {historico.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-2xl font-semibold">Histórico</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-2xl font-semibold">Histórico</h2>
+            <Botao variante="secundario" aoClicar={() => setRemovendo({ itens: historico, tudo: true })}>
+              <ListX className="size-5" aria-hidden="true" />
+              Limpar histórico
+            </Botao>
+          </div>
           <ul className="flex flex-col gap-3">
             {historico.map((agendamento) => (
               <li key={agendamento.id}>
-                <AgendamentoPassado agendamento={agendamento} aoAgendarDeNovo={() => agendarDeNovo(agendamento)} />
+                <AgendamentoPassado
+                  agendamento={agendamento}
+                  aoAgendarDeNovo={() => agendarDeNovo(agendamento)}
+                  aoRemover={() => setRemovendo({ itens: [agendamento], tudo: false })}
+                />
               </li>
             ))}
           </ul>
@@ -423,6 +514,16 @@ function MeusAgendamentos() {
               </Botao>
             </div>
           </>
+        )}
+      </Dialogo>
+
+      <Dialogo
+        aberto={Boolean(removendo)}
+        titulo={removendo && removendo.tudo ? 'Limpar histórico?' : 'Remover da lista?'}
+        aoFechar={() => setRemovendo(null)}
+      >
+        {removendo && (
+          <ConfirmacaoDaRemocao removendo={removendo} aoVoltar={() => setRemovendo(null)} aoConfirmar={confirmarRemocao} />
         )}
       </Dialogo>
 
