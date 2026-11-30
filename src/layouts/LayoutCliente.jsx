@@ -29,6 +29,8 @@ const itensDoCliente = [
     voltarPara: '/agendar/dados',
   },
   { caminho: '/agendar/sucesso', titulo: 'Confirmado', foraDaBarra: true },
+  { caminho: '/avaliar', titulo: 'Avaliar', foraDaBarra: true },
+  { caminho: '/avaliar/:token', titulo: 'Avaliar', foraDaBarra: true },
 ]
 
 function LayoutCliente() {

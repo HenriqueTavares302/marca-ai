@@ -5,6 +5,7 @@ import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
+import { ChipDaNota } from '../../components/Estrelas.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import { ConteudoDaFicha } from '../../components/FichaDoAtendimento.jsx'
@@ -44,7 +45,10 @@ function ItemDoAgendamento({ agendamento, aoAbrir }) {
         <span className="font-semibold">
           {formatarDataCurta(inicio.data)} · {inicio.hora}
         </span>
-        <ChipDeStatus valor={agendamento.status} />
+        <span className="flex flex-wrap items-center gap-2">
+          <ChipDeStatus valor={agendamento.status} />
+          {agendamento.nota && <ChipDaNota nota={agendamento.nota} />}
+        </span>
       </span>
       <span>{servicos}</span>
       <span className="text-texto-suave">

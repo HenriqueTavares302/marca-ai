@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RotateCcw, Star } from 'lucide-react'
 import Card from '../../components/Card.jsx'
 import Chip from '../../components/Chip.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
+import { EstrelasDaNota } from '../../components/Estrelas.jsx'
 import { buscarResumo, listarProfissionaisAtivos } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
-import { formatarPreco } from '../../utils/formatos.js'
-import { hojeEmSaoPaulo } from '../../utils/fuso.js'
+import { textoDaMedia } from '../../utils/avaliacao.js'
+import { formatarDataCurta, formatarPreco } from '../../utils/formatos.js'
+import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { andarNoPeriodo, tiposDePeriodo } from '../../utils/resumo.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
@@ -240,6 +242,57 @@ function Resumo() {
                 <p className="text-texto-suave">Nenhum agendamento ainda marcado neste período.</p>
               )}
             </Card>
+          </section>
+
+          <section className="flex flex-col gap-3" aria-labelledby="titulo-avaliacoes">
+            <h2 id="titulo-avaliacoes" className="text-2xl font-semibold">
+              Avaliações
+            </h2>
+            {resumo.avaliacoes.total === 0 ? (
+              <p className="text-texto-suave">Nenhuma avaliação dos atendimentos deste período.</p>
+            ) : (
+              <>
+                <Card>
+                  <p className="flex flex-wrap items-center gap-3">
+                    <span className="text-4xl font-semibold">{textoDaMedia(resumo.avaliacoes.media)}</span>
+                    <Star className="size-8 fill-destaque text-destaque" aria-hidden="true" />
+                    <span className="sr-only">de 5</span>
+                  </p>
+                  <p className="text-texto-suave">média de {plural(resumo.avaliacoes.total, 'avaliação', 'avaliações')}</p>
+                </Card>
+                <ul className="flex flex-col gap-3">
+                  {resumo.avaliacoes.porNota.map((nota) => (
+                    <Barra
+                      key={nota.valor}
+                      nome={nota.valor + ' · ' + nota.nome}
+                      valor={nota.quantidade}
+                      maximo={Math.max(...resumo.avaliacoes.porNota.map((item) => item.quantidade))}
+                      texto={String(nota.quantidade)}
+                    />
+                  ))}
+                </ul>
+                {resumo.avaliacoes.comentarios.length > 0 && (
+                  <>
+                    <h3 className="text-xl font-semibold">Últimos comentários</h3>
+                    <ul className="flex flex-col gap-3">
+                      {resumo.avaliacoes.comentarios.map((avaliacao) => (
+                        <li
+                          key={avaliacao.agendamento_id}
+                          className="flex flex-col gap-1 rounded-2xl border-2 border-borda bg-superficie p-3"
+                        >
+                          <EstrelasDaNota nota={avaliacao.nota} pequenas />
+                          <p className="whitespace-pre-line">"{avaliacao.comentario}"</p>
+                          <p className="text-texto-suave">
+                            {avaliacao.cliente} · {formatarDataCurta(partesEmSaoPaulo(avaliacao.atendimento_em).data)}
+                            {filtro === null && avaliacao.profissional ? ' · com ' + avaliacao.profissional.split(' ')[0] : ''}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
           </section>
 
           <section className="flex flex-col gap-3">

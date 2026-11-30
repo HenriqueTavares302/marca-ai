@@ -10,6 +10,7 @@ import {
   MessageCircle,
   QrCode,
   RotateCcw,
+  Star,
 } from 'lucide-react'
 import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
 import Aviso from '../../components/Aviso.jsx'
@@ -22,12 +23,17 @@ import ChipDoPix from '../../components/ChipDoPix.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
+import { EstrelasDaNota } from '../../components/Estrelas.jsx'
+import FormularioDeAvaliacao from '../../components/FormularioDeAvaliacao.jsx'
 import LembreteDoHorario from '../../components/LembreteDoHorario.jsx'
 import MinhasEsperas from '../../components/MinhasEsperas.jsx'
+import PainelInferior from '../../components/PainelInferior.jsx'
 import {
+  avaliarAtendimento,
   buscarSalao,
   cancelarAgendamento,
   listarMeusAgendamentos,
+  listarMinhasAvaliacoes,
   listarProfissionaisComServicos,
 } from '../../data/consultas.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
@@ -47,6 +53,7 @@ import {
 import { formatarDataLonga, formatarDuracao, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { mensagemParaOSalao } from '../../utils/mensagens.js'
+import { mensagemDoErroDaAvaliacao, nomeDaNota, podeSerAvaliado } from '../../utils/avaliacao.js'
 
 
 function nomesDosServicos(agendamento) {
@@ -223,7 +230,34 @@ function mensagemDoCancelamento(codigo) {
   return 'Não conseguimos cancelar. Tente de novo.'
 }
 
-function AgendamentoPassado({ agendamento, aoAgendarDeNovo, aoRemover }) {
+function AvaliacaoDoPassado({ avaliacao, podeAvaliar, aoAvaliar }) {
+  if (avaliacao) {
+    return (
+      <div className="flex flex-col gap-2 rounded-2xl border-2 border-borda p-3">
+        <p className="font-semibold">Sua avaliação</p>
+        <p className="flex flex-wrap items-center gap-2">
+          <EstrelasDaNota nota={avaliacao.nota} />
+          <span>{nomeDaNota(avaliacao.nota)}</span>
+        </p>
+        {avaliacao.comentario && <p className="text-texto-suave">"{avaliacao.comentario}"</p>}
+        {podeAvaliar && (
+          <Botao variante="secundario" larguraTotal aoClicar={aoAvaliar}>
+            Mudar avaliação
+          </Botao>
+        )}
+      </div>
+    )
+  }
+  if (!podeAvaliar) return null
+  return (
+    <Botao larguraTotal aoClicar={aoAvaliar}>
+      <Star className="size-5" aria-hidden="true" />
+      Como foi? Avaliar
+    </Botao>
+  )
+}
+
+function AgendamentoPassado({ agendamento, avaliacao, podeAvaliar, aoAvaliar, aoAgendarDeNovo, aoRemover }) {
   const quando = textoDoQuando(agendamento)
   return (
     <Card>
@@ -238,6 +272,7 @@ function AgendamentoPassado({ agendamento, aoAgendarDeNovo, aoRemover }) {
         {quando.dia} · {quando.horas} · com {agendamento.profissional.nome}
       </p>
       <VerPix agendamento={agendamento} />
+      <AvaliacaoDoPassado avaliacao={avaliacao} podeAvaliar={podeAvaliar} aoAvaliar={aoAvaliar} />
       <Botao variante="secundario" larguraTotal aoClicar={aoAgendarDeNovo}>
         <RotateCcw className="size-5" aria-hidden="true" />
         Agendar de novo
@@ -307,6 +342,9 @@ function MeusAgendamentos() {
   const [removendo, setRemovendo] = useState(null)
   const [aviso, setAviso] = useState(null)
   const [versao, setVersao] = useState(0)
+  const [avaliando, setAvaliando] = useState(null)
+  const [enviandoAvaliacao, setEnviandoAvaliacao] = useState(false)
+  const [erroDaAvaliacao, setErroDaAvaliacao] = useState('')
 
   useEffect(() => {
     encerrarRemarcacao()
@@ -315,12 +353,13 @@ function MeusAgendamentos() {
   useEffect(() => {
     async function carregar() {
       try {
-        const [lista, salao, profissionais] = await Promise.all([
+        const [lista, salao, profissionais, avaliacoes] = await Promise.all([
           listarMeusAgendamentos(),
           buscarSalao(),
           listarProfissionaisComServicos(),
+          listarMinhasAvaliacoes().catch(() => []),
         ])
-        setDados({ lista, salao, profissionais, agora: Date.now() })
+        setDados({ lista, salao, profissionais, avaliacoes, agora: Date.now() })
         setErro(null)
       } catch (problema) {
         setErro(codigoDoProblema(problema))
@@ -328,6 +367,27 @@ function MeusAgendamentos() {
     }
     carregar()
   }, [versao])
+
+  function abrirAvaliacao(agendamento) {
+    setErroDaAvaliacao('')
+    setAvaliando(agendamento)
+  }
+
+  async function enviarAvaliacao(nota, comentario) {
+    setEnviandoAvaliacao(true)
+    const resultado = await avaliarAtendimento(avaliando.id, nota, comentario)
+    setEnviandoAvaliacao(false)
+    if (resultado.erro) {
+      setErroDaAvaliacao(mensagemDoErroDaAvaliacao(resultado.erro))
+      return
+    }
+    setDados((atual) => ({
+      ...atual,
+      avaliacoes: [...atual.avaliacoes.filter((item) => item.agendamento_id !== avaliando.id), resultado.avaliacao],
+    }))
+    setAvaliando(null)
+    setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: 'Obrigado! Sua avaliação foi enviada.' })
+  }
 
   async function confirmarCancelamento() {
     setCancelando(true)
@@ -404,7 +464,7 @@ function MeusAgendamentos() {
     )
   }
 
-  const { lista, salao, agora } = dados
+  const { lista, salao, agora, avaliacoes } = dados
   const futuros = lista.filter(
     (agendamento) => agendamento.status === 'agendado' && new Date(agendamento.fim).getTime() > agora,
   )
@@ -496,6 +556,9 @@ function MeusAgendamentos() {
               <li key={agendamento.id}>
                 <AgendamentoPassado
                   agendamento={agendamento}
+                  avaliacao={avaliacoes.find((item) => item.agendamento_id === agendamento.id) || null}
+                  podeAvaliar={podeSerAvaliado(agendamento, agora)}
+                  aoAvaliar={() => abrirAvaliacao(agendamento)}
                   aoAgendarDeNovo={() => agendarDeNovo(agendamento)}
                   aoRemover={() => setRemovendo({ itens: [agendamento], tudo: false })}
                 />
@@ -504,6 +567,23 @@ function MeusAgendamentos() {
           </ul>
         </section>
       )}
+
+      <PainelInferior
+        aberto={Boolean(avaliando)}
+        titulo="Como foi?"
+        subtitulo={avaliando ? nomesDosServicos(avaliando) + ' · ' + textoDoQuando(avaliando).dia : ''}
+        aoFechar={() => setAvaliando(null)}
+      >
+        {avaliando && (
+          <FormularioDeAvaliacao
+            key={avaliando.id}
+            inicial={avaliacoes.find((item) => item.agendamento_id === avaliando.id) || null}
+            enviando={enviandoAvaliacao}
+            erro={erroDaAvaliacao}
+            aoEnviar={enviarAvaliacao}
+          />
+        )}
+      </PainelInferior>
 
       <Dialogo aberto={Boolean(paraCancelar)} titulo="Cancelar este horário?" aoFechar={() => setParaCancelar(null)}>
         {paraCancelar && (

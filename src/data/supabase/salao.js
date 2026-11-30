@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase.js'
 import { horariosQueCabem, montarListaDoDia, situacaoDoDiaNaAgenda } from '../../utils/agenda.js'
+import { resumirAvaliacoes } from '../../utils/avaliacao.js'
 import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
 import { agendamentosForaDoHorario, errosDosHorarios, horariosDosDias } from '../../utils/expediente.js'
 import { diaDaSemana, hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
@@ -133,6 +134,12 @@ export async function listarProfissionaisAtivos() {
   return ler((c) => c.from('profissionais').select('id, nome, foto_url, papel, ativo').eq('ativo', true).order('id'))
 }
 
+async function notasDosAtendimentos(ids) {
+  if (ids.length === 0) return new Map()
+  const linhas = await ler((c) => c.from('avaliacoes').select('agendamento_id, nota').in('agendamento_id', ids))
+  return new Map(linhas.map((linha) => [linha.agendamento_id, linha.nota]))
+}
+
 export async function listarAgendaDoDia(data, profissionalId) {
   const filtro = await filtroDoProfissional(profissionalId)
   const [catalogo, vitrine] = await Promise.all([lerCatalogoDoSalao(), buscarVitrine()])
@@ -162,9 +169,14 @@ export async function listarAgendaDoDia(data, profissionalId) {
           )
         ).map((linha) => linha.agendamento_id),
   )
+  const notas = await notasDosAtendimentos(agendamentos.map((agendamento) => agendamento.id))
   return {
     profissionais: doDia,
-    agendamentos: agendamentos.map((agendamento) => ({ ...completarAgendamento(agendamento, catalogo), tem_ficha: comFicha.has(agendamento.id) })),
+    agendamentos: agendamentos.map((agendamento) => ({
+      ...completarAgendamento(agendamento, catalogo),
+      tem_ficha: comFicha.has(agendamento.id),
+      nota: notas.get(agendamento.id) || null,
+    })),
     bloqueios,
     turnos,
     salaoAberto,
@@ -692,7 +704,8 @@ export async function buscarFichaDoCliente(id) {
     listarFichasDoCliente(id),
   ])
   const agora = Date.now()
-  const completos = dele.map((agendamento) => completarAgendamento(agendamento, catalogo))
+  const notas = await notasDosAtendimentos(dele.map((agendamento) => agendamento.id))
+  const completos = dele.map((agendamento) => ({ ...completarAgendamento(agendamento, catalogo), nota: notas.get(agendamento.id) || null }))
   const ehProximo = (agendamento) => agendamento.status === 'agendado' && new Date(agendamento.fim).getTime() > agora
   const concluidos = completos.filter((agendamento) => agendamento.status === 'concluido')
   return {
@@ -780,5 +793,33 @@ export async function buscarResumo(tipo, data, profissionalId) {
   const agendamentos = await lerAgendamentos((q) =>
     q.in('profissional_id', ids).gte('inicio', inicioDoDia(periodo.inicio)).lt('inicio', inicioDoDiaSeguinte(periodo.fim)),
   )
-  return { periodo, ...montarResumo(agendamentos.map((agendamento) => completarAgendamento(agendamento, catalogo)), doResumo) }
+  const avaliacoes = await ler((c) =>
+    c
+      .from('avaliacoes')
+      .select('agendamento_id, profissional_id, nota, comentario, atendimento_em')
+      .in('profissional_id', ids)
+      .gte('atendimento_em', inicioDoDia(periodo.inicio))
+      .lt('atendimento_em', inicioDoDiaSeguinte(periodo.fim))
+      .order('atendimento_em', { ascending: false }),
+  )
+  const completos = agendamentos.map((agendamento) => completarAgendamento(agendamento, catalogo))
+  return {
+    periodo,
+    ...montarResumo(completos, doResumo),
+    avaliacoes: {
+      ...resumirAvaliacoes(avaliacoes),
+      comentarios: avaliacoes
+        .filter((avaliacao) => avaliacao.comentario)
+        .slice(0, 5)
+        .map((avaliacao) => {
+          const agendamento = completos.find((item) => item.id === avaliacao.agendamento_id)
+          const profissional = catalogo.profissionais.find((item) => item.id === avaliacao.profissional_id)
+          return {
+            ...avaliacao,
+            cliente: agendamento ? agendamento.cliente.nome : '',
+            profissional: profissional ? profissional.nome : '',
+          }
+        }),
+    },
+  }
 }

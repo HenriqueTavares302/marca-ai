@@ -8,3 +8,7 @@ export function slugDoSalao() {
 export function linkDaVitrine() {
   return window.location.origin + '/'
 }
+
+export function linkDeAvaliacao(token) {
+  return window.location.origin + '/avaliar/' + token
+}

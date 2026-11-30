@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CircleCheck, CircleX, EyeOff, ImagePlus, MessageCircle, MessageSquareText, Phone, QrCode, RotateCcw, UserX } from 'lucide-react'
+import AvaliacaoDoAtendimento from './AvaliacaoDoAtendimento.jsx'
 import BlocoDoPix from './BlocoDoPix.jsx'
 import Botao from './Botao.jsx'
 import CampoTexto from './CampoTexto.jsx'
@@ -59,6 +60,8 @@ function DetalheDoAtendimento({
       </div>
 
       <FichaDoAtendimento key={agendamento.id} agendamento={agendamento} aoMudar={aoMudarFicha} />
+
+      <AvaliacaoDoAtendimento key={'avaliacao-' + agendamento.id} agendamento={agendamento} nomeDoSalao={salao.nome} />
 
       {recebeFoto(agendamento) && (
         <Botao variante="secundario" larguraTotal para={'/salao/galeria/enviar?agendamento=' + agendamento.id}>

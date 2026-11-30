@@ -26,6 +26,7 @@ import Card from '../../components/Card.jsx'
 import Chip from '../../components/Chip.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
 import ChipDoPix from '../../components/ChipDoPix.jsx'
+import { ChipDaNota } from '../../components/Estrelas.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
@@ -156,6 +157,7 @@ function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes }) 
               Ficha
             </Chip>
           )}
+          {agendamento.nota && <ChipDaNota nota={agendamento.nota} />}
         </span>
         <span className="font-semibold">{textoDoValor(valorDoAgendamento(agendamento))}</span>
       </span>

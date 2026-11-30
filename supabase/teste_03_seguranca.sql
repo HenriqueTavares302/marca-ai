@@ -710,7 +710,8 @@ select pg_temp.confere('anon executa só as 7 funções do cliente',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('ligar_lembrete', 'desligar_lembrete', 'lembretes_ligados', 'galeria_da_vitrine',
-       'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera'))
+       'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera',
+       'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link'))
   = 'cancelar_agendamento,criar_agendamento,dias_abertos,horarios_livres,meus_agendamentos,remarcar_agendamento,vitrine');
 select pg_temp.confere('authenticated executa só as funções liberadas',
   (select string_agg(nome, ',' order by nome) from (
@@ -720,7 +721,8 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'ligar_lembrete', 'desligar_lembrete', 'lembretes_ligados', 'salvar_ficha_do_atendimento', 'apagar_ficha_do_atendimento',
          'registrar_foto_da_galeria', 'apagar_foto_da_galeria', 'esconder_foto_da_galeria', 'galeria_da_vitrine', 'foto_registrada',
          'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera', 'lista_de_espera_do_dia', 'marcar_avisado_na_espera',
-         'retornos_para_avisar', 'retorno_do_cliente', 'marcar_retorno_avisado', 'lembrete_de_retorno')
+         'retornos_para_avisar', 'retorno_do_cliente', 'marcar_retorno_avisado', 'lembrete_de_retorno',
+         'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link', 'pedir_avaliacao')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.criar_agendamento,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -731,7 +733,8 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
    where p.prosecdef and (
      (p.pronamespace = 'privado'::regnamespace and p.proname not in ('avisar_mudanca', 'valor_do_pix', 'agendamento_pelo_codigo', 'zerar_lembretes', 'foto_registrada',
        'faz_tudo_da_espera', 'vaga_na_espera', 'servicos_da_espera', 'espera_para_o_cliente', 'vejo_a_espera', 'sair_da_espera_ao_agendar',
-       'servicos_do_agendamento', 'retornos_do_salao', 'retorno_em_jsonb', 'tem_horario_marcado'))
+       'servicos_do_agendamento', 'retornos_do_salao', 'retorno_em_jsonb', 'tem_horario_marcado',
+       'erro_da_avaliacao', 'gravar_avaliacao', 'pedido_pelo_token'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

@@ -311,3 +311,11 @@ export {
   sairDaListaDeEspera,
 } from './listaDeEspera.js'
 export { buscarRetornoDoCliente, listarRetornos, marcarRetornoAvisado, mudarLembreteDeRetorno } from './retornos.js'
+export {
+  avaliarAtendimento,
+  avaliarPeloLink,
+  buscarAtendimentoDoLink,
+  buscarAvaliacaoDoAtendimento,
+  listarMinhasAvaliacoes,
+  pedirAvaliacao,
+} from './avaliacoes.js'

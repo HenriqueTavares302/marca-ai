@@ -131,3 +131,14 @@ export function mensagemDeRetorno(retorno, nomeDoSalao, linkDaVitrine) {
     linkDaVitrine
   )
 }
+
+export function mensagemDePedidoDeAvaliacao(nomeDoCliente, nomeDoSalao, link) {
+  return (
+    'Olá, ' +
+    primeiroNome(nomeDoCliente) +
+    '! Obrigado pela visita ao ' +
+    nomeDoSalao +
+    '. Conte para a gente como foi o seu atendimento, leva menos de um minuto: ' +
+    link
+  )
+}
