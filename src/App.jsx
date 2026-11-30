@@ -32,6 +32,11 @@ import HorariosEspeciais from './pages/salao/HorariosEspeciais.jsx'
 import PagamentoPix from './pages/salao/PagamentoPix.jsx'
 import HorariosDeTrabalho from './pages/salao/HorariosDeTrabalho.jsx'
 import ServicosDoSalao from './pages/salao/Servicos.jsx'
+import { destinoAoAbrirOApp } from './utils/instalar.js'
+import { profissionalLogado } from './utils/sessao.js'
+
+const destinoDoApp = destinoAoAbrirOApp(window.location.pathname, window.location.search, profissionalLogado())
+if (destinoDoApp) window.history.replaceState(null, '', destinoDoApp)
 
 const rotas = createBrowserRouter(
   createRoutesFromElements(

@@ -1,15 +1,9 @@
+import { appInstalado, ehIphone } from './instalar.js'
+
 const chavePublica = String(import.meta.env.VITE_VAPID_PUBLIC_KEY || '').trim()
 
 export function lembretesConfigurados() {
   return /^[A-Za-z0-9_-]{86,88}$/.test(chavePublica)
-}
-
-function ehIphone() {
-  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-}
-
-function appInstalado() {
-  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 }
 
 function navegadorAceita() {

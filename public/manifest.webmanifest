@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "Marca Aí",
+  "short_name": "Marca Aí",
+  "description": "Agende seu horário no salão.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/?origem=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#1F4D3A",
+  "icons": [
+    { "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Meus horários",
+      "url": "/meus-agendamentos",
+      "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Agendar",
+      "url": "/servicos",
+      "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

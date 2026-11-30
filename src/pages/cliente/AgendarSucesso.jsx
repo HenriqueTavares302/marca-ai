@@ -5,6 +5,7 @@ import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
 import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
+import ConviteParaInstalar from '../../components/ConviteParaInstalar.jsx'
 import LembreteDoHorario from '../../components/LembreteDoHorario.jsx'
 import { buscarSalao } from '../../data/consultas.js'
 import { carregarUltimoAgendamento } from '../../utils/agendamento.js'
@@ -109,6 +110,8 @@ function AgendarSucesso() {
           Avisar o salão pelo WhatsApp
         </Botao>
       )}
+
+      <ConviteParaInstalar />
 
       <section className="flex flex-col gap-3">
         <Botao para="/meus-agendamentos" larguraTotal grande>

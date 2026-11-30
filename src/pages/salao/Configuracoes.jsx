@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Store, UsersRound } from 'lucide-react'
+import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Smartphone, Store, UsersRound } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
+import PainelParaInstalar from '../../components/PainelParaInstalar.jsx'
+import { useInstalacao } from '../../hooks/useInstalacao.js'
 import { papelLogado, sair } from '../../utils/sessao.js'
 
 const itensDoMenu = [
@@ -61,6 +63,8 @@ const itensDoMenu = [
 function Configuracoes() {
   const navegar = useNavigate()
   const [confirmandoSaida, setConfirmandoSaida] = useState(false)
+  const [instalarAberto, setInstalarAberto] = useState(false)
+  const instalacao = useInstalacao()
 
   async function confirmarSaida() {
     await sair()
@@ -88,8 +92,28 @@ function Configuracoes() {
               </Link>
             </li>
           ))}
+          {instalacao !== 'instalado' && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setInstalarAberto(true)}
+                className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3 text-left"
+              >
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-capa text-destaque">
+                  <Smartphone className="size-6" aria-hidden="true" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-semibold">Instalar o app no celular</span>
+                  <span className="text-texto-suave">Abra a agenda direto da tela inicial.</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden="true" />
+              </button>
+            </li>
+          )}
         </ul>
       </nav>
+
+      <PainelParaInstalar aberto={instalarAberto} aoFechar={() => setInstalarAberto(false)} area="salao" />
 
       <Botao variante="secundario" larguraTotal aoClicar={() => setConfirmandoSaida(true)}>
         <LogOut className="size-5" aria-hidden="true" />

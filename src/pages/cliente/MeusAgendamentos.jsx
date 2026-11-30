@@ -20,6 +20,7 @@ import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
 import ChipDoPix from '../../components/ChipDoPix.jsx'
+import ConviteParaInstalar from '../../components/ConviteParaInstalar.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
@@ -474,6 +475,7 @@ function MeusAgendamentos() {
     <>
       <AvisoDaVolta texto={avisoDaVolta} />
       {avisoDeTeste && <AvisoDosHorariosDeTeste salao={salao} aoFechar={fecharAvisoDeTeste} />}
+      <ConviteParaInstalar />
     </>
   )
 

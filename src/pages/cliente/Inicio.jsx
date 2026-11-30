@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarCheck, CalendarPlus, Clock, Lock, MapPin, MessageCircle } from 'lucide-react'
+import { ArrowRight, CalendarCheck, CalendarPlus, Clock, Download, Lock, MapPin, MessageCircle } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import CapaDoSalao from '../../components/CapaDoSalao.jsx'
 import Card from '../../components/Card.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import GaleriaDaVitrine from '../../components/GaleriaDaVitrine.jsx'
+import PainelParaInstalar from '../../components/PainelParaInstalar.jsx'
 import PrecoDoServico from '../../components/PrecoDoServico.jsx'
 import { buscarSalao, listarHorarioDoSalao, listarHorariosEspeciaisDoSalao, listarServicosPopulares } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
@@ -15,6 +16,7 @@ import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { precoParaMostrar } from '../../utils/precos.js'
 import { agruparHorariosDaSemana, horarioEmBaixo, situacaoDoSalao, textoDoHorario } from '../../utils/horarios.js'
 import { profissionalLogado } from '../../utils/sessao.js'
+import { useInstalacao } from '../../hooks/useInstalacao.js'
 
 function StatusDoSalao({ semana, agora, especiais }) {
   const situacao = situacaoDoSalao(semana, agora, especiais)
@@ -38,6 +40,8 @@ function Inicio() {
   const [especiais, setEspeciais] = useState([])
   const [populares, setPopulares] = useState([])
   const [agora, setAgora] = useState(() => new Date())
+  const [instalarAberto, setInstalarAberto] = useState(false)
+  const instalacao = useInstalacao()
 
   useEffect(() => {
     async function carregar() {
@@ -76,7 +80,17 @@ function Inicio() {
   const proximosEspeciais = especiais.filter((dia) => dia.data >= dataDeHoje && dia.data <= somarDias(dataDeHoje, 13))
 
   const rodape = (
-    <footer className="flex justify-center">
+    <footer className="flex flex-wrap justify-center gap-x-2">
+      {instalacao !== 'instalado' && (
+        <button
+          type="button"
+          onClick={() => setInstalarAberto(true)}
+          className="flex min-h-12 items-center gap-2 px-4 text-texto-suave underline underline-offset-4"
+        >
+          <Download className="size-4" aria-hidden="true" />
+          Instalar o app
+        </button>
+      )}
       <Link
         to={profissionalLogado() === null ? '/salao/entrar' : '/salao'}
         className="flex min-h-12 items-center gap-2 px-4 text-texto-suave underline underline-offset-4"
@@ -84,6 +98,7 @@ function Inicio() {
         <Lock className="size-4" aria-hidden="true" />
         Entrar como profissional
       </Link>
+      <PainelParaInstalar aberto={instalarAberto} aoFechar={() => setInstalarAberto(false)} />
     </footer>
   )
 

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Bell, BellOff, BellRing, LoaderCircle } from 'lucide-react'
+import PainelParaInstalar from './PainelParaInstalar.jsx'
 import { desligarLembrete, ligarLembrete, listarLembretesLigados } from '../data/consultas.js'
 import { inscreverEsteAparelho, inscricaoDoAparelho, lembretesConfigurados, situacaoDoAparelho } from '../utils/lembretes.js'
 
 const avisos = {
-  iphone: 'No iPhone, o lembrete chega com o app instalado na tela de início, que vem numa próxima versão.',
+  iphone: 'No iPhone, o lembrete só chega com o app instalado na tela de início. Instale para receber nos próximos horários.',
   sem_suporte: 'Este navegador não recebe lembretes.',
   bloqueado: 'As notificações estão bloqueadas neste aparelho. Libere nas configurações do navegador para receber o lembrete.',
 }
@@ -22,6 +23,7 @@ function LembreteDoHorario({ agendamentoId }) {
   const [endpoint, setEndpoint] = useState(null)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [instalarAberto, setInstalarAberto] = useState(false)
 
   useEffect(() => {
     if (!configurado) return
@@ -88,10 +90,24 @@ function LembreteDoHorario({ agendamentoId }) {
 
   if (avisos[estado]) {
     return (
-      <p className="flex items-start gap-2 text-texto-suave">
-        <BellOff className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        {avisos[estado]}
-      </p>
+      <div className="flex flex-col gap-1">
+        <p className="flex items-start gap-2 text-texto-suave">
+          <BellOff className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          {avisos[estado]}
+        </p>
+        {estado === 'iphone' && (
+          <>
+            <button
+              type="button"
+              onClick={() => setInstalarAberto(true)}
+              className="min-h-12 self-start px-2 font-semibold text-principal underline underline-offset-4"
+            >
+              Como instalar
+            </button>
+            <PainelParaInstalar aberto={instalarAberto} aoFechar={() => setInstalarAberto(false)} />
+          </>
+        )}
+      </div>
     )
   }
 
