@@ -21,6 +21,8 @@ import NovaSenha from './pages/salao/NovaSenha.jsx'
 import FichaDoCliente from './pages/salao/FichaDoCliente.jsx'
 import FormularioDeCliente from './pages/salao/FormularioDeCliente.jsx'
 import EnviarFotos from './pages/salao/EnviarFotos.jsx'
+import Equipe from './pages/salao/Equipe.jsx'
+import FormularioDeProfissional from './pages/salao/FormularioDeProfissional.jsx'
 import Galeria from './pages/salao/Galeria.jsx'
 import NovoAgendamento from './pages/salao/NovoAgendamento.jsx'
 import NovoBloqueio from './pages/salao/NovoBloqueio.jsx'
@@ -63,6 +65,9 @@ const rotas = createBrowserRouter(
         <Route path="configuracoes/horarios" element={<HorariosDeTrabalho />} />
         <Route path="configuracoes/horarios-especiais" element={<HorariosEspeciais />} />
         <Route path="configuracoes/pix" element={<PagamentoPix />} />
+        <Route path="configuracoes/equipe" element={<Equipe />} />
+        <Route path="configuracoes/equipe/novo" element={<FormularioDeProfissional />} />
+        <Route path="configuracoes/equipe/:id" element={<FormularioDeProfissional key="editar" />} />
         <Route path="configuracoes/bloqueios" element={<Bloqueios />} />
         <Route path="configuracoes/bloqueios/novo" element={<NovoBloqueio />} />
         <Route path="galeria" element={<Galeria />} />

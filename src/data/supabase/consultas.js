@@ -319,3 +319,4 @@ export {
   listarMinhasAvaliacoes,
   pedirAvaliacao,
 } from './avaliacoes.js'
+export { cancelarConvite, convidarProfissional, listarEquipe, salvarProfissional } from './equipe.js'

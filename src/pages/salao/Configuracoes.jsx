@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Store } from 'lucide-react'
+import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Store, UsersRound } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import { papelLogado, sair } from '../../utils/sessao.js'
@@ -11,6 +11,13 @@ const itensDoMenu = [
     titulo: 'Resumo do salão',
     explicacao: 'Faturamento, faltas e serviços mais pedidos.',
     icone: ChartColumn,
+  },
+  {
+    caminho: '/salao/configuracoes/equipe',
+    titulo: 'Equipe',
+    explicacao: 'Profissionais, papéis e convites para o app.',
+    icone: UsersRound,
+    soDono: true,
   },
   {
     caminho: '/salao/configuracoes/horarios',

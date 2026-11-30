@@ -4,3 +4,8 @@ project_id = "marca-ai"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/lembretes/index.js"
+
+[functions.convidar]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/convidar/index.js"
