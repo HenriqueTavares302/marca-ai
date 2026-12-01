@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import AcessoDoProfissional from '../../components/AcessoDoProfissional.jsx'
 import Aviso from '../../components/Aviso.jsx'
@@ -251,17 +251,17 @@ function FormularioDeProfissional() {
       )}
 
       {editando && profissional.ativo && (
-        <p className="text-texto-suave">
-          Marque os serviços que ele faz em{' '}
-          <Link to="/salao/servicos" className="font-semibold text-principal underline">
-            Serviços
-          </Link>{' '}
-          e os dias e horas em{' '}
-          <Link to="/salao/configuracoes/horarios" className="font-semibold text-principal underline">
-            Horários de trabalho
-          </Link>
-          .
-        </p>
+        <div className="flex flex-col gap-2">
+          <p className="text-texto-suave">Marque os serviços que ele faz e os dias e horas em que atende:</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Botao para="/salao/servicos" variante="secundario">
+              Serviços
+            </Botao>
+            <Botao para="/salao/configuracoes/horarios" variante="secundario">
+              Horários
+            </Botao>
+          </div>
+        </div>
       )}
 
       <RodapeFixo>

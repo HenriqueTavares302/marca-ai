@@ -59,7 +59,7 @@ function BlocoDoPix({ pix, valor, detalhe, txid, titulo = 'Falta pagar o Pix', r
             rows={4}
             value={codigo}
             onFocus={(evento) => evento.target.select()}
-            className="w-full rounded-xl border-2 border-texto-suave bg-superficie p-3 font-mono text-sm break-all text-texto"
+            className="w-full rounded-xl border-2 border-texto-suave bg-superficie p-3 font-mono text-base break-all text-texto"
           />
         </label>
       )}

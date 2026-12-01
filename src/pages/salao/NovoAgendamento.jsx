@@ -808,12 +808,12 @@ function NovoAgendamento() {
 
       <RodapeFixo>
         <p className="text-center">
-          <span className="block truncate font-semibold">
+          <span className="block font-semibold break-words">
             {(cliente ? cliente.nome : nomeNovo || 'Sem cliente') +
               ' · ' +
               (horarioValido ? formatarDataCurta(data) + ' · ' + formatarMinutos(horario.minutos) : 'sem horário')}
           </span>
-          <span className="block truncate text-texto-suave">
+          <span className="block break-words text-texto-suave">
             {(resumo.quantidade > 0 ? resumo.itens.map((item) => item.nome).join(' + ') : 'Sem serviço') +
               ' · ' +
               formatarDuracao(duracao)}

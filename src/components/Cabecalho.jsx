@@ -13,7 +13,7 @@ function Cabecalho({ titulo, aoVoltar, acao }) {
           <ArrowLeft className="size-6" aria-hidden="true" />
         </button>
       )}
-      <h1 className={`flex-1 truncate text-2xl font-semibold ${aoVoltar ? '' : 'pl-2'}`}>{titulo}</h1>
+      <h1 className={`min-w-0 flex-1 text-2xl font-semibold break-words ${aoVoltar ? '' : 'pl-2'}`}>{titulo}</h1>
       {acao}
     </header>
   )

@@ -20,7 +20,7 @@ function TelaDeAcesso({ titulo, voltarPara, textoDoVoltar, children }) {
   }, [titulo])
 
   return (
-    <div className="min-h-screen">
+    <main className="min-h-screen">
       <div className="mx-auto flex max-w-sm flex-col gap-6 px-4 pt-4 pb-10">
         <div className="flex items-center justify-between">
           <Link
@@ -46,7 +46,7 @@ function TelaDeAcesso({ titulo, voltarPara, textoDoVoltar, children }) {
 
         {children}
       </div>
-    </div>
+    </main>
   )
 }
 

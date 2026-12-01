@@ -128,7 +128,7 @@ function LembretesDeAmanha({ aberto, amanha, filtro, nomeDoSalao, mostrarProfiss
                       </span>
                     </p>
                     {enviado && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-principal px-2 py-0.5 text-sm font-semibold text-principal">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-principal px-2 py-0.5 text-base font-semibold text-principal">
                         <Check className="size-4" aria-hidden="true" />
                         Enviado
                       </span>

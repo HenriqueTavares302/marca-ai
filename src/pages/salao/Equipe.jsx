@@ -87,7 +87,7 @@ function Equipe() {
             <li key={profissional.id}>
               <Link
                 to={'/salao/configuracoes/equipe/' + profissional.id}
-                className={`flex min-h-16 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3 ${situacao === 'desativado' ? 'opacity-80' : ''}`}
+                className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3"
               >
                 <span
                   className="flex size-12 shrink-0 items-center justify-center rounded-full bg-capa font-semibold text-sobre-capa"

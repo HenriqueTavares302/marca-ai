@@ -90,6 +90,13 @@ App de agendamento para salão de cabeleireiro. Começou para o salão do pai do
 - Aviso: sucesso some em 5 s; erro só fecha no X. Aviso com `link` (WhatsApp) ou `acao` (`{ texto, aoClicar }`, botão interno) também só fecha no X ou na ação.
 - Mobile-first, visual limpo e acolhedor, fotos grandes, pouco texto por tela.
 - Acessibilidade: contraste de texto ≥ 4,5:1, botões com no mínimo 48 px de altura, texto do corpo ≥ 16 px, não depender só de cor para mostrar estado (livre, ocupado, confirmado).
+- Revisão de acessibilidade (issue #39, referência WCAG 2.2 AA): todas as telas, painéis e diálogos passaram no axe-core (rodado só na pasta de testes, fora do projeto), nos dois temas, a 360 px. Regras que ficaram:
+  - Texto abaixo de 16 px só na barra inferior (14 px) e nas palavras do calendário (11 px); selos ("Avisado", "Enviado", "Escondida") e o código Pix à mostra têm 16 px.
+  - Botão desabilitado pode ficar apagado; nada que leva informação fica com transparência (o profissional desativado mostra "Desativado" sem `opacity`).
+  - Link dentro de uma frase não serve como único caminho para outra tela: vira um `Botao` (48 px) embaixo da frase.
+  - Toda página tem um `main` (as telas de acesso usam o `TelaDeAcesso`, que já tem).
+  - Letra grande do celular: tudo funciona com a fonte em 150% (e sem rolagem para o lado a 320 px). Por isso títulos e resumos quebram linha em vez de `truncate` (o `Cabecalho` não corta o título); cartões com foto ou ícone ao lado (`CardServico`, `CardProfissional`) usam `flex-wrap` com o texto em `min-w-[10rem]`, para o texto descer para baixo da foto quando a letra cresce; linhas de nome e preço usam `flex-wrap` (o preço desce); a grade de horários usa `repeat(auto-fill, minmax(max(4.5rem, 25% - 0.5rem), 1fr))`: 4 colunas na letra normal, menos quando a letra cresce.
+  - Painéis e diálogos (`PainelInferior`, `Dialogo`) abrem com o foco dentro, prendem o Tab e devolvem o foco a quem abriu.
 
 ## O que o app precisa resolver (vindo do uso real e do Top Salão)
 - Cardápio de serviços com preço visível, inclusive tintura e escova, com variação por tamanho de cabelo (curto, médio, longo). O dono escolhe mostrar preço fixo, "a partir de" ou "sob consulta".

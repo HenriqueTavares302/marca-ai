@@ -32,7 +32,7 @@ function GradeDeHorarios({ horarios, minutosEscolhidos, aoEscolher }) {
     return (
       <div key={periodo.nome} className="flex flex-col gap-2">
         <h3 className="text-lg font-semibold">{periodo.nome}</h3>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(max(4.5rem,calc((100%_-_2rem)/4)),1fr))] gap-2">
           {doPeriodo.map((horario) => (
             <BotaoDeHorario
               key={horario.minutos}

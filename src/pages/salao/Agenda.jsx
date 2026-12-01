@@ -487,7 +487,7 @@ function Agenda() {
               className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl px-1 text-lg leading-tight font-semibold underline decoration-2 underline-offset-4"
             >
               <CalendarDays className="size-5 shrink-0 text-principal" aria-hidden="true" />
-              <span className="whitespace-nowrap">{ehHoje ? 'Hoje · ' + formatarDataCurta(data) : formatarDataCurta(data)}</span>
+              <span className="text-center">{ehHoje ? 'Hoje · ' + formatarDataCurta(data) : formatarDataCurta(data)}</span>
             </button>
             <span className="sr-only" aria-live="polite">
               {ehHoje ? 'Hoje, ' : ''}

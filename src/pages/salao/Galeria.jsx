@@ -164,7 +164,7 @@ function Galeria() {
               >
                 <img src={foto.urlMiniatura} alt="" loading="lazy" decoding="async" className={`size-full object-cover ${foto.escondida ? 'opacity-50' : ''}`} />
                 {foto.escondida && (
-                  <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-superficie px-2 py-1 text-sm font-semibold text-texto">
+                  <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-superficie px-2 py-1 text-base font-semibold text-texto">
                     <EyeOff className="size-4" aria-hidden="true" />
                     Escondida
                   </span>
