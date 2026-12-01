@@ -259,6 +259,9 @@ select pg_temp.confere('apagar a conta apaga os códigos dela',
   not exists (select 1 from privado.codigos_da_conta where conta = 'c5000000-0000-4000-8000-000000000002'));
 
 
+create temp table antes_da_invasao as
+select id, status, pago, removido_da_agenda_em from public.agendamentos where id in (7, 9, 12);
+
 select pg_temp.igual('conta criada sozinha, ' || t || ': nenhuma linha', 'authenticated', u::uuid,
   format('select to_jsonb((select count(*) from public.%I))', t), '0')
 from unnest(array['salao', 'profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
@@ -285,9 +288,12 @@ from unnest(array['public.lista_de_espera_do_dia(current_date)', 'public.remover
   'public.mudar_status_agendamento(12, ''cancelado'', null, null)',
   'public.salao_horarios_livres(''[{"servico_id": 1}]'', 1, current_date + 1)']) f;
 select pg_temp.confere('nada mudou nos agendamentos do salão',
-  (select status from public.agendamentos where id = 12) = 'agendado'
-  and (select pago from public.agendamentos where id = 9)
-  and (select removido_da_agenda_em is null from public.agendamentos where id = 7));
+  not exists (
+    select 1 from pg_temp.antes_da_invasao v
+    join public.agendamentos a on a.id = v.id
+    where a.status is distinct from v.status or a.pago is distinct from v.pago
+      or a.removido_da_agenda_em is distinct from v.removido_da_agenda_em
+  ));
 
 
 select resultado from (
