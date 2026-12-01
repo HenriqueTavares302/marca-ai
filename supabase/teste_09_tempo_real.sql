@@ -320,7 +320,7 @@ select pg_temp.confere('realtime.send grava (se falhar: abra a Agenda logado uma
 select pg_temp.avisos();
 delete from pg_temp.do_teste;
 
-select pg_temp.guarde('ana', pg_temp.aceita('cliente marca pela vitrine com a Ana', 'anon', null, format(
+select pg_temp.guarde('ana', pg_temp.aceita('cliente marca pela vitrine com a Ana', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 2, %L, 'Visitante Tempo Real', '00900000190')$c$,
   pg_temp.momento(3, '16:00'))));
 select pg_temp.avisou('... avisa uma vez "agendamentos" (o cadastro novo do cliente não avisa)', 'agendamentos');

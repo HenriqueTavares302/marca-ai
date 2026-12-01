@@ -49,5 +49,7 @@ export function destinoDoErro(codigo, nomeDoProfissional = '') {
   return { para: null, aviso: '' }
 }
 
+export const errosComWhatsapp = ['verificacao_indisponivel', 'muitos_pedidos', 'agenda_movimentada']
+
 export const mensagemDoLimite =
   'Este celular já tem 3 horários marcados. Para marcar outro, cancele um em Meus agendamentos ou fale com o salão.'

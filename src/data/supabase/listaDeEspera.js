@@ -2,6 +2,7 @@ import { slugDoSalao } from '../../lib/salao.js'
 import { hojeEmSaoPaulo } from '../../utils/fuso.js'
 import { ErroDosDados } from './erros.js'
 import { executar } from './executar.js'
+import { chamarVitrineProtegida } from './vitrineProtegida.js'
 
 const chave = 'marca-ai:minhas-esperas'
 const limite = 20
@@ -40,23 +41,25 @@ function esquecerCodigo(id) {
   gravarCodigos(lerCodigos().filter((item) => item.id !== id))
 }
 
-export async function entrarNaListaDeEspera({ data, profissionalId, itens, periodo, nome, telefone, inscricao }) {
+export async function entrarNaListaDeEspera({ data, profissionalId, itens, periodo, nome, telefone, inscricao, token }) {
   const slug = slugDoSalao()
   if (!slug) return { erro: 'sem_configuracao' }
-  const resultado = await executar((c) =>
-    c.rpc('entrar_na_lista_de_espera', {
-      p_slug: slug,
-      p_itens: itens,
-      p_profissional_id: profissionalId || null,
-      p_data: data,
-      p_periodo: periodo,
-      p_nome: nome,
-      p_telefone: telefone,
-      p_endpoint: inscricao ? inscricao.endpoint : null,
-      p_p256dh: inscricao ? inscricao.p256dh : null,
-      p_auth: inscricao ? inscricao.auth : null,
-    }),
-  )
+  const resultado = await chamarVitrineProtegida({
+    acao: 'esperar',
+    token: token || '',
+    dados: {
+      slug,
+      itens: itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id ?? null })),
+      profissional_id: profissionalId || null,
+      data,
+      periodo,
+      nome,
+      telefone,
+      endpoint: inscricao ? inscricao.endpoint : null,
+      p256dh: inscricao ? inscricao.p256dh : null,
+      auth: inscricao ? inscricao.auth : null,
+    },
+  })
   if (resultado.erro) return { erro: resultado.erro }
   const { codigo, ...espera } = resultado.dados
   guardarCodigo(espera.id, codigo, espera.data)

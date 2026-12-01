@@ -4,6 +4,8 @@ import { executar } from './executar.js'
 import { esquecerCodigosAntigos, guardarMeuCodigo, lerMeusCodigos } from './meusCodigos.js'
 import { traduzirAgendamento, traduzirDias, traduzirHorariosLivres } from './traducoes.js'
 import { buscarVitrine } from './vitrine.js'
+import { chamarVitrineProtegida } from './vitrineProtegida.js'
+import { assinaturaDoEnvio, chaveDeEnvio, esquecerChaveDeEnvio } from '../../utils/chaveDeEnvio.js'
 import { criarAgendamentoNoSalao, listarDatasAbertasDoSalao, listarHorariosLivresDoSalao } from './salao.js'
 import { hojeEmSaoPaulo } from '../../utils/fuso.js'
 import {
@@ -177,19 +179,31 @@ export async function listarHorariosLivres(
 
 export async function criarAgendamento(dados) {
   if (dados.origem !== 'cliente') return criarAgendamentoNoSalao(dados)
-  const resultado = await executar((cliente) =>
-    cliente.rpc('criar_agendamento', {
-      p_slug: slugDoSalao(),
-      p_itens: dados.itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id })),
-      p_profissional_id: dados.profissionalId,
-      p_inicio: dados.inicio,
-      p_nome: dados.nome,
-      p_telefone: dados.telefone,
-      p_observacoes: dados.observacoes || null,
-      p_forma_pagamento: dados.formaPagamento === 'pix' ? 'pix' : 'salao',
-    }),
+  const itens = dados.itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id ?? null }))
+  const formaPagamento = dados.formaPagamento === 'pix' ? 'pix' : 'salao'
+  const chave = chaveDeEnvio(
+    assinaturaDoEnvio({ inicio: dados.inicio, profissionalId: dados.profissionalId, telefone: dados.telefone, itens, formaPagamento }),
   )
-  if (resultado.erro) return { erro: resultado.erro }
+  const resultado = await chamarVitrineProtegida({
+    acao: 'agendar',
+    token: dados.token || '',
+    chave,
+    dados: {
+      slug: slugDoSalao(),
+      itens,
+      profissional_id: dados.profissionalId ?? null,
+      inicio: dados.inicio,
+      nome: dados.nome,
+      telefone: dados.telefone,
+      observacoes: dados.observacoes || null,
+      forma_pagamento: formaPagamento,
+    },
+  })
+  if (resultado.erro) {
+    if (resultado.erro === 'pedido_invalido') esquecerChaveDeEnvio()
+    return { erro: resultado.erro }
+  }
+  esquecerChaveDeEnvio()
   guardarMeuCodigo(resultado.dados.id, resultado.dados.codigo)
   const agendamento = traduzirAgendamento(resultado.dados, await vitrineSeDer())
   if (!agendamento) return { erro: 'erro_inesperado' }

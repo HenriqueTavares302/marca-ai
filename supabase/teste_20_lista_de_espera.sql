@@ -323,7 +323,7 @@ select pg_temp.guarde('d6', to_jsonb(pg_temp.dia_de_trabalho(10)));
 
 select pg_temp.confere('--- ENTRAR NA LISTA', true);
 
-select pg_temp.guarde('e1', pg_temp.aceita('o visitante entra na lista de um dia', 'anon', null,
+select pg_temp.guarde('e1', pg_temp.aceita('o visitante entra na lista de um dia', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d1')::date, '[{"servico_id": 5, "variacao_id": null}]', '1', 'manha', false, '  Cliente Espera Exemplo  ')));
 select pg_temp.confere('a resposta traz o código uma vez e os dados da espera',
   pg_temp.codigo('e1') ~ '^[0-9a-f]{64}$'
@@ -336,47 +336,47 @@ select pg_temp.confere('a resposta não traz nome nem celular',
 select pg_temp.confere('o banco guarda o nome aparado e só o hash do código',
   (select nome = 'Cliente Espera Exemplo' and codigo_hash = extensions.digest(pg_temp.codigo('e1'), 'sha256')
    from privado.lista_de_espera where id = pg_temp.id_da('e1')));
-select pg_temp.aceita('hoje também vale', 'anon', null,
+select pg_temp.aceita('hoje também vale', 'service_role', null,
   pg_temp.entrar('00900000959', (now() at time zone 'America/Sao_Paulo')::date, '[{"servico_id": 1, "variacao_id": null}]', 'null', 'qualquer'));
-select pg_temp.recusa('nome curto é recusado', 'anon', null,
+select pg_temp.recusa('nome curto é recusado', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d1')::date, '[{"servico_id": 5, "variacao_id": null}]', '1', 'manha', false, 'A'), 'nome_invalido');
-select pg_temp.recusa('celular fora do formato é recusado', 'anon', null,
+select pg_temp.recusa('celular fora do formato é recusado', 'service_role', null,
   pg_temp.entrar('009000', pg_temp.lido('d1')::date, '[{"servico_id": 5, "variacao_id": null}]', '1', 'manha'), 'telefone_invalido');
-select pg_temp.recusa('período fora da lista é recusado', 'anon', null,
+select pg_temp.recusa('período fora da lista é recusado', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d1')::date, '[{"servico_id": 5, "variacao_id": null}]', '1', 'noite'), 'periodo_invalido');
-select pg_temp.recusa('ontem é recusado', 'anon', null,
+select pg_temp.recusa('ontem é recusado', 'service_role', null,
   pg_temp.entrar('00900000951', (now() at time zone 'America/Sao_Paulo')::date - 1, '[{"servico_id": 5, "variacao_id": null}]', '1', 'manha'), 'data_invalida');
-select pg_temp.recusa('mais de 90 dias é recusado', 'anon', null,
+select pg_temp.recusa('mais de 90 dias é recusado', 'service_role', null,
   pg_temp.entrar('00900000951', (now() at time zone 'America/Sao_Paulo')::date + 91, '[{"servico_id": 5, "variacao_id": null}]', '1', 'manha'), 'data_invalida');
-select pg_temp.recusa('serviço que não existe é recusado', 'anon', null,
+select pg_temp.recusa('serviço que não existe é recusado', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d1')::date, '[{"servico_id": 999999, "variacao_id": null}]', '1', 'manha'), 'servicos_invalidos');
-select pg_temp.recusa('profissional que não faz o serviço é recusado', 'anon', null,
+select pg_temp.recusa('profissional que não faz o serviço é recusado', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d1')::date, '[{"servico_id": 5, "variacao_id": null}]', '2', 'manha'), 'profissional_nao_faz_o_servico');
-select pg_temp.recusa('serviço com tamanho sem o tamanho é recusado', 'anon', null,
+select pg_temp.recusa('serviço com tamanho sem o tamanho é recusado', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d1')::date, '[{"servico_id": 4, "variacao_id": null}]', '1', 'manha'), 'tamanho_invalido');
-select pg_temp.recusa('notificação incompleta é recusada', 'anon', null,
+select pg_temp.recusa('notificação incompleta é recusada', 'service_role', null,
   format($c$select public.entrar_na_lista_de_espera('salao-exemplo', '[{"servico_id": 5}]', 1, %L::date, 'manha', 'Cliente Exemplo', '00900000951', 'https://fcm.googleapis.com/fcm/send/x', null, null)$c$, pg_temp.lido('d1')), 'inscricao_invalida');
-select pg_temp.recusa('notificação para outro endereço é recusada', 'anon', null,
+select pg_temp.recusa('notificação para outro endereço é recusada', 'service_role', null,
   format($c$select public.entrar_na_lista_de_espera('salao-exemplo', '[{"servico_id": 5}]', 1, %L::date, 'manha', 'Cliente Exemplo', '00900000951', 'https://exemplo.com/push', %L, %L)$c$, pg_temp.lido('d1'), repeat('B', 87), repeat('a', 22)), 'inscricao_invalida');
-select pg_temp.recusa('salão que não existe', 'anon', null,
+select pg_temp.recusa('salão que não existe', 'service_role', null,
   format($c$select public.entrar_na_lista_de_espera('nao-existe', '[{"servico_id": 5}]', 1, %L::date, 'manha', 'Cliente Exemplo', '00900000951')$c$, pg_temp.lido('d1')), 'salao_nao_encontrado');
 
-select pg_temp.guarde('e1b', pg_temp.aceita('o mesmo celular no mesmo dia atualiza a espera', 'anon', null,
+select pg_temp.guarde('e1b', pg_temp.aceita('o mesmo celular no mesmo dia atualiza a espera', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d1')::date, '[{"servico_id": 5, "variacao_id": null}]', '1', 'qualquer')));
 select pg_temp.confere('continua uma espera só, com o período novo',
   (select count(*) = 1 and bool_and(periodo = 'qualquer') from privado.lista_de_espera where telefone = '00900000951'));
 select pg_temp.igual('o código antigo deixa de valer', 'anon', null,
   format($c$select public.minhas_esperas(array[%L])$c$, pg_temp.codigo('e1')), '[]');
-select pg_temp.aceita('o mesmo celular entra num segundo dia', 'anon', null,
+select pg_temp.aceita('o mesmo celular entra num segundo dia', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d2')::date, '[{"servico_id": 1, "variacao_id": null}]', 'null', 'qualquer'));
-select pg_temp.aceita('e num terceiro dia', 'anon', null,
+select pg_temp.aceita('e num terceiro dia', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d3')::date, '[{"servico_id": 1, "variacao_id": null}]', 'null', 'qualquer'));
-select pg_temp.recusa('o quarto dia é recusado', 'anon', null,
+select pg_temp.recusa('o quarto dia é recusado', 'service_role', null,
   pg_temp.entrar('00900000951', pg_temp.lido('d4')::date, '[{"servico_id": 1, "variacao_id": null}]', 'null', 'qualquer'), 'limite_da_lista');
 insert into privado.lista_de_espera (salao_id, data, itens, periodo, nome, telefone, codigo_hash)
 select '00000000-0000-4000-8000-000000000001', pg_temp.lido('d5')::date, '[{"servico_id": 1}]', 'qualquer', 'Cliente Exemplo', '0090000' || lpad(n::text, 4, '0'), extensions.gen_random_bytes(32)
 from generate_series(1, 30) n;
-select pg_temp.recusa('com 30 pessoas no dia, a lista está cheia', 'anon', null,
+select pg_temp.recusa('com 30 pessoas no dia, a lista está cheia', 'service_role', null,
   pg_temp.entrar('00900000958', pg_temp.lido('d5')::date, '[{"servico_id": 1, "variacao_id": null}]', 'null', 'qualquer'), 'lista_cheia');
 delete from privado.lista_de_espera where data = pg_temp.lido('d5')::date;
 
@@ -402,13 +402,13 @@ select pg_temp.confere('a espera saiu do banco', not exists (select 1 from priva
 
 select pg_temp.confere('--- O SALÃO VÊ', true);
 
-select pg_temp.guarde('so_roberto', pg_temp.aceita('espera de Mechas com o Roberto', 'anon', null,
+select pg_temp.guarde('so_roberto', pg_temp.aceita('espera de Mechas com o Roberto', 'service_role', null,
   pg_temp.entrar('00900000961', pg_temp.lido('d1')::date, '[{"servico_id": 5}]', '1', 'qualquer')));
-select pg_temp.guarde('da_ana', pg_temp.aceita('espera de corte com a Ana', 'anon', null,
+select pg_temp.guarde('da_ana', pg_temp.aceita('espera de corte com a Ana', 'service_role', null,
   pg_temp.entrar('00900000962', pg_temp.lido('d1')::date, '[{"servico_id": 1}]', '2', 'tarde')));
-select pg_temp.guarde('qualquer_corte', pg_temp.aceita('espera de corte sem preferência', 'anon', null,
+select pg_temp.guarde('qualquer_corte', pg_temp.aceita('espera de corte sem preferência', 'service_role', null,
   pg_temp.entrar('00900000963', pg_temp.lido('d1')::date, '[{"servico_id": 1}]', 'null', 'qualquer')));
-select pg_temp.guarde('qualquer_mechas', pg_temp.aceita('espera de Mechas sem preferência (só o Roberto faz)', 'anon', null,
+select pg_temp.guarde('qualquer_mechas', pg_temp.aceita('espera de Mechas sem preferência (só o Roberto faz)', 'service_role', null,
   pg_temp.entrar('00900000964', pg_temp.lido('d1')::date, '[{"servico_id": 5}]', 'null', 'qualquer')));
 select pg_temp.recusa('o visitante não lê a lista do salão', 'anon', null,
   format($c$select public.lista_de_espera_do_dia(%L::date)$c$, pg_temp.lido('d1')));
@@ -434,7 +434,7 @@ select pg_temp.confere('o banco guardou quando ela avisou',
 select pg_temp.confere('--- AVISO AUTOMÁTICO', true);
 
 select pg_temp.guarde('bloqueio_d2', to_jsonb(pg_temp.bloquear(pg_temp.lido('d2')::date, '08:00', '20:00')));
-select pg_temp.guarde('push', pg_temp.aceita('entra com notificação num dia lotado', 'anon', null,
+select pg_temp.guarde('push', pg_temp.aceita('entra com notificação num dia lotado', 'service_role', null,
   pg_temp.entrar('00900000971', pg_temp.lido('d2')::date, '[{"servico_id": 5}]', '1', 'qualquer', true)));
 select pg_temp.confere('a espera nasce sem vaga e com notificação',
   ((select valor from pg_temp.guardado where chave = 'push') ->> 'tem_vaga')::boolean = false
@@ -468,7 +468,7 @@ insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, 
 values ('00000000-0000-4000-8000-000000000001', 3, 1, (pg_temp.lido('d3')::date + time '09:00') at time zone 'America/Sao_Paulo',
   (pg_temp.lido('d3')::date + time '12:00') at time zone 'America/Sao_Paulo', 'agendado', 45)
 returning pg_temp.guarde('manha_ocupada', to_jsonb(id));
-select pg_temp.guarde('manha', pg_temp.aceita('espera de Mechas só de manhã, com a manhã ocupada e a tarde livre', 'anon', null,
+select pg_temp.guarde('manha', pg_temp.aceita('espera de Mechas só de manhã, com a manhã ocupada e a tarde livre', 'service_role', null,
   pg_temp.entrar('00900000972', pg_temp.lido('d3')::date, '[{"servico_id": 5}]', '1', 'manha', true)));
 select pg_temp.confere('a tarde livre não conta para quem quer manhã',
   ((select valor from pg_temp.guardado where chave = 'manha') ->> 'tem_vaga')::boolean = false and not pg_temp.avisa(pg_temp.id_da('manha')));
@@ -490,11 +490,11 @@ select pg_temp.recusa('a equipe não marca avisos do servidor', 'authenticated',
 
 select pg_temp.confere('--- SAI DA LISTA AO AGENDAR', true);
 
-select pg_temp.guarde('vai_agendar', pg_temp.aceita('espera de corte', 'anon', null,
+select pg_temp.guarde('vai_agendar', pg_temp.aceita('espera de corte', 'service_role', null,
   pg_temp.entrar('00900000981', pg_temp.lido('d4')::date, '[{"servico_id": 1}]', 'null', 'qualquer')));
-select pg_temp.aceita('a mesma pessoa espera em outro dia', 'anon', null,
+select pg_temp.aceita('a mesma pessoa espera em outro dia', 'service_role', null,
   pg_temp.entrar('00900000981', pg_temp.lido('d6')::date, '[{"servico_id": 1}]', 'null', 'qualquer'));
-select pg_temp.aceita('ela agenda naquele dia', 'anon', null,
+select pg_temp.aceita('ela agenda naquele dia', 'service_role', null,
   format($c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L::timestamptz, 'Cliente Espera Exemplo', '00900000981')$c$,
     (pg_temp.lido('d4')::date + time '15:00') at time zone 'America/Sao_Paulo'));
 select pg_temp.confere('e sai da lista daquele dia', not exists (select 1 from privado.lista_de_espera where id = pg_temp.id_da('vai_agendar')));
@@ -511,7 +511,7 @@ where a.profissional_id = 1 and a.status <> 'cancelado'
 insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_recebida)
 select '00000000-0000-4000-8000-000000000001', id, 1, now() - interval '20 days', now() - interval '20 days' + interval '30 minutes', 'concluido', 45, 'dinheiro'
 from public.clientes where telefone = '00900000991';
-select pg_temp.aceita('o cliente que vai sair entra na lista', 'anon', null,
+select pg_temp.aceita('o cliente que vai sair entra na lista', 'service_role', null,
   pg_temp.entrar('00900000991', pg_temp.lido('d6')::date, '[{"servico_id": 1}]', 'null', 'qualquer'));
 select pg_temp.igual('remover os dados do cliente', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
   format($c$select to_jsonb(public.remover_dados_do_cliente(%s))$c$, (select id from public.clientes where telefone = '00900000991')), '"anonimizado"');
@@ -532,7 +532,7 @@ select pg_temp.confere('as funções são security definer com search_path vazio
      'marcar_avisado_na_espera', 'esperas_para_avisar', 'marcar_esperas_avisadas', 'faz_tudo_da_espera', 'vaga_na_espera',
      'servicos_da_espera', 'espera_para_o_cliente', 'vejo_a_espera', 'sair_da_espera_ao_agendar')));
 select pg_temp.confere('o cliente entra, lê e sai; a equipe lê e marca; o servidor avisa',
-  has_function_privilege('anon', 'public.entrar_na_lista_de_espera(text, jsonb, bigint, date, text, text, text, text, text, text)', 'execute')
+  has_function_privilege('service_role', 'public.entrar_na_lista_de_espera(text, jsonb, bigint, date, text, text, text, text, text, text)', 'execute')
   and has_function_privilege('anon', 'public.minhas_esperas(text[])', 'execute')
   and has_function_privilege('anon', 'public.sair_da_lista_de_espera(bigint, text)', 'execute')
   and not has_function_privilege('anon', 'public.lista_de_espera_do_dia(date)', 'execute')

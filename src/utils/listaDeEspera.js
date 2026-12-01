@@ -32,6 +32,9 @@ const errosDaEntrada = {
   profissional_invalido: 'O profissional não atende mais. Volte e escolha de novo.',
   tamanho_invalido: 'Os tamanhos do serviço mudaram. Volte e escolha de novo.',
   sem_internet: 'Sem conexão com a internet. Confira a conexão e tente de novo.',
+  verificacao_falhou: 'Não conseguimos confirmar que você não é um robô. Toque no botão para tentar de novo.',
+  verificacao_indisponivel: 'A verificação de segurança não respondeu. Confira a internet e tente de novo, ou fale com o salão pelo WhatsApp.',
+  muitos_pedidos: 'Foram feitos muitos pedidos desta conexão na última hora. Tente mais tarde ou fale com o salão pelo WhatsApp.',
 }
 
 export function mensagemDaEntrada(codigo) {

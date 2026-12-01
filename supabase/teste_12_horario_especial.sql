@@ -489,13 +489,13 @@ select pg_temp.confere('folga de dia inteiro fecha a sexta especial',
   not pg_temp.aberto(1, pg_temp.lido('sexta')::date) and pg_temp.horas(1, pg_temp.lido('sexta')::date) = '');
 
 select pg_temp.confere('--- MARCAR', true);
-select pg_temp.aceita('cliente marca no domingo especial às 9h', 'anon', null, format(
+select pg_temp.aceita('cliente marca no domingo especial às 9h', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Visitante Domingo', '00900000301')$c$,
   pg_temp.hora(pg_temp.lido('domingo')::date, '09:00')));
-select pg_temp.recusa('cliente não marca às 13h do domingo (fora do especial)', 'anon', null, format(
+select pg_temp.recusa('cliente não marca às 13h do domingo (fora do especial)', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Visitante Domingo', '00900000302')$c$,
   pg_temp.hora(pg_temp.lido('domingo')::date, '13:00')), 'fora_do_expediente');
-select pg_temp.recusa('cliente não marca no domingo seguinte (fechado)', 'anon', null, format(
+select pg_temp.recusa('cliente não marca no domingo seguinte (fechado)', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Visitante Domingo', '00900000303')$c$,
   pg_temp.hora(pg_temp.lido('domingo_seguinte')::date, '09:00')), 'fora_do_expediente');
 select pg_temp.igual('encaixe às 12h do domingo especial: livre e dentro do horário', 'authenticated', 'a0000000-0000-4000-8000-000000000001',

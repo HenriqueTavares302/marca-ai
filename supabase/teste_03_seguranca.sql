@@ -334,7 +334,7 @@ select pg_temp.confere('vitrine: traz o preço próprio da Ana (R$ 50 no corte m
 select pg_temp.confere('vitrine: nada do outro salão', pg_temp.lido('vitrine') not like '%Serviço do outro%');
 select pg_temp.recusa('vitrine de salão que não existe', 'anon', null, $c$select public.vitrine('nao-existe')$c$, 'salao_nao_encontrado');
 
-select pg_temp.guarde('ag1', pg_temp.aceita('visitante agenda corte com o Roberto', 'anon', null, format(
+select pg_temp.guarde('ag1', pg_temp.aceita('visitante agenda corte com o Roberto', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1, "preco": 1}]', 1, %L, 'Visitante Um', '00900000090', 'Primeira vez', 'salao')$c$,
   pg_temp.momento(3, '09:00'))));
 select pg_temp.confere('preço vem do banco, não do aparelho (R$ 45, ignorou o 1)', (pg_temp.lido('ag1')::jsonb ->> 'valor_total')::numeric = 45);
@@ -345,72 +345,72 @@ select pg_temp.confere('banco guarda só o hash do código',
   and not exists (select 1 from public.agendamentos a where encode(a.codigo_hash, 'hex') = pg_temp.lido('ag1')::jsonb ->> 'codigo'));
 select pg_temp.confere('resposta sem observação do agendamento', pg_temp.lido('ag1') not like '%Primeira vez%');
 
-select pg_temp.guarde('ag2', pg_temp.aceita('visitante agenda com "qualquer profissional"', 'anon', null, format(
+select pg_temp.guarde('ag2', pg_temp.aceita('visitante agenda com "qualquer profissional"', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', null, %L, 'Visitante Dois', '00900000091')$c$,
   pg_temp.momento(3, '09:00'))));
 select pg_temp.confere('"qualquer" pegou a Ana (Roberto ocupado) com o preço dela (R$ 50)',
   (pg_temp.lido('ag2')::jsonb #>> '{profissional,id}')::int = 2 and (pg_temp.lido('ag2')::jsonb ->> 'valor_total')::numeric = 50);
 
-select pg_temp.guarde('ag3', pg_temp.aceita('visitante agenda tintura médio (variação)', 'anon', null, format(
+select pg_temp.guarde('ag3', pg_temp.aceita('visitante agenda tintura médio (variação)', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 4, "variacao_id": 2}]', 1, %L, 'Visitante Três', '00900000092')$c$,
   pg_temp.momento(3, '13:00'))));
 select pg_temp.confere('variação: preço R$ 150 e 110 min',
   (pg_temp.lido('ag3')::jsonb ->> 'valor_total')::numeric = 150
   and (pg_temp.lido('ag3')::jsonb ->> 'fim')::timestamptz - (pg_temp.lido('ag3')::jsonb ->> 'inicio')::timestamptz = interval '110 minutes');
 
-select pg_temp.recusa('horário ocupado', 'anon', null, format(
+select pg_temp.recusa('horário ocupado', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '09:00')), 'horario_ocupado');
-select pg_temp.recusa('horário no passado', 'anon', null,
+select pg_temp.recusa('horário no passado', 'service_role', null,
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, now() - interval '1 day', 'Outra Pessoa', '00900000093')$c$,
   'antecedencia_minima');
-select pg_temp.recusa('antes da antecedência mínima (daqui a 10 min)', 'anon', null,
+select pg_temp.recusa('antes da antecedência mínima (daqui a 10 min)', 'service_role', null,
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, date_trunc('minute', now()) + interval '10 minutes', 'Outra Pessoa', '00900000093')$c$,
   'antecedencia_minima');
-select pg_temp.recusa('mais de 90 dias no futuro', 'anon', null,
+select pg_temp.recusa('mais de 90 dias no futuro', 'service_role', null,
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, now() + interval '91 days', 'Outra Pessoa', '00900000093')$c$,
   'muito_distante');
-select pg_temp.recusa('fora do expediente (20:00)', 'anon', null, format(
+select pg_temp.recusa('fora do expediente (20:00)', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '20:00')), 'fora_do_expediente');
-select pg_temp.recusa('no almoço (12:00, entre os dois intervalos)', 'anon', null, format(
+select pg_temp.recusa('no almoço (12:00, entre os dois intervalos)', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '12:00')), 'fora_do_expediente');
-select pg_temp.recusa('fora da grade de 30 min (09:10)', 'anon', null, format(
+select pg_temp.recusa('fora da grade de 30 min (09:10)', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 2, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '09:10')), 'fora_do_expediente');
-select pg_temp.recusa('dentro de um bloqueio da Ana', 'anon', null, format(
+select pg_temp.recusa('dentro de um bloqueio da Ana', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 2, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(4, '10:00')), 'horario_bloqueado');
-select pg_temp.recusa('serviço inativo', 'anon', null, format(
+select pg_temp.recusa('serviço inativo', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 3}]', 1, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '15:00')), 'servicos_invalidos');
-select pg_temp.recusa('serviço que a Ana não faz (tintura)', 'anon', null, format(
+select pg_temp.recusa('serviço que a Ana não faz (tintura)', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 4, "variacao_id": 1}]', 2, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '15:00')), 'profissional_nao_faz_o_servico');
-select pg_temp.recusa('variação de outro serviço', 'anon', null, format(
+select pg_temp.recusa('variação de outro serviço', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 4, "variacao_id": 4}]', 1, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '15:00')), 'tamanho_invalido');
-select pg_temp.recusa('variação inativa', 'anon', null, format(
+select pg_temp.recusa('variação inativa', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 9, "variacao_id": 9}]', 1, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '15:00')), 'tamanho_invalido');
-select pg_temp.recusa('serviço com tamanho sem escolher o tamanho', 'anon', null, format(
+select pg_temp.recusa('serviço com tamanho sem escolher o tamanho', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 4}]', 1, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.momento(3, '15:00')), 'tamanho_invalido');
-select pg_temp.recusa('serviço do outro salão', 'anon', null, format(
+select pg_temp.recusa('serviço do outro salão', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": %s}]', 1, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.lido('servico_do_outro'), pg_temp.momento(3, '15:00')), 'servicos_invalidos');
-select pg_temp.recusa('profissional inativo (Carla)', 'anon', null, format(
+select pg_temp.recusa('profissional inativo (Carla)', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', %s, %L, 'Outra Pessoa', '00900000093')$c$,
   pg_temp.lido('carla'), pg_temp.momento(3, '15:00')), 'profissional_invalido');
-select pg_temp.recusa('Pix com o Pix desligado', 'anon', null, format(
+select pg_temp.recusa('Pix com o Pix desligado', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Outra Pessoa', '00900000093', null, 'pix')$c$,
   pg_temp.momento(3, '15:00')), 'forma_de_pagamento_invalida');
-select pg_temp.recusa('celular inválido', 'anon', null, format(
+select pg_temp.recusa('celular inválido', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Outra Pessoa', '123')$c$,
   pg_temp.momento(3, '15:00')), 'telefone_invalido');
 
-select pg_temp.guarde('ag_camila', pg_temp.aceita('visitante usa o celular de uma cliente já cadastrada', 'anon', null, format(
+select pg_temp.guarde('ag_camila', pg_temp.aceita('visitante usa o celular de uma cliente já cadastrada', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Nome Digitado', '00900000007')$c$,
   pg_temp.momento(3, '15:00'))));
 select pg_temp.confere('não revela o nome nem as observações do cadastro',
@@ -419,13 +419,13 @@ select pg_temp.confere('não revela o nome nem as observações do cadastro',
 select pg_temp.confere('não altera o cadastro existente',
   (select nome = 'Camila Martins' and observacoes = 'Alergia a amônia.' from public.clientes where id = 7));
 
-select pg_temp.aceita('mesmo celular: 2º agendamento futuro', 'anon', null, format(
+select pg_temp.aceita('mesmo celular: 2º agendamento futuro', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Visitante Um', '00900000090')$c$,
   pg_temp.momento(3, '16:00')));
-select pg_temp.aceita('mesmo celular: 3º agendamento futuro', 'anon', null, format(
+select pg_temp.aceita('mesmo celular: 3º agendamento futuro', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Visitante Um', '00900000090')$c$,
   pg_temp.momento(3, '16:30')));
-select pg_temp.recusa('mesmo celular: 4º agendamento futuro', 'anon', null, format(
+select pg_temp.recusa('mesmo celular: 4º agendamento futuro', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Visitante Um', '00900000090')$c$,
   pg_temp.momento(3, '17:00')), 'limite_de_agendamentos');
 
@@ -706,13 +706,13 @@ select pg_temp.confere('--- PERMISSÕES', true);
 select pg_temp.confere('anon não tem permissão em nenhuma tabela',
   (select bool_and(not has_table_privilege('anon', c.oid, 'select, insert, update, delete'))
    from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'));
-select pg_temp.confere('anon executa só as 7 funções do cliente',
+select pg_temp.confere('anon executa só as 6 funções do cliente (agendar só pela Edge Function)',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('ligar_lembrete', 'desligar_lembrete', 'lembretes_ligados', 'galeria_da_vitrine',
        'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera',
        'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link'))
-  = 'cancelar_agendamento,criar_agendamento,dias_abertos,horarios_livres,meus_agendamentos,remarcar_agendamento,vitrine');
+  = 'cancelar_agendamento,dias_abertos,horarios_livres,meus_agendamentos,remarcar_agendamento,vitrine');
 select pg_temp.confere('authenticated executa só as funções liberadas',
   (select string_agg(nome, ',' order by nome) from (
      select p.pronamespace::regnamespace || '.' || p.proname as nome from pg_proc p
@@ -724,7 +724,7 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'retornos_para_avisar', 'retorno_do_cliente', 'marcar_retorno_avisado', 'lembrete_de_retorno',
          'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link', 'pedir_avaliacao', 'equipe_do_salao')
    ) x)
-  = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.criar_agendamento,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
+  = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
   (select bool_and(p.proacl is not null and not exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0))
    from pg_proc p where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace)));
@@ -734,7 +734,8 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
      (p.pronamespace = 'privado'::regnamespace and p.proname not in ('avisar_mudanca', 'valor_do_pix', 'agendamento_pelo_codigo', 'zerar_lembretes', 'foto_registrada',
        'faz_tudo_da_espera', 'vaga_na_espera', 'servicos_da_espera', 'espera_para_o_cliente', 'vejo_a_espera', 'sair_da_espera_ao_agendar',
        'servicos_do_agendamento', 'retornos_do_salao', 'retorno_em_jsonb', 'tem_horario_marcado',
-       'erro_da_avaliacao', 'gravar_avaliacao', 'pedido_pelo_token', 'conta_usada', 'dono_que_pede', 'profissional_do_dono'))
+       'erro_da_avaliacao', 'gravar_avaliacao', 'pedido_pelo_token', 'conta_usada', 'dono_que_pede', 'profissional_do_dono',
+       'conferir_limites_da_vitrine'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

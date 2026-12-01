@@ -5,6 +5,8 @@ import CampoTexto from './CampoTexto.jsx'
 import MensagemErro from './MensagemErro.jsx'
 import OpcaoDeEscolha from './OpcaoDeEscolha.jsx'
 import PainelInferior from './PainelInferior.jsx'
+import VerificacaoHumana from './VerificacaoHumana.jsx'
+import { useVerificacaoHumana } from '../hooks/useVerificacaoHumana.js'
 import { entrarNaListaDeEspera } from '../data/consultas.js'
 import { carregarDadosDoCliente, carregarDadosLembrados } from '../utils/agendamento.js'
 import { apenasDigitosDoCelular, erroDoCelular, erroDoNome, formatarCelular } from '../utils/cliente.js'
@@ -35,6 +37,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
   const [podeNotificar] = useState(notificacaoDisponivel)
+  const verificacao = useVerificacaoHumana('esperar')
 
   const erroNome = erroDoNome(nome)
   const erroCelular = erroDoCelular(celular)
@@ -60,7 +63,19 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
         return
       }
     }
+    const token = await verificacao.obterToken()
+    if (!token) {
+      setEnviando(false)
+      setErro(
+        verificacao.precisaDeToque()
+          ? 'Toque no quadrado "Confirme que você é humano", acima do botão, e depois tente de novo.'
+          : mensagemDaEntrada('verificacao_indisponivel'),
+      )
+      if (!verificacao.precisaDeToque()) verificacao.renovar()
+      return
+    }
     const resultado = await entrarNaListaDeEspera({
+      token,
       data,
       profissionalId,
       itens,
@@ -69,6 +84,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
       telefone: apenasDigitosDoCelular(celular),
       inscricao,
     })
+    verificacao.renovar()
     setEnviando(false)
     if (resultado.erro) {
       setErro(mensagemDaEntrada(resultado.erro))
@@ -141,6 +157,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
         Usamos seu nome e celular só para avisar sobre este dia. Você sai da lista quando o dia passa.
       </p>
 
+      <VerificacaoHumana verificacao={verificacao} />
       {erro && <MensagemErro texto={erro} />}
 
       <Botao larguraTotal grande carregando={enviando} aoClicar={entrar}>

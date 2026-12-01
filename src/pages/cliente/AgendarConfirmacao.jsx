@@ -10,6 +10,9 @@ import MensagemErro from '../../components/MensagemErro.jsx'
 import PrecoDoServico from '../../components/PrecoDoServico.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
 import SemServicosEscolhidos from '../../components/SemServicosEscolhidos.jsx'
+import VerificacaoHumana from '../../components/VerificacaoHumana.jsx'
+import { useVerificacaoHumana } from '../../hooks/useVerificacaoHumana.js'
+import { temEnvioPendente } from '../../utils/chaveDeEnvio.js'
 import {
   buscarSalao,
   criarAgendamento,
@@ -35,7 +38,7 @@ import {
 } from '../../utils/agendamento.js'
 import { apenasDigitosDoCelular, erroDoCelular, erroDoNome, formatarCelular } from '../../utils/cliente.js'
 import { carregarResumoDoFluxo } from '../../utils/fluxo.js'
-import { destinoDoErro, mensagemDoLimite } from '../../utils/errosDoAgendamento.js'
+import { destinoDoErro, errosComWhatsapp, mensagemDoLimite } from '../../utils/errosDoAgendamento.js'
 import { formatarDataLonga, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { instanteEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
@@ -119,7 +122,9 @@ function AgendarConfirmacao() {
   const [tentativa, setTentativa] = useState(0)
   const [passouDoLimite, setPassouDoLimite] = useState(false)
   const [pixIndisponivel, setPixIndisponivel] = useState(false)
+  const [pedirWhatsapp, setPedirWhatsapp] = useState(false)
   const enviando = useRef(false)
+  const verificacao = useVerificacaoHumana('agendar')
 
   useEffect(() => {
     async function montar() {
@@ -178,7 +183,12 @@ function AgendarConfirmacao() {
       setErro('O pagamento por Pix não está disponível agora. Ficou "Pagar no salão": confira e confirme de novo.')
     } else if (codigo === 'fora_do_prazo') {
       setErro('Já passou do prazo para remarcar pelo app. Fale com o salão.')
-    } else if (['sem_internet', 'servidor_indisponivel', 'muitas_tentativas'].includes(codigo)) {
+    } else if (codigo === 'precisa_de_toque') {
+      setErro('Toque no quadrado "Confirme que você é humano", acima do botão, e depois confirme de novo.')
+    } else if (errosComWhatsapp.includes(codigo)) {
+      setPedirWhatsapp(true)
+      setErro(mensagemDoErro(codigo))
+    } else if (['sem_internet', 'servidor_indisponivel', 'muitas_tentativas', 'verificacao_falhou'].includes(codigo)) {
       setErro(mensagemDoErro(codigo))
     } else {
       setErro(remarcando ? 'Não conseguimos remarcar. Tente de novo.' : 'Não conseguimos salvar o agendamento. Tente de novo.')
@@ -192,6 +202,7 @@ function AgendarConfirmacao() {
     setConfirmando(true)
     setErro('')
     setPassouDoLimite(false)
+    setPedirWhatsapp(false)
 
     const { resumo, horario, cliente, profissionalEscolhidoId, original } = dados
     const servicoIds = resumo.itens.map((item) => item.servico.id)
@@ -210,11 +221,13 @@ function AgendarConfirmacao() {
       tratarFalha(codigoDoProblema(problema), Boolean(original))
       return
     }
-    const vaga = livres.find((livre) => livre.minutos === horario.minutos)
-    if (!vaga) {
+    const encontrada = livres.find((livre) => livre.minutos === horario.minutos)
+    const reenvio = !encontrada && !original && temEnvioPendente()
+    if (!encontrada && !reenvio) {
       irParaOPasso2()
       return
     }
+    const vaga = encontrada || { minutos: horario.minutos, profissionalId: horario.profissionalId }
     if (vaga.profissionalId !== horario.profissionalId) {
       const novoResumo = resumirEscolha(carregarEscolha(), dados.servicos, vaga.profissionalId)
       const novoHorario = { ...horario, profissionalId: vaga.profissionalId }
@@ -246,8 +259,16 @@ function AgendarConfirmacao() {
       return
     }
 
+    const token = await verificacao.obterToken()
+    if (!token) {
+      tratarFalha(verificacao.precisaDeToque() ? 'precisa_de_toque' : 'verificacao_indisponivel', false)
+      if (!verificacao.precisaDeToque()) verificacao.renovar()
+      return
+    }
+
     const resultado = await criarAgendamento({
       origem: 'cliente',
+      token,
       nome: cliente.nome,
       telefone: apenasDigitosDoCelular(cliente.celular),
       profissionalId: vaga.profissionalId,
@@ -261,6 +282,7 @@ function AgendarConfirmacao() {
       observacoes: cliente.observacao,
       formaPagamento: pixDaTela(dados) === null ? 'salao' : formaPagamento,
     })
+    verificacao.renovar()
 
     if (resultado.erro) {
       tratarFalha(resultado.erro, false)
@@ -513,7 +535,18 @@ function AgendarConfirmacao() {
             {avisoDeTroca}
           </p>
         )}
+        {!original && <VerificacaoHumana verificacao={verificacao} />}
         {erro && <MensagemErro texto={erro} />}
+        {pedirWhatsapp && salao.whatsapp && (
+          <Botao
+            variante="secundario"
+            larguraTotal
+            linkExterno={linkDoWhatsapp(salao.whatsapp, 'Olá! Tentei agendar pelo app e não consegui. Pode me ajudar?')}
+          >
+            <MessageCircle className="size-5" aria-hidden="true" />
+            Falar com o salão pelo WhatsApp
+          </Botao>
+        )}
         {passouDoLimite && (
           <div className="grid grid-cols-2 gap-2">
             <Botao para="/meus-agendamentos">

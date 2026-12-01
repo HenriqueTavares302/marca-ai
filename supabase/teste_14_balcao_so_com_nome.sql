@@ -435,9 +435,9 @@ select pg_temp.igual('remover quem nunca agendou continua apagando', 'authentica
 
 select pg_temp.confere('--- VITRINE IGUAL', true);
 
-select pg_temp.recusa('na vitrine, sem celular continua recusado', 'anon', null, format(
+select pg_temp.recusa('na vitrine, sem celular continua recusado', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Pessoa Nova', null)$c$, pg_temp.momento(7, '10:00')), 'telefone_invalido');
-select pg_temp.recusa('na vitrine, sem serviço continua recusado', 'anon', null, format(
+select pg_temp.recusa('na vitrine, sem serviço continua recusado', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[]', 1, %L, 'Pessoa Nova', '00900000088')$c$, pg_temp.momento(7, '10:00')));
 
 

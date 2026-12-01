@@ -351,7 +351,7 @@ select pg_temp.confere('hoje: nenhum horário antes da antecedência mínima',
    from jsonb_array_elements((pg_temp.rodar('anon', null, $c$select public.horarios_livres('salao-exemplo', '[{"servico_id": 1}]', null, (now() at time zone 'America/Sao_Paulo')::date)$c$) -> 'resultado') -> 'horarios') h), true));
 
 select pg_temp.guarde('primeiro_livre', (pg_temp.lido('qualquer_d3')::jsonb -> 'horarios' -> 0));
-select pg_temp.aceita('o primeiro horário listado pode ser agendado', 'anon', null, format(
+select pg_temp.aceita('o primeiro horário listado pode ser agendado', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', %s, %L, 'Pessoa Teste', '00900000070')$c$,
   pg_temp.lido('primeiro_livre')::jsonb #>> '{profissional,id}', pg_temp.lido('primeiro_livre')::jsonb ->> 'inicio'));
 select pg_temp.confere('depois de agendado, o horário some da lista',
@@ -359,11 +359,11 @@ select pg_temp.confere('depois de agendado, o horário some da lista',
     $c$select public.horarios_livres('salao-exemplo', '[{"servico_id": 1}]', %s, %L)$c$,
     pg_temp.lido('primeiro_livre')::jsonb #>> '{profissional,id}', pg_temp.dia_de_trabalho(3))) -> 'resultado') -> 'horarios') h
     where h ->> 'inicio' = pg_temp.lido('primeiro_livre')::jsonb ->> 'inicio'));
-select pg_temp.recusa('horário que não aparece (12:00, almoço) é recusado ao agendar', 'anon', null, format(
+select pg_temp.recusa('horário que não aparece (12:00, almoço) é recusado ao agendar', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Pessoa Teste', '00900000071')$c$,
   pg_temp.momento(3, '12:00')), 'fora_do_expediente');
 
-select pg_temp.guarde('para_remarcar', pg_temp.aceita('agenda às 16:00 para testar a remarcação', 'anon', null, format(
+select pg_temp.guarde('para_remarcar', pg_temp.aceita('agenda às 16:00 para testar a remarcação', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Pessoa Teste', '00900000072')$c$,
   pg_temp.momento(3, '16:00'))));
 select pg_temp.confere('sem o código, 16:00 aparece ocupado',
@@ -459,13 +459,13 @@ select pg_temp.aceita('Ana confere encaixe na própria agenda', 'authenticated',
 
 select pg_temp.confere('--- PERMISSÕES', true);
 
-select pg_temp.confere('anon executa só as 7 funções do cliente',
+select pg_temp.confere('anon executa só as 6 funções do cliente (agendar só pela Edge Function)',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('ligar_lembrete', 'desligar_lembrete', 'lembretes_ligados', 'galeria_da_vitrine',
        'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera',
        'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link'))
-  = 'cancelar_agendamento,criar_agendamento,dias_abertos,horarios_livres,meus_agendamentos,remarcar_agendamento,vitrine');
+  = 'cancelar_agendamento,dias_abertos,horarios_livres,meus_agendamentos,remarcar_agendamento,vitrine');
 select pg_temp.confere('nenhuma função nova do privado liberada para ninguém',
   (select bool_and(not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute'))
    from pg_proc p where p.pronamespace = 'privado'::regnamespace and p.proname in (

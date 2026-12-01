@@ -9,3 +9,8 @@ entrypoint = "./functions/lembretes/index.js"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/convidar/index.js"
+
+[functions.agendar]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/agendar/index.js"

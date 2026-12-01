@@ -282,7 +282,7 @@ language plpgsql as $$
 declare
   r jsonb;
 begin
-  r := pg_temp.rodar('anon', null, format(
+  r := pg_temp.rodar('service_role', null, format(
     $c$select public.criar_agendamento('salao-exemplo', %L, %s, %L, 'Pessoa Exemplo', %L, null, %L)$c$,
     p_itens, p_profissional, pg_temp.momento(p_passos, p_hora), p_telefone, p_forma));
   if (r ->> 'ok')::boolean then
@@ -409,7 +409,7 @@ select pg_temp.confere('o valor do Pix fica gravado no agendamento',
 select pg_temp.pix('porcentagem', 1);
 select pg_temp.confere('porcentagem pequena não fica abaixo de R$ 1,00',
   (pg_temp.reservar('p1', '[{"servico_id": 3}]', 1, 10, '10:00', '00900000102') #>> '{resultado,valor_pix}')::numeric = 1);
-select pg_temp.recusa('porcentagem com serviço sob consulta: sem Pix', 'anon', null, format(
+select pg_temp.recusa('porcentagem com serviço sob consulta: sem Pix', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 5}]', 1, %L, 'Pessoa Exemplo', '00900000103', null, 'pix')$c$,
   pg_temp.momento(11, '13:00')), 'forma_de_pagamento_invalida');
 select pg_temp.confere('a recusa não deixa cliente nem agendamento',
@@ -501,7 +501,7 @@ select pg_temp.pix('porcentagem', 30, false);
 select pg_temp.recusa('balcão: Pix desligado é recusado', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
   format($c$select to_jsonb(public.salao_criar_agendamento('[{"servico_id": 1}]', 1, %L, null, 'Outro Cliente', null, null, 'pix'))$c$,
     pg_temp.momento(13, '15:00')), 'forma_de_pagamento_invalida');
-select pg_temp.recusa('vitrine: Pix desligado é recusado', 'anon', null, format(
+select pg_temp.recusa('vitrine: Pix desligado é recusado', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Pessoa Exemplo', '00900000110', null, 'pix')$c$,
   pg_temp.momento(13, '16:00')), 'forma_de_pagamento_invalida');
 select pg_temp.igual('desligar guarda a chave para ligar de novo', 'postgres', null,
