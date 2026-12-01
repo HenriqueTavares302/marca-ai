@@ -1,6 +1,7 @@
 import { slugDoSalao } from '../../lib/salao.js'
 import { ErroDosDados } from './erros.js'
 import { executar } from './executar.js'
+import { codigosProntos, guardarNaConta } from './contaDoCliente.js'
 import { esquecerCodigosAntigos, guardarMeuCodigo, lerMeusCodigos } from './meusCodigos.js'
 import { traduzirAgendamento, traduzirDias, traduzirHorariosLivres } from './traducoes.js'
 import { buscarVitrine } from './vitrine.js'
@@ -63,14 +64,15 @@ async function vitrineSeDer() {
   return resultado.dados || null
 }
 
-function codigoDoAgendamento(id) {
+async function codigoDoAgendamento(id) {
+  await codigosProntos()
   const guardado = lerMeusCodigos().find((item) => item.id === id)
   return guardado ? guardado.codigo : null
 }
 
-function comRemarcacao(parametros, remarcarId) {
+async function comRemarcacao(parametros, remarcarId) {
   if (!remarcarId) return parametros
-  const codigo = codigoDoAgendamento(remarcarId)
+  const codigo = await codigoDoAgendamento(remarcarId)
   if (!codigo) throw new ErroDosDados('nao_encontrado')
   return { ...parametros, p_remarcar_id: remarcarId, p_codigo: codigo }
 }
@@ -86,7 +88,7 @@ let diasGuardados = null
 
 async function pedirDias(profissionalId, itens, datas, remarcarId) {
   const ordenadas = [...datas].sort()
-  const parametros = comRemarcacao(
+  const parametros = await comRemarcacao(
     {
       p_slug: slugDoSalao(),
       p_itens: itens,
@@ -170,7 +172,7 @@ export async function listarHorariosLivres(
 ) {
   if (semAntecedencia) return listarHorariosLivresDoSalao(data, profissionalId, itens)
   if (!itens) return []
-  const parametros = comRemarcacao(
+  const parametros = await comRemarcacao(
     { p_slug: slugDoSalao(), p_itens: itens, p_profissional_id: profissionalId, p_data: data },
     ignorarAgendamentoId,
   )
@@ -205,12 +207,14 @@ export async function criarAgendamento(dados) {
   }
   esquecerChaveDeEnvio()
   guardarMeuCodigo(resultado.dados.id, resultado.dados.codigo)
+  const naConta = await guardarNaConta([resultado.dados.codigo])
   const agendamento = traduzirAgendamento(resultado.dados, await vitrineSeDer())
   if (!agendamento) return { erro: 'erro_inesperado' }
-  return { agendamento }
+  return { agendamento, naConta }
 }
 
 export async function listarMeusAgendamentos() {
+  await codigosProntos()
   const codigos = lerMeusCodigos()
   if (codigos.length === 0) return []
   const lista = await lerDoBanco('meus_agendamentos', { p_codigos: codigos.map((item) => item.codigo) })
@@ -221,7 +225,7 @@ export async function listarMeusAgendamentos() {
 }
 
 async function alterarComCodigo(funcao, id, parametros) {
-  const codigo = codigoDoAgendamento(id)
+  const codigo = await codigoDoAgendamento(id)
   if (!codigo) return { erro: 'nao_encontrado' }
   const resultado = await executar((cliente) =>
     cliente.rpc(funcao, { p_agendamento_id: id, p_codigo: codigo, ...parametros }),
@@ -232,7 +236,7 @@ async function alterarComCodigo(funcao, id, parametros) {
 }
 
 export async function ligarLembrete(id, inscricao) {
-  const codigo = codigoDoAgendamento(id)
+  const codigo = await codigoDoAgendamento(id)
   if (!codigo) return { erro: 'nao_encontrado' }
   const resultado = await executar((cliente) =>
     cliente.rpc('ligar_lembrete', {
@@ -247,7 +251,7 @@ export async function ligarLembrete(id, inscricao) {
 }
 
 export async function desligarLembrete(id, endpoint) {
-  const codigo = codigoDoAgendamento(id)
+  const codigo = await codigoDoAgendamento(id)
   if (!codigo) return { erro: 'nao_encontrado' }
   const resultado = await executar((cliente) =>
     cliente.rpc('desligar_lembrete', { p_agendamento_id: id, p_codigo: codigo, p_endpoint: endpoint }),
@@ -256,6 +260,7 @@ export async function desligarLembrete(id, endpoint) {
 }
 
 export async function listarLembretesLigados(endpoint) {
+  await codigosProntos()
   const codigos = lerMeusCodigos()
   if (codigos.length === 0) return []
   const ids = await lerDoBanco('lembretes_ligados', { p_codigos: codigos.map((item) => item.codigo), p_endpoint: endpoint })

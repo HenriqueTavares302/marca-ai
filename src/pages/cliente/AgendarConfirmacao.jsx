@@ -289,7 +289,7 @@ function AgendarConfirmacao() {
       return
     }
 
-    terminar(resultado.agendamento, false)
+    terminar(resultado.agendamento, false, resultado.naConta === true)
   }
 
   function valorFinal(agendamento) {
@@ -305,7 +305,7 @@ function AgendarConfirmacao() {
     return textoDoValorTotal(resumo)
   }
 
-  function terminar(agendamento, remarcado) {
+  function terminar(agendamento, remarcado, naConta = false) {
     salvarUltimoAgendamento({
       id: agendamento.id,
       inicio: agendamento.inicio,
@@ -319,6 +319,7 @@ function AgendarConfirmacao() {
       pix: agendamento.pix,
       nomeDoCliente: dados.cliente && typeof dados.cliente.nome === 'string' ? dados.cliente.nome.trim().slice(0, 80) : '',
       remarcado,
+      naConta,
     })
     limparEscolha()
     encerrarRemarcacao()

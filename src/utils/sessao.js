@@ -83,18 +83,23 @@ async function encerrarNoSupabase() {
 }
 
 function erroDoLogin(error) {
+  if (error.code === 'captcha_failed') return 'verificacao_falhou'
   if (error.status === 429 || error.code === 'over_request_rate_limit') return 'muitas_tentativas'
   if (error.code === 'invalid_credentials' || error.code === 'email_not_confirmed' || error.status === 400) return 'credenciais'
   return 'sem_conexao'
 }
 
-export async function entrar(email, senha) {
+export async function entrar(email, senha, token) {
   if (erroDoEmail(email) || erroDaSenha(senha)) return { erro: 'dados_invalidos' }
   if (!supabase) return { erro: 'sem_configuracao' }
 
   let resposta
   try {
-    resposta = await supabase.auth.signInWithPassword({ email: String(email).trim(), password: senha })
+    resposta = await supabase.auth.signInWithPassword({
+      email: String(email).trim(),
+      password: senha,
+      options: { captchaToken: token || undefined },
+    })
   } catch {
     return { erro: 'sem_conexao' }
   }
@@ -116,6 +121,7 @@ export async function conferirSessao() {
     return null
   }
 
+  const tinhaCopia = lerCopia() !== null
   let sessao = null
   try {
     const { data } = await supabase.auth.getSession()
@@ -131,7 +137,7 @@ export async function conferirSessao() {
   const resultado = await buscarPerfil(sessao.user.id)
   if (resultado.erro === 'sem_conexao') return lerCopia()
   if (resultado.erro) {
-    await encerrarNoSupabase()
+    if (tinhaCopia) await encerrarNoSupabase()
     apagarCopia()
     return null
   }
@@ -155,13 +161,15 @@ export async function sair() {
   if (supabase) await encerrarNoSupabase()
 }
 
-export async function pedirLinkDeSenha(email) {
+export async function pedirLinkDeSenha(email, token) {
   if (erroDoEmail(email)) return { erro: 'dados_invalidos' }
   if (!supabase) return { erro: 'sem_configuracao' }
   try {
     const { error } = await supabase.auth.resetPasswordForEmail(String(email).trim(), {
       redirectTo: window.location.origin + '/salao/nova-senha',
+      captchaToken: token || undefined,
     })
+    if (error && error.code === 'captcha_failed') return { erro: 'verificacao_falhou' }
     if (error && (error.status === 429 || error.code === 'over_email_send_rate_limit')) return { erro: 'muitas_tentativas' }
     if (error && error.status !== 400 && error.status !== 404) return { erro: 'sem_conexao' }
   } catch {

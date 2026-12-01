@@ -1,4 +1,9 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { LogIn, UserRound } from 'lucide-react'
 import BotaoTema from './BotaoTema.jsx'
+import { contaAberta } from '../data/supabase/contaDoCliente.js'
+import { profissionalLogado } from '../utils/sessao.js'
 
 function Ornamento() {
   return (
@@ -18,6 +23,33 @@ function Ornamento() {
   )
 }
 
+function BotaoDaConta() {
+  const [conta, setConta] = useState(null)
+
+  useEffect(() => {
+    let ativo = true
+    contaAberta().then((aberta) => {
+      if (ativo) setConta(aberta)
+    })
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  if (profissionalLogado() !== null) return <span />
+
+  const Icone = conta ? UserRound : LogIn
+  return (
+    <Link
+      to={conta ? '/meus-agendamentos' : '/entrar'}
+      className="flex min-h-12 items-center gap-2 rounded-full border border-sobre-capa/30 bg-sobre-capa/10 px-4 font-semibold text-sobre-capa focus-visible:outline-sobre-capa"
+    >
+      <Icone className="size-5 shrink-0" aria-hidden="true" />
+      {conta ? 'Minha conta' : 'Entrar'}
+    </Link>
+  )
+}
+
 function CapaDoSalao({ nome, descricao, fotoUrl, carregando }) {
   return (
     <section className="relative -mx-4 -mt-4 overflow-hidden rounded-b-[2rem] bg-capa text-sobre-capa">
@@ -31,7 +63,8 @@ function CapaDoSalao({ nome, descricao, fotoUrl, carregando }) {
       )}
 
       <div className="relative flex min-h-56 flex-col justify-between gap-8 px-5 pt-4 pb-7">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-2">
+          <BotaoDaConta />
           <BotaoTema naCapa />
         </div>
 

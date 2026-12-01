@@ -14,3 +14,8 @@ entrypoint = "./functions/convidar/index.js"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/agendar/index.js"
+
+[functions.conta]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/conta/index.js"

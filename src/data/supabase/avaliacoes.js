@@ -1,5 +1,6 @@
 import { ErroDosDados } from './erros.js'
 import { executar } from './executar.js'
+import { codigosProntos } from './contaDoCliente.js'
 import { lerMeusCodigos } from './meusCodigos.js'
 
 const chaveDoLink = 'marca-ai:link-de-avaliacao'
@@ -35,6 +36,7 @@ export function esquecerTokenDoLink() {
 }
 
 export async function listarMinhasAvaliacoes() {
+  await codigosProntos()
   const codigos = lerMeusCodigos()
   if (codigos.length === 0) return []
   const resultado = await executar((c) => c.rpc('minhas_avaliacoes', { p_codigos: codigos.map((item) => item.codigo) }))
@@ -43,6 +45,7 @@ export async function listarMinhasAvaliacoes() {
 }
 
 export async function avaliarAtendimento(id, nota, comentario) {
+  await codigosProntos()
   const guardado = lerMeusCodigos().find((item) => item.id === id)
   if (!guardado) return { erro: 'nao_encontrado' }
   const resultado = await executar((c) =>

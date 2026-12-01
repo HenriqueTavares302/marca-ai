@@ -6,6 +6,9 @@ import CampoSenha from '../../components/CampoSenha.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
 import TelaDeAcesso from '../../components/TelaDeAcesso.jsx'
+import VerificacaoHumana from '../../components/VerificacaoHumana.jsx'
+import { useVerificacaoHumana } from '../../hooks/useVerificacaoHumana.js'
+import { verificacaoConfigurada } from '../../utils/verificacaoHumana.js'
 import { caminhoDeVoltaSeguro, entrar, erroDaSenha, erroDoEmail, profissionalLogado } from '../../utils/sessao.js'
 
 const mensagensDeErro = {
@@ -13,6 +16,9 @@ const mensagensDeErro = {
   sem_acesso: 'Este e-mail não tem acesso à área do salão.',
   muitas_tentativas: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.',
   sem_configuracao: 'O login ainda não está configurado neste endereço.',
+  verificacao_falhou: 'Não conseguimos confirmar que você não é um robô. Toque em Entrar de novo.',
+  precisa_de_toque: 'Toque no quadrado "Confirme que você é humano", acima do botão, e depois em Entrar.',
+  verificacao_indisponivel: 'A verificação de segurança não respondeu. Confira a internet e tente de novo.',
 }
 
 function Entrar() {
@@ -25,6 +31,7 @@ function Entrar() {
   const [tentouEntrar, setTentouEntrar] = useState(false)
   const [entrando, setEntrando] = useState(false)
   const [erroGeral, setErroGeral] = useState('')
+  const verificacao = useVerificacaoHumana('entrar-salao')
 
   if (profissionalLogado() !== null) {
     return <Navigate to={voltarPara} replace />
@@ -61,7 +68,16 @@ function Entrar() {
     }
 
     setEntrando(true)
-    const resultado = await entrar(email.trim(), senha)
+    const token = await verificacao.obterToken()
+    if (verificacaoConfigurada() && !token) {
+      setEntrando(false)
+      const toque = verificacao.precisaDeToque()
+      setErroGeral(mensagensDeErro[toque ? 'precisa_de_toque' : 'verificacao_indisponivel'])
+      if (!toque) verificacao.renovar()
+      return
+    }
+    const resultado = await entrar(email.trim(), senha, token)
+    verificacao.renovar()
     if (resultado.erro) {
       limparSenha()
       setEntrando(false)
@@ -105,6 +121,8 @@ function Entrar() {
         >
           Esqueci minha senha
         </Link>
+
+        <VerificacaoHumana verificacao={verificacao} />
 
         {erroGeral && (
           <div role="alert">

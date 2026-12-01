@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { CalendarCheck, Check, MessageCircle } from 'lucide-react'
+import { CalendarCheck, Check, MessageCircle, UserCheck } from 'lucide-react'
 import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
 import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
@@ -89,6 +89,12 @@ function AgendarSucesso() {
           />
         )}
         <LembreteDoHorario agendamentoId={ultimo.id} />
+        {ultimo.naConta === true && (
+          <p className="flex items-start gap-2">
+            <UserCheck className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+            Este agendamento também ficou guardado na sua conta.
+          </p>
+        )}
       </Card>
 
       {salao && salao.whatsapp && (

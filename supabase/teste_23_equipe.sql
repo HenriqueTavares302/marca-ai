@@ -369,7 +369,7 @@ select pg_temp.recusa('o mesmo e-mail com maiúsculas e espaços também', 'serv
   pg_temp.preparar('a0000000-0000-4000-8000-000000000001', 'carla', '  ANA@Exemplo.com '), 'email_da_equipe');
 select pg_temp.recusa('e-mail de alguém de outro salão também', 'service_role', null,
   pg_temp.preparar('a0000000-0000-4000-8000-000000000001', 'carla', 'dono.outro@exemplo.com'), 'email_da_equipe');
-select pg_temp.recusa('e-mail com conta que não é da equipe', 'service_role', null,
+select pg_temp.recusa('e-mail com conta de cliente (não é da equipe) não recebe convite', 'service_role', null,
   pg_temp.preparar('a0000000-0000-4000-8000-000000000001', 'carla', 'cliente.conta@exemplo.com'), 'email_com_conta');
 select pg_temp.confere('nenhum convite foi registrado nas recusas', (select count(*) from privado.convites) = 0);
 

@@ -11,6 +11,7 @@ import {
   QrCode,
   RotateCcw,
   Star,
+  Trash2,
 } from 'lucide-react'
 import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
 import Aviso from '../../components/Aviso.jsx'
@@ -18,6 +19,7 @@ import AvisoDaVolta from '../../components/AvisoDaVolta.jsx'
 import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
+import CartaoDaConta from '../../components/CartaoDaConta.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
 import ChipDoPix from '../../components/ChipDoPix.jsx'
 import ConviteParaInstalar from '../../components/ConviteParaInstalar.jsx'
@@ -37,7 +39,9 @@ import {
   listarMinhasAvaliacoes,
   listarProfissionaisComServicos,
 } from '../../data/consultas.js'
+import { apagarConta, codigosProntos, contaAberta, esquecerNaConta, sairDaConta } from '../../data/supabase/contaDoCliente.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
+import { mensagemDaExclusao } from '../../utils/contaDoCliente.js'
 import { detalheDoPix, txidDoAgendamento } from '../../utils/pix.js'
 import {
   dispensarAvisoDosHorariosDeTeste,
@@ -292,7 +296,7 @@ function textoDoPixNaRemocao(tudo, comPix) {
   return comPix + ' horários ainda estão com o Pix a confirmar. Depois de limpar, você não vê mais o QR Code deles aqui.'
 }
 
-function ConfirmacaoDaRemocao({ removendo, aoVoltar, aoConfirmar }) {
+function ConfirmacaoDaRemocao({ removendo, comConta, removendoAgora, aoVoltar, aoConfirmar }) {
   const { itens, tudo } = removendo
   const comPix = itens.filter(temPixParaPagar).length
   const primeiro = itens[0]
@@ -311,7 +315,10 @@ function ConfirmacaoDaRemocao({ removendo, aoVoltar, aoConfirmar }) {
           {nomesDosServicos(primeiro)}, {textoDoQuando(primeiro).dia.toLowerCase()}, {textoDoQuando(primeiro).horas}.
         </p>
       )}
-      <p className="text-texto-suave">Sai só deste aparelho e não dá para trazer de volta. O salão continua com o registro.</p>
+      <p className="text-texto-suave">
+        {comConta ? 'Sai deste aparelho e da sua conta' : 'Sai só deste aparelho'} e não dá para trazer de volta. O salão
+        continua com o registro.
+      </p>
       {comPix > 0 && (
         <p className="flex items-start gap-2 rounded-2xl border-2 border-perigo p-3">
           <QrCode className="mt-0.5 size-5 shrink-0 text-perigo" aria-hidden="true" />
@@ -322,8 +329,8 @@ function ConfirmacaoDaRemocao({ removendo, aoVoltar, aoConfirmar }) {
         <Botao variante="secundario" larguraTotal aoClicar={aoVoltar}>
           Voltar
         </Botao>
-        <Botao variante="perigo" larguraTotal aoClicar={aoConfirmar}>
-          <ListX className="size-5" aria-hidden="true" />
+        <Botao variante="perigo" larguraTotal carregando={removendoAgora} aoClicar={aoConfirmar}>
+          {!removendoAgora && <ListX className="size-5" aria-hidden="true" />}
           {tudo ? 'Limpar histórico' : 'Remover da lista'}
         </Botao>
       </div>
@@ -346,6 +353,10 @@ function MeusAgendamentos() {
   const [avaliando, setAvaliando] = useState(null)
   const [enviandoAvaliacao, setEnviandoAvaliacao] = useState(false)
   const [erroDaAvaliacao, setErroDaAvaliacao] = useState('')
+  const [removendoAgora, setRemovendoAgora] = useState(false)
+  const [saindo, setSaindo] = useState(false)
+  const [apagandoConta, setApagandoConta] = useState(false)
+  const [confirmarExclusao, setConfirmarExclusao] = useState(false)
 
   useEffect(() => {
     encerrarRemarcacao()
@@ -354,13 +365,15 @@ function MeusAgendamentos() {
   useEffect(() => {
     async function carregar() {
       try {
-        const [lista, salao, profissionais, avaliacoes] = await Promise.all([
+        const sincronia = await codigosProntos()
+        const [lista, salao, profissionais, avaliacoes, conta] = await Promise.all([
           listarMeusAgendamentos(),
           buscarSalao(),
           listarProfissionaisComServicos(),
           listarMinhasAvaliacoes().catch(() => []),
+          contaAberta(),
         ])
-        setDados({ lista, salao, profissionais, avaliacoes, agora: Date.now() })
+        setDados({ lista, salao, profissionais, avaliacoes, conta, contaFalhou: Boolean(conta && sincronia.erro), agora: Date.now() })
         setErro(null)
       } catch (problema) {
         setErro(codigoDoProblema(problema))
@@ -403,16 +416,50 @@ function MeusAgendamentos() {
     setVersao(versao + 1)
   }
 
-  function confirmarRemocao() {
+  async function confirmarRemocao() {
     const ids = removendo.itens.map((agendamento) => agendamento.id)
     const tudo = removendo.tudo
+    setRemovendoAgora(true)
+    const tirouDaConta = await esquecerNaConta(ids)
+    setRemovendoAgora(false)
     setRemovendo(null)
+    if (!tirouDaConta) {
+      setAviso({
+        id: Date.now(),
+        tipo: 'erro',
+        mensagem: 'Não conseguimos tirar da sua conta. Confira a internet e tente de novo.',
+      })
+      return
+    }
     if (!esquecerMeusCodigos(ids)) {
       setAviso({ id: Date.now(), tipo: 'erro', mensagem: 'Não conseguimos remover. Tente de novo.' })
       return
     }
     setDados({ ...dados, lista: dados.lista.filter((agendamento) => !ids.includes(agendamento.id)) })
     setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: tudo ? 'Histórico limpo.' : 'Removido da lista.' })
+  }
+
+  async function sairDaMinhaConta() {
+    setSaindo(true)
+    await sairDaConta()
+    setSaindo(false)
+    setDados(null)
+    setVersao(versao + 1)
+    setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: 'Você saiu da sua conta. Ficam aqui só os horários deste aparelho.' })
+  }
+
+  async function apagarMinhaConta() {
+    setApagandoConta(true)
+    const resultado = await apagarConta()
+    setApagandoConta(false)
+    setConfirmarExclusao(false)
+    if (resultado.erro) {
+      setAviso({ id: Date.now(), tipo: 'erro', mensagem: mensagemDaExclusao(resultado.erro) })
+      return
+    }
+    setDados(null)
+    setVersao(versao + 1)
+    setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: 'Sua conta foi apagada. Os horários deste aparelho continuam aqui.' })
   }
 
   function remarcar(agendamento) {
@@ -465,7 +512,7 @@ function MeusAgendamentos() {
     )
   }
 
-  const { lista, salao, agora, avaliacoes } = dados
+  const { lista, salao, agora, avaliacoes, conta, contaFalhou } = dados
   const futuros = lista.filter(
     (agendamento) => agendamento.status === 'agendado' && new Date(agendamento.fim).getTime() > agora,
   )
@@ -476,6 +523,57 @@ function MeusAgendamentos() {
       <AvisoDaVolta texto={avisoDaVolta} />
       {avisoDeTeste && <AvisoDosHorariosDeTeste salao={salao} aoFechar={fecharAvisoDeTeste} />}
       <ConviteParaInstalar />
+      {contaFalhou && (
+        <Card>
+          <p role="alert" className="flex items-start gap-2 font-semibold">
+            <Info className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+            Não conseguimos trazer os horários da sua conta agora. Mostramos só os deste aparelho.
+          </p>
+          <Botao
+            variante="secundario"
+            larguraTotal
+            aoClicar={() => {
+              setDados(null)
+              setVersao(versao + 1)
+            }}
+          >
+            <RotateCcw className="size-5" aria-hidden="true" />
+            Tentar de novo
+          </Botao>
+        </Card>
+      )}
+    </>
+  )
+  const partesDaConta = (
+    <>
+      <CartaoDaConta conta={conta} saindo={saindo} aoSair={sairDaMinhaConta} />
+      {conta && (
+        <Botao variante="secundario" larguraTotal aoClicar={() => setConfirmarExclusao(true)}>
+          <Trash2 className="size-5" aria-hidden="true" />
+          Apagar minha conta
+        </Botao>
+      )}
+      <Dialogo aberto={confirmarExclusao} titulo="Apagar sua conta?" aoFechar={() => setConfirmarExclusao(false)}>
+        {confirmarExclusao && conta && (
+          <>
+            <p>
+              O login com o e-mail <span className="font-semibold break-all">{conta.email}</span> é apagado, e os horários
+              deixam de aparecer em outros aparelhos.
+            </p>
+            <p className="text-texto-suave">
+              Os horários marcados neste aparelho continuam aqui, e o salão continua com o registro dos agendamentos.
+            </p>
+            <div className="flex flex-col gap-2">
+              <Botao variante="secundario" larguraTotal aoClicar={() => setConfirmarExclusao(false)}>
+                Voltar
+              </Botao>
+              <Botao variante="perigo" larguraTotal carregando={apagandoConta} aoClicar={apagarMinhaConta}>
+                Apagar minha conta
+              </Botao>
+            </div>
+          </>
+        )}
+      </Dialogo>
     </>
   )
 
@@ -484,7 +582,11 @@ function MeusAgendamentos() {
       <>
         {avisosDoTopo}
         <Card>
-          <p className="font-semibold">Você ainda não tem horários marcados neste aparelho.</p>
+          <p className="font-semibold">
+            {conta
+              ? 'Você ainda não tem horários marcados neste aparelho nem na sua conta.'
+              : 'Você ainda não tem horários marcados neste aparelho.'}
+          </p>
           <p className="text-texto-suave">Quando você agendar por aqui, seus horários aparecem nesta tela.</p>
           <Botao para="/servicos" larguraTotal grande>
             <CalendarPlus className="size-6" aria-hidden="true" />
@@ -492,6 +594,7 @@ function MeusAgendamentos() {
           </Botao>
         </Card>
         <MinhasEsperas aoAvisar={setAviso} />
+        {partesDaConta}
         <Aviso aviso={aviso} definirAviso={setAviso} />
       </>
     )
@@ -515,7 +618,9 @@ function MeusAgendamentos() {
   return (
     <>
       {avisosDoTopo}
-      <p className="text-texto-suave">Mostramos os horários marcados neste aparelho.</p>
+      <p className="text-texto-suave">
+        {conta ? 'Mostramos os horários marcados neste aparelho e os da sua conta.' : 'Mostramos os horários marcados neste aparelho.'}
+      </p>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-2xl font-semibold">Próximo horário</h2>
@@ -570,6 +675,8 @@ function MeusAgendamentos() {
         </section>
       )}
 
+      {partesDaConta}
+
       <PainelInferior
         aberto={Boolean(avaliando)}
         titulo="Como foi?"
@@ -613,7 +720,13 @@ function MeusAgendamentos() {
         aoFechar={() => setRemovendo(null)}
       >
         {removendo && (
-          <ConfirmacaoDaRemocao removendo={removendo} aoVoltar={() => setRemovendo(null)} aoConfirmar={confirmarRemocao} />
+          <ConfirmacaoDaRemocao
+            removendo={removendo}
+            comConta={Boolean(conta)}
+            removendoAgora={removendoAgora}
+            aoVoltar={() => setRemovendo(null)}
+            aoConfirmar={confirmarRemocao}
+          />
         )}
       </Dialogo>
 

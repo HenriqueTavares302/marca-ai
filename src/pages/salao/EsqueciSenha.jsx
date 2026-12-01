@@ -4,11 +4,17 @@ import Botao from '../../components/Botao.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
 import TelaDeAcesso from '../../components/TelaDeAcesso.jsx'
+import VerificacaoHumana from '../../components/VerificacaoHumana.jsx'
+import { useVerificacaoHumana } from '../../hooks/useVerificacaoHumana.js'
+import { verificacaoConfigurada } from '../../utils/verificacaoHumana.js'
 import { erroDoEmail, pedirLinkDeSenha } from '../../utils/sessao.js'
 
 const mensagensDeErro = {
   muitas_tentativas: 'Já enviamos vários links agora há pouco. Espere alguns minutos e tente de novo.',
   sem_configuracao: 'O login ainda não está configurado neste endereço.',
+  verificacao_falhou: 'Não conseguimos confirmar que você não é um robô. Toque em Enviar link de novo.',
+  precisa_de_toque: 'Toque no quadrado "Confirme que você é humano", acima do botão, e depois em Enviar link.',
+  verificacao_indisponivel: 'A verificação de segurança não respondeu. Confira a internet e tente de novo.',
 }
 
 function EsqueciSenha() {
@@ -18,6 +24,7 @@ function EsqueciSenha() {
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [erroGeral, setErroGeral] = useState('')
+  const verificacao = useVerificacaoHumana('recuperar-senha')
 
   const erroEmail = erroDoEmail(email)
   const erroEmailVisivel = tocado || tentou ? erroEmail : ''
@@ -32,7 +39,16 @@ function EsqueciSenha() {
       return
     }
     setEnviando(true)
-    const resultado = await pedirLinkDeSenha(email.trim())
+    const token = await verificacao.obterToken()
+    if (verificacaoConfigurada() && !token) {
+      setEnviando(false)
+      const toque = verificacao.precisaDeToque()
+      setErroGeral(mensagensDeErro[toque ? 'precisa_de_toque' : 'verificacao_indisponivel'])
+      if (!toque) verificacao.renovar()
+      return
+    }
+    const resultado = await pedirLinkDeSenha(email.trim(), token)
+    verificacao.renovar()
     setEnviando(false)
     if (resultado.erro) {
       setErroGeral(mensagensDeErro[resultado.erro] || 'Não conseguimos enviar agora. Confira a internet e tente de novo.')
@@ -75,6 +91,8 @@ function EsqueciSenha() {
             autoCompletar="username"
             limite={120}
           />
+
+          <VerificacaoHumana verificacao={verificacao} />
 
           {erroGeral && (
             <div role="alert">

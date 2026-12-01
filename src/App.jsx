@@ -7,6 +7,7 @@ import AgendarConfirmacao from './pages/cliente/AgendarConfirmacao.jsx'
 import AgendarDados from './pages/cliente/AgendarDados.jsx'
 import AgendarHorario from './pages/cliente/AgendarHorario.jsx'
 import AgendarSucesso from './pages/cliente/AgendarSucesso.jsx'
+import EntrarCliente from './pages/cliente/EntrarCliente.jsx'
 import Avaliar from './pages/cliente/Avaliar.jsx'
 import Inicio from './pages/cliente/Inicio.jsx'
 import MeusAgendamentos from './pages/cliente/MeusAgendamentos.jsx'
@@ -54,6 +55,7 @@ const rotas = createBrowserRouter(
         <Route path="/avaliar/:token" element={<Avaliar />} />
       </Route>
 
+      <Route path="/entrar" element={<EntrarCliente />} />
       <Route path="/salao/entrar" element={<Entrar />} />
       <Route path="/salao/esqueci-senha" element={<EsqueciSenha />} />
       <Route path="/salao/nova-senha" element={<NovaSenha />} />

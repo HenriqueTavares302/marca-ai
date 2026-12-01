@@ -6,6 +6,8 @@ const limite = 50
 const formatoDoCodigo = /^[0-9a-f]{64}$/
 const trintaDiasEmMs = 30 * 24 * 60 * 60 * 1000
 
+let codigosDaConta = []
+
 function valido(item) {
   return item && Number.isInteger(item.id) && item.id > 0 && formatoDoCodigo.test(String(item.codigo))
 }
@@ -19,7 +21,7 @@ function gravar(lista) {
   }
 }
 
-export function lerMeusCodigos() {
+export function lerCodigosDoAparelho() {
   try {
     const salvo = JSON.parse(localStorage.getItem(chave))
     return Array.isArray(salvo) ? salvo.filter(valido) : []
@@ -28,21 +30,38 @@ export function lerMeusCodigos() {
   }
 }
 
+export function lerMeusCodigos() {
+  const doAparelho = lerCodigosDoAparelho()
+  const ids = new Set(doAparelho.map((item) => item.id))
+  return [...doAparelho, ...codigosDaConta.filter((item) => !ids.has(item.id))]
+}
+
+export function definirCodigosDaConta(lista) {
+  const vistos = new Set()
+  codigosDaConta = (Array.isArray(lista) ? lista : []).filter((item) => {
+    if (!valido(item) || vistos.has(item.id)) return false
+    vistos.add(item.id)
+    return true
+  })
+}
+
 export function guardarMeuCodigo(id, codigo) {
   const novo = { id, codigo }
   if (!valido(novo)) return false
-  const lista = lerMeusCodigos().filter((item) => item.id !== id)
+  const lista = lerCodigosDoAparelho().filter((item) => item.id !== id)
   lista.push(novo)
   return gravar(lista.slice(-limite))
 }
 
 export function esquecerCodigosAntigos(agendamentosDoBanco, agora = Date.now()) {
   const encontrados = new Map(agendamentosDoBanco.map((agendamento) => [agendamento.id, agendamento]))
-  const lista = lerMeusCodigos().filter((item) => {
+  function continua(item) {
     const agendamento = encontrados.get(item.id)
     return agendamento && new Date(agendamento.inicio).getTime() >= agora - trintaDiasEmMs
-  })
+  }
+  const lista = lerCodigosDoAparelho().filter(continua)
   gravar(lista)
+  codigosDaConta = codigosDaConta.filter(continua)
   return lista
 }
 
@@ -85,5 +104,6 @@ export function dispensarAvisoDosHorariosDeTeste() {
 
 export function esquecerMeusCodigos(ids) {
   const tirar = new Set(ids)
-  return gravar(lerMeusCodigos().filter((item) => !tirar.has(item.id)))
+  codigosDaConta = codigosDaConta.filter((item) => !tirar.has(item.id))
+  return gravar(lerCodigosDoAparelho().filter((item) => !tirar.has(item.id)))
 }

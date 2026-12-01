@@ -63,7 +63,8 @@ export function erroDoEmailDoConvite(texto) {
 
 const mensagensDaEquipe = {
   convites_demais: 'Limite de convites de hoje: até 3 por profissional e 10 no salão. Tente de novo amanhã.',
-  email_com_conta: 'Este e-mail já tem uma conta. Peça para a pessoa usar outro e-mail ou fale com o suporte.',
+  email_com_conta:
+    'Este e-mail já tem uma conta no app, talvez de cliente. Peça para a pessoa apagar a conta em Meus agendamentos ou use outro e-mail.',
   email_da_equipe: 'Este e-mail já tem acesso ao salão.',
   email_invalido: 'Confira o e-mail: ele precisa ter @ e um domínio, como nome@exemplo.com.',
   envios_demais: 'O salão chegou ao limite de e-mails desta hora. Tente de novo mais tarde.',
