@@ -1,0 +1,6 @@
+<h2>Crie uma nova senha</h2>
+<p>Recebemos um pedido para trocar a senha da sua conta de profissional no Marca Aí.</p>
+<p>Toque no botão para criar a nova senha. O link vale por 1 hora e só pode ser usado uma vez.</p>
+<p><a href="{{ .SiteURL }}/salao/nova-senha?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;padding:12px 24px;background:#1f4d3a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">Criar nova senha</a></p>
+<p>Se o botão não funcionar, copie este endereço no navegador:<br>{{ .SiteURL }}/salao/nova-senha?token_hash={{ .TokenHash }}&type=recovery</p>
+<p>Se você não pediu para trocar a senha, pode ignorar este e-mail: a senha atual continua valendo.</p>

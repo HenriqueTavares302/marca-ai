@@ -1,0 +1,9 @@
+Modelos de e-mail do Supabase Auth (Authentication → Emails → Templates), iguais nos dois projetos.
+Remetente (SMTP Settings): Sender name "Marca Aí" na produção e "Marca Aí (teste)" no marca-ai-teste; Sender email igual ao Username, a mesma conta do Gmail.
+
+Invite user       | convite.html               | Convite para a equipe do {{ .Data.salao }}
+Reset Password    | nova_senha.html            | Crie uma nova senha no Marca Aí
+Confirm signup    | codigo_primeira_vez.html   | {{ .Token }} é o seu código para entrar no Marca Aí
+Magic Link        | codigo.html                | {{ .Token }} é o seu código para entrar no Marca Aí
+Change Email      | troca_de_email.html        | Confirme o novo e-mail no Marca Aí
+Reauthentication  | confirmar_identidade.html  | {{ .Token }} é o seu código para confirmar que é você no Marca Aí
