@@ -22,7 +22,7 @@ function plural(quantidade, singular, pluralDaPalavra) {
 function CardDeNumero({ titulo, valor, detalhe, largo = false }) {
   return (
     <div
-      className={`flex flex-col gap-1 rounded-2xl border-2 border-borda bg-superficie p-3 ${largo ? 'col-span-2' : ''}`}
+      className={`flex flex-col gap-1 rounded-2xl border-2 border-borda bg-superficie p-3 ${largo ? 'col-span-full' : ''}`}
     >
       <span className="text-texto-suave">{titulo}</span>
       <span className={`font-semibold ${largo ? 'text-3xl' : 'text-2xl'}`}>{valor}</span>
@@ -204,7 +204,7 @@ function Resumo() {
 
       {carregado && !resumo.vazio && (
         <>
-          <section className="grid grid-cols-2 gap-3" aria-label="Números do período">
+          <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3" aria-label="Números do período">
             <CardDeNumero
               largo
               titulo="Faturamento"
@@ -320,7 +320,7 @@ function Resumo() {
           {!soEu && (
             <section className="flex flex-col gap-3">
               <h2 className="text-2xl font-semibold">Por profissional</h2>
-              <ul className="grid grid-cols-2 gap-3">
+              <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
                 {resumo.porProfissional.map((profissional) => (
                   <li key={profissional.id} className="flex flex-col gap-1 rounded-2xl border-2 border-borda bg-superficie p-3">
                     <span className="font-semibold">{profissional.nome.split(' ')[0]}</span>

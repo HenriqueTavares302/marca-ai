@@ -9,7 +9,7 @@ function CaixaDoAviso({ aviso, aoFechar, alto }) {
 
   return (
     <div
-      className={`fixed inset-x-4 ${alto ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(5rem+env(safe-area-inset-bottom))]'} z-20 mx-auto flex max-w-md flex-col gap-2 rounded-2xl border-2 bg-superficie py-2 pr-2 pl-4 text-texto shadow-lg ${corDaBorda}`}
+      className={`fixed inset-x-4 ${alto ? 'bottom-[calc(9.5rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(5rem+env(safe-area-inset-bottom))]'} z-20 mx-auto flex max-w-md md:left-[calc(16rem+1rem)] flex-col gap-2 rounded-2xl border-2 bg-superficie py-2 pr-2 pl-4 text-texto shadow-lg ${corDaBorda}`}
     >
       <div className="flex items-center gap-3">
         <Icone className={`size-6 shrink-0 ${corDoIcone}`} aria-hidden="true" />

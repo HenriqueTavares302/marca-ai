@@ -34,11 +34,11 @@ function PainelInferior({ aberto, titulo, subtitulo, aoFechar, children }) {
       onClose={aoFecharPainel}
       onClick={fecharAoTocarFora}
       aria-labelledby={idDoTitulo}
-      className="mx-auto mt-auto mb-0 max-h-[90vh] w-full max-w-lg rounded-t-3xl bg-superficie p-0 text-texto backdrop:bg-capa/60"
+      className="mx-auto mt-auto mb-0 max-h-[90vh] w-full max-w-lg rounded-t-3xl bg-superficie p-0 text-texto backdrop:bg-capa/60 md:my-auto md:w-[calc(100%-2rem)] md:rounded-3xl"
     >
       {aberto && (
-        <div className="flex flex-col gap-4 px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          <span className="mx-auto h-1.5 w-12 rounded-full bg-borda" aria-hidden="true" />
+        <div className="flex flex-col gap-4 px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-5 md:pt-5 md:pb-5">
+          <span className="mx-auto h-1.5 w-12 rounded-full bg-borda md:hidden" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 id={idDoTitulo} className="text-2xl font-semibold">

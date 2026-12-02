@@ -143,8 +143,8 @@ function Bloqueios() {
       ))}
 
       <div className="h-20" aria-hidden="true" />
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-borda bg-superficie">
-        <div className="mx-auto max-w-lg px-4 py-3">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-borda bg-superficie md:bottom-0 md:left-64">
+        <div className="mx-auto max-w-lg px-4 py-3 md:max-w-(--largura)">
           <Botao para="/salao/configuracoes/bloqueios/novo" larguraTotal grande>
             <Plus className="size-6" aria-hidden="true" />
             Novo bloqueio

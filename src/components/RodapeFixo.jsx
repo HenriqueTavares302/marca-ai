@@ -21,9 +21,9 @@ function RodapeFixo({ children }) {
       <div
         ref={rodape}
         id="rodape-fixo"
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-10 border-t md:left-64 border-borda bg-superficie pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="mx-auto flex max-w-lg flex-col gap-2 px-4 py-3">{children}</div>
+        <div className="mx-auto flex max-w-lg flex-col gap-2 px-4 py-3 md:max-w-(--largura)">{children}</div>
       </div>
     </>
   )

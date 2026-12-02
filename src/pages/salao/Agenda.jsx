@@ -469,7 +469,7 @@ function Agenda() {
   return (
     <>
       <div className="sticky top-16 z-[5] -mx-4 -mt-4 border-b border-borda bg-fundo px-4 py-2">
-        <div className="mx-auto flex max-w-lg items-center gap-2">
+        <div className="mx-auto flex max-w-lg items-center gap-2 md:max-w-none">
           <button
             type="button"
             onClick={() => setData((atual) => somarDias(atual, -1))}
@@ -679,8 +679,8 @@ function Agenda() {
         <div className="h-24" aria-hidden="true" />
       </section>
 
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-borda bg-superficie">
-        <div className="mx-auto max-w-lg px-4 py-3">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-borda bg-superficie md:bottom-0 md:left-64">
+        <div className="mx-auto max-w-lg px-4 py-3 md:max-w-(--largura)">
           <Botao para="/salao/novo" larguraTotal grande>
             <Plus className="size-6" aria-hidden="true" />
             Novo agendamento

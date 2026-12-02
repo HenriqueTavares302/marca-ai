@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 
 function Cabecalho({ titulo, aoVoltar, acao }) {
   return (
-    <header className="sticky top-0 z-10 flex min-h-16 items-center gap-2 border-b border-borda bg-fundo px-2">
+    <header className="sticky top-0 z-10 flex min-h-16 items-center gap-2 border-b border-borda bg-fundo px-2 md:px-[max(0.5rem,calc((100%_-_var(--largura,32rem))/2_+_0.5rem))]">
       {aoVoltar && (
         <button
           type="button"
