@@ -4,6 +4,7 @@ import {
   chaveDoSiteDaVerificacao,
   tamanhoDaCaixinha,
   temaDaCaixinha,
+  tokenAindaVale,
   verificacaoConfigurada,
 } from '../utils/verificacaoHumana.js'
 
@@ -13,6 +14,7 @@ export function useVerificacaoHumana(acao) {
   const [versao, setVersao] = useState(0)
   const widget = useRef(null)
   const token = useRef(null)
+  const horaDoToken = useRef(null)
   const situacao = useRef(estado)
   const esperando = useRef([])
 
@@ -23,6 +25,7 @@ export function useVerificacaoHumana(acao) {
 
   function entregar(valor) {
     token.current = valor
+    horaDoToken.current = valor ? Date.now() : null
     const lista = esperando.current
     esperando.current = []
     lista.forEach((avisar) => avisar(valor))
@@ -48,6 +51,7 @@ export function useVerificacaoHumana(acao) {
           },
           'expired-callback': () => {
             token.current = null
+            horaDoToken.current = null
           },
           'error-callback': () => {
             mudarEstado('erro')
@@ -73,10 +77,21 @@ export function useVerificacaoHumana(acao) {
     }
   }, [acao, versao, elemento])
 
+  useEffect(() => {
+    if (!verificacaoConfigurada()) return
+    function aoVoltarParaAPagina() {
+      if (document.visibilityState !== 'visible') return
+      if (situacao.current === 'erro' || (token.current && !tokenAindaVale(horaDoToken.current))) renovar()
+    }
+    document.addEventListener('visibilitychange', aoVoltarParaAPagina)
+    return () => document.removeEventListener('visibilitychange', aoVoltarParaAPagina)
+  })
+
   function obterToken(limite = 15000) {
     if (!verificacaoConfigurada()) return Promise.resolve(null)
-    if (token.current) return Promise.resolve(token.current)
-    if (situacao.current === 'interacao' || situacao.current === 'erro') return Promise.resolve(null)
+    if (token.current && tokenAindaVale(horaDoToken.current)) return Promise.resolve(token.current)
+    if (situacao.current === 'interacao') return Promise.resolve(null)
+    if (token.current || situacao.current === 'erro') renovar()
     return new Promise((resolver) => {
       const relogio = setTimeout(() => {
         esperando.current = esperando.current.filter((avisar) => avisar !== responder)
@@ -96,6 +111,7 @@ export function useVerificacaoHumana(acao) {
 
   function renovar() {
     token.current = null
+    horaDoToken.current = null
     mudarEstado('carregando')
     if (widget.current !== null && window.turnstile) {
       window.turnstile.reset(widget.current)
