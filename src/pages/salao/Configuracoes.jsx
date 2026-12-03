@@ -74,12 +74,12 @@ function Configuracoes() {
   return (
     <>
       <nav aria-label="Ajustes">
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
           {itensDoMenu.filter((item) => !item.soDono || papelLogado() === 'dono').map((item) => (
             <li key={item.caminho}>
               <Link
                 to={item.caminho}
-                className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3"
+                className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3 lg:h-full"
               >
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-capa text-destaque">
                   <item.icone className="size-6" aria-hidden="true" />
@@ -97,7 +97,7 @@ function Configuracoes() {
               <button
                 type="button"
                 onClick={() => setInstalarAberto(true)}
-                className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3 text-left"
+                className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3 text-left lg:h-full"
               >
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-capa text-destaque">
                   <Smartphone className="size-6" aria-hidden="true" />

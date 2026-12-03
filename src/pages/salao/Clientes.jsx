@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { ChevronRight, Search, UserPlus } from 'lucide-react'
+import { Link, useLocation, useMatch, useOutlet } from 'react-router-dom'
+import { ChevronRight, Search, UserPlus, UserSearch } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
@@ -13,6 +13,7 @@ import HoraDeVoltar from '../../components/HoraDeVoltar.jsx'
 import { buscarSalao, listarClientesDoSalao, listarProfissionaisAtivos } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { useRetornos } from '../../hooks/useRetornos.js'
+import { useTelaGrande } from '../../hooks/useTelaGrande.js'
 import {
   filtrarClientes,
   formatarCelular,
@@ -25,11 +26,13 @@ import { hojeEmSaoPaulo } from '../../utils/fuso.js'
 import { retornosParaAvisar } from '../../utils/retorno.js'
 import { mostrarEscolhaDeProfissional, papelLogado } from '../../utils/sessao.js'
 
-function Clientes() {
+function ListaDeClientes({ aoLado = false, selecionadoId = null }) {
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
   const location = useLocation()
   const [hoje] = useState(hojeEmSaoPaulo)
   const [clientes, setClientes] = useState(null)
+  const [versao, setVersao] = useState(0)
+  const [chaveVista, setChaveVista] = useState(location.key)
   const [busca, setBusca] = useState('')
   const [ordem, setOrdem] = useState('nome')
   const [salao, setSalao] = useState(null)
@@ -47,7 +50,22 @@ function Clientes() {
       setClientes(await listarClientesDoSalao())
     }
     carregar().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
-  }, [])
+  }, [versao])
+
+  if (location.key !== chaveVista) {
+    setChaveVista(location.key)
+    if (location.state && typeof location.state.aviso === 'string') {
+      setAviso({ id: location.key, tipo: 'sucesso', mensagem: location.state.aviso })
+      setVersao((atual) => atual + 1)
+    }
+  }
+
+  useEffect(() => {
+    const focarCliente = location.state && location.state.focarCliente
+    if (!Number.isInteger(focarCliente)) return
+    const link = document.getElementById('cliente-' + focarCliente)
+    if (link) link.focus()
+  }, [location.key, location.state])
 
   useEffect(() => {
     async function carregarSalao() {
@@ -130,7 +148,9 @@ function Clientes() {
             <li key={cliente.id}>
               <Link
                 to={'/salao/clientes/' + cliente.id}
-                className="flex min-h-12 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3"
+                id={aoLado ? 'cliente-' + cliente.id : undefined}
+                aria-current={selecionadoId === cliente.id ? 'page' : undefined}
+                className={`flex min-h-12 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3${selecionadoId === cliente.id ? ' ring-4 ring-principal' : ''}`}
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-semibold">{cliente.nome}</span>
@@ -170,6 +190,31 @@ function Clientes() {
 
       <Aviso aviso={aviso} definirAviso={setAviso} alto />
     </>
+  )
+}
+
+function Clientes() {
+  const ficha = useOutlet()
+  const telaGrande = useTelaGrande()
+  const daFicha = useMatch('/salao/clientes/:id')
+  const selecionadoId = daFicha ? Number(daFicha.params.id) : null
+
+  if (!telaGrande) return ficha || <ListaDeClientes />
+
+  return (
+    <div className="grid grid-cols-[minmax(0,22rem)_minmax(0,1fr)] items-start gap-6">
+      <div className="sticky top-20 -m-1 flex max-h-[calc(100dvh-11rem)] flex-col gap-6 overflow-y-auto p-1">
+        <ListaDeClientes aoLado selecionadoId={selecionadoId} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        {ficha || (
+          <section className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-borda p-6 text-center text-texto-suave">
+            <UserSearch className="size-8" aria-hidden="true" />
+            <p>Escolha um cliente para ver a ficha.</p>
+          </section>
+        )}
+      </div>
+    </div>
   )
 }
 

@@ -5,9 +5,9 @@ import LayoutDaArea from '../components/LayoutDaArea.jsx'
 import { aoSairDaConta, conferirSessao, profissionalLogado } from '../utils/sessao.js'
 
 const itensDoSalao = [
-  { caminho: '/salao', rotulo: 'Agenda', titulo: 'Agenda', icone: CalendarDays, exato: true },
+  { caminho: '/salao', rotulo: 'Agenda', titulo: 'Agenda', icone: CalendarDays, exato: true, largo: true },
   { caminho: '/salao/servicos', rotulo: 'Serviços', titulo: 'Serviços do salão', icone: Scissors },
-  { caminho: '/salao/clientes', rotulo: 'Clientes', titulo: 'Clientes', icone: Users },
+  { caminho: '/salao/clientes', rotulo: 'Clientes', titulo: 'Clientes', icone: Users, largo: true },
   { caminho: '/salao/configuracoes', rotulo: 'Ajustes', titulo: 'Configurações', icone: Settings },
   {
     caminho: '/salao/novo',
@@ -60,6 +60,7 @@ const itensDoSalao = [
     caminho: '/salao/clientes/:id',
     titulo: 'Cliente',
     foraDaBarra: true,
+    largo: true,
     comVoltar: true,
     voltarPara: '/salao/clientes',
   },

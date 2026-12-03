@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { CalendarPlus, ClipboardList, LockKeyhole, MessageCircle, Pencil, Phone, UserX } from 'lucide-react'
+import { CalendarPlus, ClipboardList, LockKeyhole, MessageCircle, Pencil, Phone, UserX, X } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
@@ -14,6 +14,7 @@ import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
 import RetornoDoCliente from '../../components/RetornoDoCliente.jsx'
 import { buscarFichaDoCliente, buscarRetornoDoCliente, buscarSalao, removerDadosDoCliente } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { useTelaGrande } from '../../hooks/useTelaGrande.js'
 import { papelLogado } from '../../utils/sessao.js'
 import { textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
 import { formatarCelular } from '../../utils/cliente.js'
@@ -84,6 +85,9 @@ function FichaDoCliente() {
   const [abertoId, setAbertoId] = useState(null)
   const [removendo, setRemovendo] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const telaGrande = useTelaGrande()
+  const nomeRef = useRef(null)
+  const focado = useRef(null)
   const [aviso, setAviso] = useState(() =>
     location.state && typeof location.state.aviso === 'string'
       ? { id: Date.now(), tipo: 'sucesso', mensagem: location.state.aviso }
@@ -103,6 +107,12 @@ function FichaDoCliente() {
     }
     carregar().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
   }, [id, versao])
+
+  useEffect(() => {
+    if (!telaGrande || !ficha || ficha.cliente.id !== id || focado.current === id) return
+    focado.current = id
+    if (nomeRef.current) nomeRef.current.focus()
+  }, [telaGrande, ficha, id])
 
   if (erroAoCarregar) {
     return <ErroAoCarregar codigo={erroAoCarregar} aoTentarDeNovo={() => window.location.reload()} />
@@ -175,9 +185,23 @@ function FichaDoCliente() {
   return (
     <>
       <section className="flex flex-col gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold">{cliente.nome}</h2>
-          <p className="text-texto-suave">{cliente.telefone ? formatarCelular(cliente.telefone) : 'Sem celular'}</p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 ref={nomeRef} tabIndex={-1} className="text-2xl font-semibold">
+              {cliente.nome}
+            </h2>
+            <p className="text-texto-suave">{cliente.telefone ? formatarCelular(cliente.telefone) : 'Sem celular'}</p>
+          </div>
+          {telaGrande && (
+            <button
+              type="button"
+              onClick={() => navegar('/salao/clientes', { state: { focarCliente: cliente.id } })}
+              aria-label="Voltar para a lista"
+              className="flex size-12 shrink-0 items-center justify-center rounded-full"
+            >
+              <X className="size-6" aria-hidden="true" />
+            </button>
+          )}
         </div>
         {cliente.telefone ? (
           <div className="grid grid-cols-2 gap-2">

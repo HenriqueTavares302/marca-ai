@@ -1,5 +1,18 @@
-import { useState } from 'react'
-import { CircleCheck, CircleX, EyeOff, ImagePlus, MessageCircle, MessageSquareText, Phone, QrCode, RotateCcw, UserX } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import {
+  CalendarSearch,
+  CircleCheck,
+  CircleX,
+  EyeOff,
+  ImagePlus,
+  MessageCircle,
+  MessageSquareText,
+  Phone,
+  QrCode,
+  RotateCcw,
+  UserX,
+  X,
+} from 'lucide-react'
 import AvaliacaoDoAtendimento from './AvaliacaoDoAtendimento.jsx'
 import BlocoDoPix from './BlocoDoPix.jsx'
 import Botao from './Botao.jsx'
@@ -303,7 +316,57 @@ function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar }) {
   )
 }
 
-function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverDaAgenda }) {
+function PainelAoLado({ chave, titulo, subtitulo, vazio, aoFechar, children }) {
+  const tituloRef = useRef(null)
+  const quemAbriu = useRef(null)
+  const idDoTitulo = useId()
+
+  useEffect(() => {
+    if (chave === null) return
+    quemAbriu.current = document.activeElement
+    if (tituloRef.current) tituloRef.current.focus()
+  }, [chave])
+
+  function fechar() {
+    const anterior = quemAbriu.current
+    quemAbriu.current = null
+    aoFechar()
+    if (anterior && document.contains(anterior)) anterior.focus()
+  }
+
+  if (chave === null) {
+    return (
+      <section className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-borda p-6 text-center text-texto-suave">
+        <CalendarSearch className="size-8" aria-hidden="true" />
+        <p>{vazio}</p>
+      </section>
+    )
+  }
+
+  return (
+    <section aria-labelledby={idDoTitulo} className="flex flex-col gap-4 rounded-3xl border-2 border-borda bg-superficie p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={idDoTitulo} ref={tituloRef} tabIndex={-1} className="text-2xl font-semibold break-words">
+            {titulo}
+          </h2>
+          {subtitulo && <p className="text-texto-suave">{subtitulo}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={fechar}
+          aria-label="Voltar para a lista"
+          className="flex size-12 shrink-0 items-center justify-center rounded-full"
+        >
+          <X className="size-6" aria-hidden="true" />
+        </button>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverDaAgenda, aoLado = false }) {
   const [salvando, setSalvando] = useState(false)
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
@@ -347,37 +410,46 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
     }
   }
 
+  const titulo = aberto ? aberto.cliente.nome : ''
+  const subtitulo = aberto
+    ? formatarDataCurta(partesEmSaoPaulo(aberto.inicio).data) +
+      ' · ' +
+      partesEmSaoPaulo(aberto.inicio).hora +
+      ' às ' +
+      partesEmSaoPaulo(aberto.fim).hora
+    : ''
+  const detalhe = aberto && (
+    <DetalheDoAtendimento
+      agendamento={aberto}
+      salao={salao}
+      salvando={salvando}
+      aoMudarStatus={mudarStatus}
+      aoPedirConclusao={() => setConcluindo(true)}
+      aoPedirCancelamento={() => setConfirmandoCancelamento(true)}
+      aoRemoverDaAgenda={aoRemoverDaAgenda}
+      aoMarcarPix={marcarPix}
+      aoMostrarPix={mostrarPix}
+      aoMudarFicha={aoMudar}
+    />
+  )
+
   return (
     <>
-      <PainelInferior
-        aberto={Boolean(aberto)}
-        titulo={aberto ? aberto.cliente.nome : ''}
-        subtitulo={
-          aberto
-            ? formatarDataCurta(partesEmSaoPaulo(aberto.inicio).data) +
-              ' · ' +
-              partesEmSaoPaulo(aberto.inicio).hora +
-              ' às ' +
-              partesEmSaoPaulo(aberto.fim).hora
-            : ''
-        }
-        aoFechar={aoFechar}
-      >
-        {aberto && (
-          <DetalheDoAtendimento
-            agendamento={aberto}
-            salao={salao}
-            salvando={salvando}
-            aoMudarStatus={mudarStatus}
-            aoPedirConclusao={() => setConcluindo(true)}
-            aoPedirCancelamento={() => setConfirmandoCancelamento(true)}
-            aoRemoverDaAgenda={aoRemoverDaAgenda}
-            aoMarcarPix={marcarPix}
-            aoMostrarPix={mostrarPix}
-            aoMudarFicha={aoMudar}
-          />
-        )}
-      </PainelInferior>
+      {aoLado ? (
+        <PainelAoLado
+          chave={aberto ? aberto.id : null}
+          titulo={titulo}
+          subtitulo={subtitulo}
+          vazio="Escolha um horário para ver os detalhes."
+          aoFechar={aoFechar}
+        >
+          {detalhe}
+        </PainelAoLado>
+      ) : (
+        <PainelInferior aberto={Boolean(aberto)} titulo={titulo} subtitulo={subtitulo} aoFechar={aoFechar}>
+          {detalhe}
+        </PainelInferior>
+      )}
 
       <Dialogo aberto={Boolean(pixParaMostrar && aberto)} titulo="Pix do atendimento" aoFechar={() => setPixParaMostrar(null)}>
         {pixParaMostrar && aberto && (

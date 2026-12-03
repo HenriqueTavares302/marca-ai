@@ -64,9 +64,10 @@ const rotas = createBrowserRouter(
         <Route path="servicos" element={<ServicosDoSalao />} />
         <Route path="servicos/novo" element={<FormularioDeServico />} />
         <Route path="servicos/:id" element={<FormularioDeServico />} />
-        <Route path="clientes" element={<Clientes />} />
+        <Route path="clientes" element={<Clientes />}>
+          <Route path=":id" element={<FichaDoCliente />} />
+        </Route>
         <Route path="clientes/novo" element={<FormularioDeCliente />} />
-        <Route path="clientes/:id" element={<FichaDoCliente />} />
         <Route path="clientes/:id/editar" element={<FormularioDeCliente />} />
         <Route path="configuracoes" element={<Configuracoes />} />
         <Route path="configuracoes/horarios" element={<HorariosDeTrabalho />} />

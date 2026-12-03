@@ -153,7 +153,7 @@ function Galeria() {
           </div>
         </Card>
       ) : (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {fotos.map((foto) => (
             <li key={foto.id}>
               <button

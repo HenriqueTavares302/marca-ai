@@ -47,6 +47,7 @@ import {
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
 import { useRetornos } from '../../hooks/useRetornos.js'
+import { useTelaGrande } from '../../hooks/useTelaGrande.js'
 import { montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
 import { limiteDoBalcao, limiteParaTras } from '../../utils/calendarioDoMes.js'
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
@@ -77,7 +78,7 @@ function enderecoDoNovo(data, minutos, profissionalId) {
   return '/salao/novo?data=' + data + '&hora=' + formatarMinutos(minutos) + '&profissional=' + profissionalId
 }
 
-function ItemDeAtendimento({ item, mostrarProfissional, nomeDoSalao, aoAbrir, aoRemover }) {
+function ItemDeAtendimento({ item, mostrarProfissional, nomeDoSalao, aoAbrir, aoRemover, selecionado = false }) {
   const agendamento = item.agendamento
   const cancelado = agendamento.status === 'cancelado'
   const nome = agendamento.cliente.nome
@@ -119,12 +120,13 @@ function ItemDeAtendimento({ item, mostrarProfissional, nomeDoSalao, aoAbrir, ao
 
   return (
     <div
-      className={`flex flex-col rounded-2xl border-2 ${cancelado ? 'border-dashed border-texto-suave bg-fundo' : 'border-borda bg-superficie'}`}
+      className={`flex flex-col rounded-2xl border-2 ${cancelado ? 'border-dashed border-texto-suave bg-fundo' : 'border-borda bg-superficie'}${selecionado ? ' ring-4 ring-principal' : ''}`}
     >
       <ConteudoDoAtendimento
         item={item}
         mostrarProfissional={mostrarProfissional}
         aoAbrir={aoAbrir}
+        selecionado={selecionado}
         classes={acoes ? 'rounded-t-2xl' : 'rounded-2xl'}
       />
       {acoes}
@@ -132,11 +134,11 @@ function ItemDeAtendimento({ item, mostrarProfissional, nomeDoSalao, aoAbrir, ao
   )
 }
 
-function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes }) {
+function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes, selecionado }) {
   const agendamento = item.agendamento
 
   return (
-    <button type="button" onClick={aoAbrir} className={`flex w-full flex-col gap-1 p-3 text-left ${classes}`}>
+    <button type="button" onClick={aoAbrir} aria-current={selecionado ? 'true' : undefined} className={`flex w-full flex-col gap-1 p-3 text-left ${classes}`}>
       <span className="text-[1.75rem] leading-tight font-semibold">
         {formatarMinutos(item.inicio)} às {formatarMinutos(item.fim)}
       </span>
@@ -260,6 +262,7 @@ function MarcaDeAgora({ hora }) {
 
 function Agenda() {
   const idLogado = profissionalLogado()
+  const telaGrande = useTelaGrande()
   const [agora, setAgora] = useState(() => Date.now())
   const location = useLocation()
   const [params] = useSearchParams()
@@ -514,170 +517,188 @@ function Agenda() {
         </div>
       </div>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {podeVerTodos && (
-            <>
-              <Chip aoClicar={() => setSoEu(true)} selecionado={soEu}>
-                Só eu
-              </Chip>
-              <Chip aoClicar={() => setSoEu(false)} selecionado={!soEu}>
-                Todos
-              </Chip>
-            </>
-          )}
-          <Link
-            to={'/salao/resumo?data=' + data}
-            className="ml-auto inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-principal bg-superficie px-4 font-semibold text-principal"
-          >
-            <ChartColumn className="size-5" aria-hidden="true" />
-            Resumo
-          </Link>
-        </div>
+      <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-6">
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <section className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {podeVerTodos && (
+                <>
+                  <Chip aoClicar={() => setSoEu(true)} selecionado={soEu}>
+                    Só eu
+                  </Chip>
+                  <Chip aoClicar={() => setSoEu(false)} selecionado={!soEu}>
+                    Todos
+                  </Chip>
+                </>
+              )}
+              <Link
+                to={'/salao/resumo?data=' + data}
+                className="ml-auto inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+              >
+                <ChartColumn className="size-5" aria-hidden="true" />
+                Resumo
+              </Link>
+            </div>
 
-        <button
-          type="button"
-          onClick={trocarEsconderLivres}
-          aria-pressed={esconderLivres}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
-        >
-          {esconderLivres ? <Eye className="size-5" aria-hidden="true" /> : <EyeOff className="size-5" aria-hidden="true" />}
-          {esconderLivres ? 'Mostrar horários livres' : 'Esconder horários livres'}
-        </button>
+            <button
+              type="button"
+              onClick={trocarEsconderLivres}
+              aria-pressed={esconderLivres}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+            >
+              {esconderLivres ? <Eye className="size-5" aria-hidden="true" /> : <EyeOff className="size-5" aria-hidden="true" />}
+              {esconderLivres ? 'Mostrar horários livres' : 'Esconder horários livres'}
+            </button>
 
-        {ehHoje && (
-          <button
-            type="button"
-            onClick={() => setLembrando(true)}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
-          >
-            <BellRing className="size-5" aria-hidden="true" />
-            Lembrar os clientes de amanhã
-          </button>
-        )}
+            {ehHoje && (
+              <button
+                type="button"
+                onClick={() => setLembrando(true)}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+              >
+                <BellRing className="size-5" aria-hidden="true" />
+                Lembrar os clientes de amanhã
+              </button>
+            )}
 
-        {ehHoje && (
-          <BotaoHoraDeVoltar quantidade={retornosParaAvisar(retornos).length} aoAbrir={() => setVendoRetornos(true)} />
-        )}
+            {ehHoje && (
+              <BotaoHoraDeVoltar quantidade={retornosParaAvisar(retornos).length} aoAbrir={() => setVendoRetornos(true)} />
+            )}
 
-        {esperasDoDia.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setVendoEspera(true)}
-            aria-haspopup="dialog"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
-          >
-            <Hourglass className="size-5" aria-hidden="true" />
-            Lista de espera ({esperasDoDia.length})
-          </button>
-        )}
+            {esperasDoDia.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setVendoEspera(true)}
+                aria-haspopup="dialog"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+              >
+                <Hourglass className="size-5" aria-hidden="true" />
+                Lista de espera ({esperasDoDia.length})
+              </button>
+            )}
 
-        {resumo ? (
-          <p className="text-texto-suave">
-            {plural(resumo.atendimentos, 'atendimento', 'atendimentos')} · {plural(resumo.concluidos, 'concluído', 'concluídos')}{' '}
-            · {plural(resumo.faltas, 'falta', 'faltas')}
-            {resumo.temAgendamento && (
+            {resumo ? (
+              <p className="text-texto-suave">
+                {plural(resumo.atendimentos, 'atendimento', 'atendimentos')} · {plural(resumo.concluidos, 'concluído', 'concluídos')}{' '}
+                · {plural(resumo.faltas, 'falta', 'faltas')}
+                {resumo.temAgendamento && (
+                  <>
+                    {' '}
+                    · <span className="font-semibold text-texto">{resumo.valor}</span>
+                  </>
+                )}
+              </p>
+            ) : (
+              <Esqueleto classes="h-6 w-full" />
+            )}
+          </section>
+
+          <section className="flex flex-col gap-2" aria-label="Horários do dia">
+            <p className="sr-only" role="status">
+              {carregado ? '' : 'Carregando a agenda'}
+            </p>
+
+            {!carregado && (
               <>
-                {' '}
-                · <span className="font-semibold text-texto">{resumo.valor}</span>
+                <Esqueleto classes="h-24 w-full rounded-2xl" />
+                <Esqueleto classes="h-12 w-full rounded-2xl" />
+                <Esqueleto classes="h-24 w-full rounded-2xl" />
               </>
             )}
-          </p>
-        ) : (
-          <Esqueleto classes="h-6 w-full" />
-        )}
-      </section>
 
-      <section className="flex flex-col gap-2" aria-label="Horários do dia">
-        <p className="sr-only" role="status">
-          {carregado ? '' : 'Carregando a agenda'}
-        </p>
-
-        {!carregado && (
-          <>
-            <Esqueleto classes="h-24 w-full rounded-2xl" />
-            <Esqueleto classes="h-12 w-full rounded-2xl" />
-            <Esqueleto classes="h-24 w-full rounded-2xl" />
-          </>
-        )}
-
-        {carregado && dados.agendamentos.length === 0 && (
-          <Card>
-            <p className="font-semibold">
-              {!dados.salaoAberto
-                ? 'Salão fechado neste dia.'
-                : dados.turnos.length === 0
-                  ? 'Você não atende neste dia.'
-                  : 'Nenhum atendimento neste dia.'}
-            </p>
-            {(!dados.salaoAberto || dados.turnos.length === 0) && data >= hoje && (
-              <div className="mt-3 flex flex-col gap-2">
-                <Botao
-                  variante="secundario"
-                  larguraTotal
-                  para={'/salao/configuracoes/horarios-especiais?data=' + data + '&profissional=' + (filtro || idLogado)}
-                >
-                  <CalendarClock className="size-5" aria-hidden="true" />
-                  Abrir este dia
-                </Botao>
-                <Botao
-                  variante="secundario"
-                  larguraTotal
-                  para={'/salao/novo?data=' + data + '&profissional=' + (filtro || idLogado) + '&encaixe=1'}
-                >
-                  <Clock className="size-5" aria-hidden="true" />
-                  Marcar fora do horário
-                </Botao>
-              </div>
+            {carregado && dados.agendamentos.length === 0 && (
+              <Card>
+                <p className="font-semibold">
+                  {!dados.salaoAberto
+                    ? 'Salão fechado neste dia.'
+                    : dados.turnos.length === 0
+                      ? 'Você não atende neste dia.'
+                      : 'Nenhum atendimento neste dia.'}
+                </p>
+                {(!dados.salaoAberto || dados.turnos.length === 0) && data >= hoje && (
+                  <div className="mt-3 flex flex-col gap-2">
+                    <Botao
+                      variante="secundario"
+                      larguraTotal
+                      para={'/salao/configuracoes/horarios-especiais?data=' + data + '&profissional=' + (filtro || idLogado)}
+                    >
+                      <CalendarClock className="size-5" aria-hidden="true" />
+                      Abrir este dia
+                    </Botao>
+                    <Botao
+                      variante="secundario"
+                      larguraTotal
+                      para={'/salao/novo?data=' + data + '&profissional=' + (filtro || idLogado) + '&encaixe=1'}
+                    >
+                      <Clock className="size-5" aria-hidden="true" />
+                      Marcar fora do horário
+                    </Botao>
+                  </div>
+                )}
+              </Card>
             )}
-          </Card>
+
+            {carregado &&
+              itensComAgora.map((item) => {
+                if (item.tipo === 'agora') return <MarcaDeAgora key="agora" hora={agoraEmSaoPaulo.hora} />
+                if (item.tipo === 'atendimento') {
+                  return (
+                    <ItemDeAtendimento
+                      key={item.chave}
+                      item={item}
+                      mostrarProfissional={filtro === null}
+                      nomeDoSalao={dados.salao.nome}
+                      aoAbrir={() => setAbertoId(item.agendamento.id)}
+                      aoRemover={() => pedirRemocao([item.agendamento])}
+                      selecionado={telaGrande && item.agendamento.id === abertoId}
+                    />
+                  )
+                }
+                if (item.tipo === 'passou') return <LinhaQuePassou key={item.chave} item={item} />
+                if (item.tipo === 'livre') {
+                  return (
+                    <LinhaLivre
+                      key={item.chave}
+                      item={item}
+                      data={data}
+                      nomes={nomes}
+                      mostrarNomes={filtro === null}
+                      aoEscolherProfissional={setEscolhendo}
+                    />
+                  )
+                }
+                return (
+                  <ItemSimples
+                    key={item.chave}
+                    item={item}
+                    nomeDoProfissional={filtro !== null ? '' : nomes[item.profissionalId]}
+                  />
+                )
+              })}
+
+            {cancelados.length >= 2 && (
+              <Botao variante="secundario" larguraTotal aoClicar={() => pedirRemocao(cancelados)}>
+                Remover os {cancelados.length} cancelados do dia
+              </Botao>
+            )}
+
+            <div className="h-24" aria-hidden="true" />
+          </section>
+        </div>
+
+        {telaGrande && (
+          <div className="sticky top-36 max-h-[calc(100dvh-15rem)] overflow-y-auto rounded-3xl">
+            <PainelDoAtendimento
+              aoLado
+              agendamento={aberto}
+              salao={carregado ? dados.salao : null}
+              aoFechar={() => setAbertoId(null)}
+              aoMudar={aoMudarStatus}
+              aoRemoverDaAgenda={(agendamento) => pedirRemocao([agendamento])}
+            />
+          </div>
         )}
-
-        {carregado &&
-          itensComAgora.map((item) => {
-            if (item.tipo === 'agora') return <MarcaDeAgora key="agora" hora={agoraEmSaoPaulo.hora} />
-            if (item.tipo === 'atendimento') {
-              return (
-                <ItemDeAtendimento
-                  key={item.chave}
-                  item={item}
-                  mostrarProfissional={filtro === null}
-                  nomeDoSalao={dados.salao.nome}
-                  aoAbrir={() => setAbertoId(item.agendamento.id)}
-                  aoRemover={() => pedirRemocao([item.agendamento])}
-                />
-              )
-            }
-            if (item.tipo === 'passou') return <LinhaQuePassou key={item.chave} item={item} />
-            if (item.tipo === 'livre') {
-              return (
-                <LinhaLivre
-                  key={item.chave}
-                  item={item}
-                  data={data}
-                  nomes={nomes}
-                  mostrarNomes={filtro === null}
-                  aoEscolherProfissional={setEscolhendo}
-                />
-              )
-            }
-            return (
-              <ItemSimples
-                key={item.chave}
-                item={item}
-                nomeDoProfissional={filtro !== null ? '' : nomes[item.profissionalId]}
-              />
-            )
-          })}
-
-        {cancelados.length >= 2 && (
-          <Botao variante="secundario" larguraTotal aoClicar={() => pedirRemocao(cancelados)}>
-            Remover os {cancelados.length} cancelados do dia
-          </Botao>
-        )}
-
-        <div className="h-24" aria-hidden="true" />
-      </section>
+      </div>
 
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-borda bg-superficie md:bottom-0 md:left-64">
         <div className="mx-auto max-w-lg px-4 py-3 md:max-w-(--largura)">
@@ -688,13 +709,15 @@ function Agenda() {
         </div>
       </div>
 
-      <PainelDoAtendimento
-        agendamento={aberto}
-        salao={carregado ? dados.salao : null}
-        aoFechar={() => setAbertoId(null)}
-        aoMudar={aoMudarStatus}
-        aoRemoverDaAgenda={(agendamento) => pedirRemocao([agendamento])}
-      />
+      {!telaGrande && (
+        <PainelDoAtendimento
+          agendamento={aberto}
+          salao={carregado ? dados.salao : null}
+          aoFechar={() => setAbertoId(null)}
+          aoMudar={aoMudarStatus}
+          aoRemoverDaAgenda={(agendamento) => pedirRemocao([agendamento])}
+        />
+      )}
 
       <CalendarioDoMes
         aberto={calendarioAberto}

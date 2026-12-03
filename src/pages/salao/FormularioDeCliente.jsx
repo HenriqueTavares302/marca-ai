@@ -145,29 +145,31 @@ function FormularioDeCliente() {
 
   return (
     <>
-      <CampoTexto
-        id="campo-cliente-nome"
-        rotulo="Nome"
-        valor={formulario.nome}
-        aoMudar={(valor) => mudar('nome', valor)}
-        erro={mostrar('nome')}
-        autoCompletar="off"
-        limite={80}
-        obrigatorio
-      />
-      <CampoTexto
-        id="campo-cliente-celular"
-        rotulo="Celular / WhatsApp"
-        tipo="tel"
-        valor={formulario.celular}
-        aoMudar={(valor) => mudar('celular', formatarCelular(valor))}
-        erro={mostrar('celular')}
-        placeholder="(DDD) 9XXXX-XXXX"
-        modoDeEntrada="tel"
-        autoCompletar="off"
-        limite={20}
-        opcional
-      />
+      <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-3">
+        <CampoTexto
+          id="campo-cliente-nome"
+          rotulo="Nome"
+          valor={formulario.nome}
+          aoMudar={(valor) => mudar('nome', valor)}
+          erro={mostrar('nome')}
+          autoCompletar="off"
+          limite={80}
+          obrigatorio
+        />
+        <CampoTexto
+          id="campo-cliente-celular"
+          rotulo="Celular / WhatsApp"
+          tipo="tel"
+          valor={formulario.celular}
+          aoMudar={(valor) => mudar('celular', formatarCelular(valor))}
+          erro={mostrar('celular')}
+          placeholder="(DDD) 9XXXX-XXXX"
+          modoDeEntrada="tel"
+          autoCompletar="off"
+          limite={20}
+          opcional
+        />
+      </div>
       <CampoTexto
         id="campo-cliente-observacoes"
         rotulo="Observações"

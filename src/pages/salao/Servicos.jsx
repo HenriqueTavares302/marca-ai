@@ -49,7 +49,7 @@ function ConteudoDoServico({ soLeitura, para, children }) {
 function ItemDoServico({ servico, primeiro, ultimo, mostrarOrdem, aoMover, soLeitura }) {
   return (
     <div
-      className={`flex items-stretch gap-2 rounded-2xl border-2 bg-superficie p-2 ${
+      className={`flex items-stretch gap-2 rounded-2xl border-2 bg-superficie p-2 lg:h-full ${
         servico.ativo ? 'border-borda' : 'border-dashed border-texto-suave'
       }`}
     >
@@ -238,7 +238,7 @@ function Servicos() {
       {grupos.map((grupo) => (
         <section key={grupo.categoria} className="flex flex-col gap-3">
           <h2 className="text-2xl font-semibold">{grupo.categoria}</h2>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
             {grupo.visiveis.map((servico) => (
               <li key={servico.id}>
                 <ItemDoServico

@@ -40,10 +40,11 @@ function LayoutDaArea({ itens }) {
   const mostrarCabecalho = !(itemAtual && itemAtual.semCabecalho)
   const mostrarBarra = !(itemAtual && itemAtual.semBarra)
   const aoVoltar = itemAtual && itemAtual.comVoltar ? voltar : undefined
+  const largo = Boolean(itemAtual && itemAtual.largo)
 
   return (
     <div
-      className={`min-h-screen md:pl-64 md:[--largura:42rem] ${mostrarBarra ? 'pb-[calc(7rem+env(safe-area-inset-bottom))]' : 'pb-4'}`}
+      className={`min-h-screen md:pl-64 md:[--largura:42rem] ${largo ? 'lg:[--largura:72rem]' : ''} ${mostrarBarra ? 'pb-[calc(7rem+env(safe-area-inset-bottom))]' : 'pb-4'}`}
     >
       <BarraLateral itens={itensDaBarra} />
       {mostrarCabecalho && <Cabecalho titulo={titulo} aoVoltar={aoVoltar} acao={<BotaoTema />} />}

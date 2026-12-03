@@ -175,29 +175,31 @@ function FormularioDeProfissional() {
 
   return (
     <>
-      <CampoTexto
-        id="campo-profissional-nome"
-        rotulo="Nome"
-        valor={formulario.nome}
-        aoMudar={(valor) => mudar('nome', valor)}
-        erro={errosVisiveis.nome || ''}
-        autoCompletar="off"
-        limite={80}
-        obrigatorio
-      />
-      <CampoTexto
-        id="campo-profissional-celular"
-        rotulo="Celular / WhatsApp"
-        tipo="tel"
-        valor={formulario.celular}
-        aoMudar={(valor) => mudar('celular', formatarCelular(valor))}
-        erro={errosVisiveis.celular || ''}
-        placeholder="(DDD) 9XXXX-XXXX"
-        modoDeEntrada="tel"
-        autoCompletar="off"
-        limite={20}
-        opcional
-      />
+      <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-3">
+        <CampoTexto
+          id="campo-profissional-nome"
+          rotulo="Nome"
+          valor={formulario.nome}
+          aoMudar={(valor) => mudar('nome', valor)}
+          erro={errosVisiveis.nome || ''}
+          autoCompletar="off"
+          limite={80}
+          obrigatorio
+        />
+        <CampoTexto
+          id="campo-profissional-celular"
+          rotulo="Celular / WhatsApp"
+          tipo="tel"
+          valor={formulario.celular}
+          aoMudar={(valor) => mudar('celular', formatarCelular(valor))}
+          erro={errosVisiveis.celular || ''}
+          placeholder="(DDD) 9XXXX-XXXX"
+          modoDeEntrada="tel"
+          autoCompletar="off"
+          limite={20}
+          opcional
+        />
+      </div>
 
       {souEu ? (
         <p className="flex items-start gap-2 text-texto-suave">

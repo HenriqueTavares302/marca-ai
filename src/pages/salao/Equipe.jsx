@@ -79,7 +79,7 @@ function Equipe() {
 
   return (
     <>
-      <ul className="flex flex-col gap-3" aria-label="Profissionais do salão">
+      <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2" aria-label="Profissionais do salão">
         {equipe.map((profissional) => {
           const situacao = situacaoNaEquipe(profissional)
           const Icone = iconesDaSituacao[situacao]
@@ -87,7 +87,7 @@ function Equipe() {
             <li key={profissional.id}>
               <Link
                 to={'/salao/configuracoes/equipe/' + profissional.id}
-                className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3"
+                className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3 lg:h-full"
               >
                 <span
                   className="flex size-12 shrink-0 items-center justify-center rounded-full bg-capa font-semibold text-sobre-capa"
