@@ -52,7 +52,7 @@ function CardServico({ servico, itemEscolhido, aoTocar }) {
       onClick={aoTocar}
       aria-pressed={temVariacoes ? undefined : selecionado}
       aria-haspopup={temVariacoes ? 'dialog' : undefined}
-      className={`flex w-full flex-wrap gap-3 rounded-2xl border-2 bg-superficie p-3 text-left ${corDaBorda}`}
+      className={`flex w-full flex-wrap gap-3 lg:h-full rounded-2xl border-2 bg-superficie p-3 text-left ${corDaBorda}`}
     >
       <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-capa text-destaque">
         {servico.foto_url ? (

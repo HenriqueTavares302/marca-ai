@@ -177,34 +177,36 @@ function AgendarDados() {
           </p>
         )}
 
-        <CampoTexto
-          id="campo-nome"
-          rotulo="Nome"
-          valor={nome}
-          aoMudar={setNome}
-          aoSair={() => setTocados({ ...tocados, nome: true })}
-          erro={erroNomeVisivel}
-          placeholder="Como podemos te chamar?"
-          obrigatorio
-          autoCompletar="name"
-          limite={80}
-        />
+        <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-3">
+          <CampoTexto
+            id="campo-nome"
+            rotulo="Nome"
+            valor={nome}
+            aoMudar={setNome}
+            aoSair={() => setTocados({ ...tocados, nome: true })}
+            erro={erroNomeVisivel}
+            placeholder="Como podemos te chamar?"
+            obrigatorio
+            autoCompletar="name"
+            limite={80}
+          />
 
-        <CampoTexto
-          id="campo-celular"
-          rotulo="Celular / WhatsApp"
-          tipo="tel"
-          valor={celular}
-          aoMudar={(texto) => setCelular(formatarCelular(texto))}
-          aoSair={() => setTocados({ ...tocados, celular: true })}
-          erro={erroCelularVisivel}
-          ajuda="Usamos para confirmar o horário pelo WhatsApp."
-          placeholder="(DDD) 9XXXX-XXXX"
-          obrigatorio
-          modoDeEntrada="tel"
-          autoCompletar="tel"
-          limite={20}
-        />
+          <CampoTexto
+            id="campo-celular"
+            rotulo="Celular / WhatsApp"
+            tipo="tel"
+            valor={celular}
+            aoMudar={(texto) => setCelular(formatarCelular(texto))}
+            aoSair={() => setTocados({ ...tocados, celular: true })}
+            erro={erroCelularVisivel}
+            ajuda="Usamos para confirmar o horário pelo WhatsApp."
+            placeholder="(DDD) 9XXXX-XXXX"
+            obrigatorio
+            modoDeEntrada="tel"
+            autoCompletar="tel"
+            limite={20}
+          />
+        </div>
 
         <CampoTexto
           id="campo-observacao"

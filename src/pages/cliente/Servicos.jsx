@@ -143,7 +143,7 @@ function Servicos() {
       </p>
 
       {carregando ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
           <CardCarregando />
           <CardCarregando />
           <CardCarregando />
@@ -162,7 +162,7 @@ function Servicos() {
                 <p className="text-texto-suave">Nenhum serviço nesta categoria por enquanto.</p>
               </Card>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
                 {grupo.servicos.map((servico) => (
                   <li key={servico.id}>
                     <CardServico

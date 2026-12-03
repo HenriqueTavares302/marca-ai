@@ -7,8 +7,8 @@ function tituloDoFluxo() {
 }
 
 const itensDoCliente = [
-  { caminho: '/', rotulo: 'Início', titulo: 'Marca Aí', icone: House, exato: true, semCabecalho: true },
-  { caminho: '/servicos', rotulo: 'Serviços', titulo: 'Serviços', icone: Scissors },
+  { caminho: '/', rotulo: 'Início', titulo: 'Marca Aí', icone: House, exato: true, semCabecalho: true, largo: true },
+  { caminho: '/servicos', rotulo: 'Serviços', titulo: 'Serviços', icone: Scissors, largo: true },
   { caminho: '/meus-agendamentos', rotulo: 'Horários', titulo: 'Meus agendamentos', icone: CalendarCheck },
   { caminho: '/agendar', titulo: tituloDoFluxo, foraDaBarra: true, semBarra: true, comVoltar: true, voltarPara: '/servicos' },
   {
