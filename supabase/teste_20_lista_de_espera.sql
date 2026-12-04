@@ -388,7 +388,7 @@ select pg_temp.guarde('minhas', pg_temp.aceita('o cliente lê as próprias esper
 select pg_temp.confere('vem só a espera do código, com os campos do cliente',
   jsonb_array_length((select valor from pg_temp.guardado where chave = 'minhas')) = 1
   and (select array_agg(k order by k) from jsonb_object_keys((select valor -> 0 from pg_temp.guardado where chave = 'minhas')) k)
-    = array['data', 'id', 'itens', 'notificacao', 'periodo', 'profissional', 'servicos', 'tem_vaga']);
+    = array['data', 'id', 'itens', 'notificacao', 'periodo', 'profissional', 'salao_slug', 'servicos', 'tem_vaga']);
 select pg_temp.igual('código errado não traz nada', 'anon', null,
   $c$select public.minhas_esperas(array['nao-e-um-codigo'])$c$, '[]');
 select pg_temp.recusa('mais de 20 códigos é recusado', 'anon', null,
@@ -448,7 +448,7 @@ select pg_temp.confere('o aviso traz o dia escrito e o salão, sem nome nem celu
   (select valor from pg_temp.guardado where chave = 'aviso') ->> 'dia' ~ '^(domingo|segunda|terça|quarta|quinta|sexta|sábado), [0-9]{2}/[0-9]{2}$'
   and (select valor from pg_temp.guardado where chave = 'aviso') ->> 'salao' = (select nome from public.salao)
   and (select array_agg(k order by k) from jsonb_object_keys((select valor from pg_temp.guardado where chave = 'aviso')) k)
-    = array['auth', 'dia', 'endpoint', 'id', 'p256dh', 'salao']);
+    = array['auth', 'dia', 'endpoint', 'id', 'p256dh', 'salao', 'slug']);
 select pg_temp.confere('na rodada seguinte não repete', not pg_temp.avisa(pg_temp.id_da('push')));
 select pg_temp.aceita('o servidor marca o aviso enviado', 'service_role', null,
   format($c$select public.marcar_esperas_avisadas(array[%s]::bigint[], null)$c$, pg_temp.id_da('push')));

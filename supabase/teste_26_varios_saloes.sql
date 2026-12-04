@@ -1,0 +1,788 @@
+begin;
+
+create temp table resultados (n serial, resultado text);
+
+create function pg_temp.confere(p_nome text, p_ok boolean, p_detalhe text default null) returns void
+language sql as $$
+  insert into pg_temp.resultados (resultado)
+  values (case when coalesce(p_ok, false) then 'OK       ' else 'FALHOU   ' end || p_nome
+    || case when not coalesce(p_ok, false) and p_detalhe is not null then '  →  ' || p_detalhe else '' end)
+$$;
+
+create function pg_temp.rodar(p_papel text, p_usuario uuid, p_comando text) returns jsonb
+language plpgsql as $$
+declare
+  v_resultado jsonb;
+begin
+  begin
+    perform set_config('request.jwt.claims',
+      case when p_usuario is null then '' else json_build_object('sub', p_usuario, 'role', p_papel)::text end, true);
+    execute format('set local role %I', p_papel);
+    if p_comando ~* '^\s*(select|with)' then
+      execute p_comando into v_resultado;
+    else
+      execute p_comando;
+    end if;
+    reset role;
+    perform set_config('request.jwt.claims', '', true);
+    return jsonb_build_object('ok', true, 'resultado', v_resultado);
+  exception when others then
+    return jsonb_build_object('ok', false, 'erro', sqlerrm);
+  end;
+end;
+$$;
+
+create function pg_temp.recusa(p_nome text, p_papel text, p_usuario uuid, p_comando text, p_erro text default null) returns void
+language plpgsql as $$
+declare
+  r jsonb := pg_temp.rodar(p_papel, p_usuario, p_comando);
+begin
+  perform pg_temp.confere(
+    p_nome,
+    not (r ->> 'ok')::boolean and (p_erro is null or r ->> 'erro' like '%' || p_erro || '%'),
+    coalesce(r ->> 'erro', 'foi aceito: ' || coalesce(r -> 'resultado', 'null'::jsonb)::text)
+  );
+end;
+$$;
+
+create function pg_temp.aceita(p_nome text, p_papel text, p_usuario uuid, p_comando text) returns jsonb
+language plpgsql as $$
+declare
+  r jsonb := pg_temp.rodar(p_papel, p_usuario, p_comando);
+begin
+  perform pg_temp.confere(p_nome, (r ->> 'ok')::boolean, r ->> 'erro');
+  return r -> 'resultado';
+end;
+$$;
+
+create function pg_temp.igual(p_nome text, p_papel text, p_usuario uuid, p_comando text, p_esperado jsonb) returns void
+language plpgsql as $$
+declare
+  r jsonb := pg_temp.rodar(p_papel, p_usuario, p_comando);
+begin
+  perform pg_temp.confere(
+    p_nome,
+    (r ->> 'ok')::boolean and r -> 'resultado' = p_esperado,
+    coalesce(r ->> 'erro', 'veio ' || coalesce(r -> 'resultado', 'null'::jsonb)::text || ', esperado ' || p_esperado::text)
+  );
+end;
+$$;
+
+create function pg_temp.codigo(p_semente text) returns text
+language sql as $$
+  select encode(extensions.digest('codigo-de-teste-' || p_semente, 'sha256'), 'hex')
+$$;
+
+create temp table ids (chave text primary key, valor text not null);
+
+create function pg_temp.id(p_chave text) returns text
+language sql as $$ select valor from pg_temp.ids where chave = p_chave $$;
+
+create function pg_temp.guarde(p_chave text, p_valor text) returns void
+language sql as $$ insert into pg_temp.ids values (p_chave, p_valor) on conflict (chave) do update set valor = excluded.valor $$;
+
+create function pg_temp.salao_b() returns uuid
+language sql as $$ select id from public.salao where slug = 'salao-b-exemplo' $$;
+
+create function pg_temp.marca_do_salao(p_salao uuid) returns text
+language sql as $$
+  select md5(coalesce(string_agg(linha, '|' order by linha), '')) from (
+    select 'salao' || to_jsonb(x)::text as linha from public.salao x where x.id = p_salao
+    union all select 'profissionais' || to_jsonb(x)::text from public.profissionais x where x.salao_id = p_salao
+    union all select 'categorias' || to_jsonb(x)::text from public.categorias x where x.salao_id = p_salao
+    union all select 'servicos' || to_jsonb(x)::text from public.servicos x where x.salao_id = p_salao
+    union all select 'servico_variacoes' || to_jsonb(x)::text from public.servico_variacoes x where x.salao_id = p_salao
+    union all select 'profissional_servicos' || to_jsonb(x)::text from public.profissional_servicos x where x.salao_id = p_salao
+    union all select 'profissional_variacoes' || to_jsonb(x)::text from public.profissional_variacoes x where x.salao_id = p_salao
+    union all select 'horarios_trabalho' || to_jsonb(x)::text from public.horarios_trabalho x where x.salao_id = p_salao
+    union all select 'horarios_especiais' || to_jsonb(x)::text from public.horarios_especiais x where x.salao_id = p_salao
+    union all select 'bloqueios' || to_jsonb(x)::text from public.bloqueios x where x.salao_id = p_salao
+    union all select 'clientes' || to_jsonb(x)::text from public.clientes x where x.salao_id = p_salao
+    union all select 'agendamentos' || to_jsonb(x)::text from public.agendamentos x where x.salao_id = p_salao
+    union all select 'agendamento_servicos' || to_jsonb(x)::text from public.agendamento_servicos x where x.salao_id = p_salao
+    union all select 'fichas' || to_jsonb(x)::text from public.fichas_do_atendimento x where x.salao_id = p_salao
+    union all select 'fotos' || to_jsonb(x)::text from public.fotos_da_galeria x where x.salao_id = p_salao
+    union all select 'avaliacoes' || to_jsonb(x)::text from public.avaliacoes x where x.salao_id = p_salao
+    union all select 'lembretes' || to_jsonb(x)::text from privado.lembretes x where x.salao_id = p_salao
+    union all select 'espera' || to_jsonb(x)::text from privado.lista_de_espera x where x.salao_id = p_salao
+    union all select 'retornos' || to_jsonb(x)::text from privado.retornos_avisados x where x.salao_id = p_salao
+    union all select 'pedidos' || to_jsonb(x)::text from privado.pedidos_de_avaliacao x where x.salao_id = p_salao
+    union all select 'convites' || to_jsonb(x)::text from privado.convites x where x.salao_id = p_salao
+    union all select 'arquivos' || o.name || coalesce(o.owner_id, '') from storage.objects o
+      where o.bucket_id = 'galeria' and split_part(o.name, '/', 1) = p_salao::text
+  ) t
+$$;
+
+create function pg_temp.le(p_papel text, p_usuario uuid, p_topico_do_canal text, p_topico_da_linha text) returns integer
+language plpgsql as $$
+declare
+  r jsonb;
+begin
+  perform set_config('realtime.topic', p_topico_do_canal, true);
+  r := pg_temp.rodar(p_papel, p_usuario,
+    format('select to_jsonb(count(*)) from realtime.messages where topic = %L', p_topico_da_linha));
+  perform set_config('realtime.topic', '', true);
+  return case when (r ->> 'ok')::boolean then (r ->> 'resultado')::integer else 0 end;
+end;
+$$;
+
+select set_config('storage.allow_delete_query', 'true', false);
+
+
+insert into auth.users (id, email, last_sign_in_at, email_confirmed_at, created_at, invited_at) values
+  ('c6000000-0000-4000-8000-000000000001', 'dono.a@exemplo.com', now(), now(), now(), now()),
+  ('c6000000-0000-4000-8000-000000000002', 'profissional.a@exemplo.com', now(), now(), now(), now()),
+  ('c6000000-0000-4000-8000-000000000011', 'dono.b@exemplo.com', now(), now(), now() - interval '2 days', now() - interval '2 days'),
+  ('c6000000-0000-4000-8000-000000000012', 'profissional.b@exemplo.com', now(), now(), now(), now()),
+  ('c6000000-0000-4000-8000-000000000031', 'cliente.com.codigos@exemplo.com', now(), now(), now(), null),
+  ('c6000000-0000-4000-8000-000000000032', 'cliente.do.salao@exemplo.com', now(), now(), now(), null),
+  ('c6000000-0000-4000-8000-000000000033', 'cadastro.sozinho@exemplo.com', null, null, now(), null),
+  ('c6000000-0000-4000-8000-000000000034', 'cadastrado.antes@exemplo.com', null, null, now() - interval '1 day', now()),
+  ('c6000000-0000-4000-8000-000000000041', 'dono.c@exemplo.com', null, null, now(), now());
+
+update public.profissionais set user_id = null
+where user_id in ('c6000000-0000-4000-8000-000000000001', 'c6000000-0000-4000-8000-000000000002');
+update public.profissionais set user_id = 'c6000000-0000-4000-8000-000000000001', ativo = true where id = 1;
+update public.profissionais set user_id = 'c6000000-0000-4000-8000-000000000002', ativo = true where id = 2;
+
+insert into privado.codigos_da_conta (conta, salao_id, agendamento_id, codigo)
+select 'c6000000-0000-4000-8000-000000000031', a.salao_id, a.id, pg_temp.codigo('conta-cliente')
+from public.agendamentos a where a.id = 1;
+
+insert into public.clientes (salao_id, user_id, nome, telefone)
+values ('00000000-0000-4000-8000-000000000001', 'c6000000-0000-4000-8000-000000000032', 'Cliente Com Login Aexemplo', '00900000964');
+
+
+select pg_temp.confere('--- SCRIPT 26', true);
+
+select pg_temp.confere('criar_salao e apagar_salao_novo não ficam liberadas para ninguém da API',
+  (select bool_and(not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute')
+     and not has_function_privilege('service_role', p.oid, 'execute') and not has_function_privilege('public', p.oid, 'execute'))
+   from pg_proc p where p.pronamespace = 'privado'::regnamespace and p.proname in ('criar_salao', 'apagar_salao_novo'))
+  and (select count(*) from pg_proc p where p.pronamespace = 'privado'::regnamespace and p.proname in ('criar_salao', 'apagar_salao_novo')) = 2);
+
+select pg_temp.confere('as funções novas e as trocadas são security definer com search_path vazio',
+  (select bool_and(p.prosecdef and p.proconfig @> array['search_path=""']) and count(*) = 7
+   from pg_proc p
+   where (p.pronamespace = 'privado'::regnamespace
+          and p.proname in ('criar_salao', 'apagar_salao_novo', 'agendamento_para_o_cliente', 'espera_para_o_cliente'))
+      or (p.pronamespace = 'public'::regnamespace
+          and p.proname in ('lembretes_para_enviar', 'esperas_para_avisar', 'atendimento_do_link'))));
+
+select pg_temp.confere('as funções trocadas mantêm as permissões de antes',
+  has_function_privilege('anon', 'public.atendimento_do_link(text)', 'execute')
+  and has_function_privilege('service_role', 'public.lembretes_para_enviar()', 'execute')
+  and not has_function_privilege('anon', 'public.lembretes_para_enviar()', 'execute')
+  and not has_function_privilege('authenticated', 'public.lembretes_para_enviar()', 'execute')
+  and has_function_privilege('service_role', 'public.esperas_para_avisar()', 'execute')
+  and not has_function_privilege('anon', 'public.esperas_para_avisar()', 'execute')
+  and not has_function_privilege('authenticated', 'public.esperas_para_avisar()', 'execute')
+  and not has_function_privilege('anon', 'privado.agendamento_para_o_cliente(bigint)', 'execute')
+  and not has_function_privilege('authenticated', 'privado.espera_para_o_cliente(privado.lista_de_espera)', 'execute'));
+
+select pg_temp.confere('as quatro regras novas existem na tabela do salão',
+  (select count(*) from pg_constraint c where c.conrelid = 'public.salao'::regclass
+     and c.conname in ('salao_slug_permitido', 'salao_whatsapp_formato', 'salao_telefone_formato', 'salao_endereco_tamanho')) = 4);
+
+
+select pg_temp.confere('--- CONTA SEM SALÃO (convite aceito e senha criada antes do criar_salao)', true);
+
+select pg_temp.igual('a tela de login não acha profissional para a conta', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  $c$select to_jsonb(count(*)) from public.profissionais where user_id = auth.uid()$c$, '0');
+select pg_temp.igual('conta sem salão, ' || t || ': nenhuma linha', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  format('select to_jsonb((select count(*) from public.%I))', t), '0')
+from unnest(array['salao', 'profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
+  'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamento_servicos', 'horarios_especiais',
+  'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes']) t;
+select pg_temp.igual('conta sem salão, agendamentos: nenhuma linha', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  'select to_jsonb((select count(id) from public.agendamentos))', '0');
+select pg_temp.recusa('conta sem salão não vê a equipe', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  'select public.equipe_do_salao()', 'sem_permissao');
+select pg_temp.igual('conta sem salão não tem salão', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  'select to_jsonb(privado.meu_salao())', 'null');
+
+
+select pg_temp.confere('--- CRIAR SALÃO', true);
+
+select pg_temp.recusa('nome do salão curto é recusado', current_user, null,
+  $c$select privado.criar_salao('B', 'salao-b-exemplo', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'nome_do_salao_invalido');
+select pg_temp.recusa('nome do dono curto é recusado', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', ' D ', 'dono.b@exemplo.com')$c$, 'nome_do_dono_invalido');
+select pg_temp.recusa('link reservado "' || s || '" é recusado', current_user, null,
+  format($c$select privado.criar_salao('Salão Bexemplo', %L, 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, s), 'link_invalido')
+from unnest(array['salao', 'servicos', 'agendar', 'meus-agendamentos', 'avaliar', 'entrar', 'assets', 'admin', 'marca-ai']) s;
+select pg_temp.recusa('link "' || s || '" fora do formato é recusado', current_user, null,
+  format($c$select privado.criar_salao('Salão Bexemplo', %L, 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, s), 'link_invalido')
+from unnest(array['ab', 'Salao-B', 'salao--b', '-salao-b', 'salao b', 'salão-b', '', repeat('a', 61)]) s;
+select pg_temp.recusa('link de outro salão é recusado', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-exemplo', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'link_em_uso');
+select pg_temp.recusa('e-mail sem conta é recusado', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'ninguem@exemplo.com')$c$, 'conta_nao_encontrada');
+select pg_temp.recusa('conta do dono de outro salão é recusada', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'dono.a@exemplo.com')$c$, 'conta_ja_e_da_equipe');
+select pg_temp.recusa('conta de cliente com agendamentos guardados é recusada', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cliente.com.codigos@exemplo.com')$c$, 'conta_de_cliente');
+select pg_temp.recusa('conta ligada a um cliente de salão é recusada', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cliente.do.salao@exemplo.com')$c$, 'conta_de_cliente');
+select pg_temp.recusa('conta criada pelo cadastro aberto, sem convite do painel, é recusada', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cadastro.sozinho@exemplo.com')$c$, 'conta_sem_convite');
+select pg_temp.recusa('conta que já existia antes do convite é recusada', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cadastrado.antes@exemplo.com')$c$, 'conta_criada_antes_do_convite');
+select pg_temp.confere('nenhuma tentativa recusada deixou salão criado',
+  (select count(*) from public.salao) = 1);
+
+select pg_temp.guarde('criado_b', coalesce(pg_temp.aceita('cria o salão B com a conta que já criou a senha (e-mail com maiúsculas e espaços)', current_user, null,
+  $c$select privado.criar_salao('  Salão Bexemplo ', ' salao-b-exemplo ', ' Dona Bexemplo ', '  Dono.B@Exemplo.com ')$c$)::text, '{}'));
+insert into public.salao (slug, nome) select 'salao-b-exemplo', 'Salão Bexemplo' where pg_temp.salao_b() is null;
+insert into public.profissionais (salao_id, user_id, nome, papel)
+select pg_temp.salao_b(), 'c6000000-0000-4000-8000-000000000011', 'Dona Bexemplo', 'dono'
+where not exists (select 1 from public.profissionais where salao_id = pg_temp.salao_b());
+select pg_temp.confere('devolve o salão, o dono e o link',
+  pg_temp.id('criado_b')::jsonb ->> 'slug' = 'salao-b-exemplo'
+  and pg_temp.id('criado_b')::jsonb ->> 'link' = '/salao-b-exemplo'
+  and (pg_temp.id('criado_b')::jsonb ->> 'salao_id')::uuid = pg_temp.salao_b(),
+  pg_temp.id('criado_b'));
+select pg_temp.confere('o salão B nasce com o nome limpo e os valores padrão',
+  exists (select 1 from public.salao s where s.id = pg_temp.salao_b() and s.nome = 'Salão Bexemplo'
+    and s.intervalo_minutos = 30 and not s.pix_ativo and s.whatsapp is null and s.descricao is null));
+select pg_temp.confere('o dono B fica ligado à conta, ativo e como dono',
+  exists (select 1 from public.profissionais p where p.salao_id = pg_temp.salao_b() and p.nome = 'Dona Bexemplo'
+    and p.user_id = 'c6000000-0000-4000-8000-000000000011' and p.papel = 'dono' and p.ativo
+    and p.id = (pg_temp.id('criado_b')::jsonb ->> 'dono_id')::bigint));
+select pg_temp.igual('depois do criar_salao, o login acha o profissional dono', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  $c$select to_jsonb(papel) from public.profissionais where user_id = auth.uid()$c$, '"dono"');
+select pg_temp.confere('o dono B passa a ser do salão B',
+  (pg_temp.rodar('authenticated', 'c6000000-0000-4000-8000-000000000011', 'select to_jsonb(privado.meu_salao())') ->> 'resultado')
+    = pg_temp.salao_b()::text);
+select pg_temp.recusa('o dono B não usa a conta de cliente', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  'select public.codigos_da_conta()', 'conta_da_equipe');
+select pg_temp.recusa('a mesma conta não cria um segundo salão', current_user, null,
+  $c$select privado.criar_salao('Salão Cexemplo', 'salao-c-exemplo', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'conta_ja_e_da_equipe');
+select pg_temp.recusa('o link do salão B não serve para outro', current_user, null,
+  $c$select privado.criar_salao('Salão Cexemplo', 'salao-b-exemplo', 'Dono Cexemplo', 'dono.c@exemplo.com')$c$, 'link_em_uso');
+
+select pg_temp.guarde('criado_c', coalesce(pg_temp.aceita('cria o salão C com uma conta que ainda não entrou', current_user, null,
+  $c$select privado.criar_salao('Salão Cexemplo', 'salao-c-exemplo', 'Dono Cexemplo', 'dono.c@exemplo.com')$c$)::text, '{}'));
+select pg_temp.igual('apaga o salão C, que está vazio, e devolve o login para apagar no painel', current_user, null,
+  $c$select privado.apagar_salao_novo('salao-c-exemplo')$c$,
+  '{"apagado": "salao-c-exemplo", "logins_para_apagar_no_painel": ["dono.c@exemplo.com"]}');
+select pg_temp.confere('o salão C e o profissional dele somem, e a conta continua',
+  not exists (select 1 from public.salao where slug = 'salao-c-exemplo')
+  and not exists (select 1 from public.profissionais where user_id = 'c6000000-0000-4000-8000-000000000041')
+  and exists (select 1 from auth.users where id = 'c6000000-0000-4000-8000-000000000041'));
+select pg_temp.recusa('não apaga o salão de exemplo, que tem agendamentos', current_user, null,
+  $c$select privado.apagar_salao_novo('salao-exemplo')$c$, 'salao_em_uso');
+select pg_temp.recusa('salão que não existe', current_user, null,
+  $c$select privado.apagar_salao_novo('nao-existe')$c$, 'nao_encontrado');
+
+
+select pg_temp.confere('--- REGRAS DO SALÃO', true);
+
+select pg_temp.aceita('o dono continua salvando o nome do salão (a regra do link não atrapalha)', 'authenticated',
+  'c6000000-0000-4000-8000-000000000001', $c$update public.salao set nome = 'Salão Exemplo' where true$c$);
+select pg_temp.aceita('o dono salva WhatsApp e telefone no formato certo', 'authenticated',
+  'c6000000-0000-4000-8000-000000000001', $c$update public.salao set whatsapp = '5500900000000', telefone = '0030000000' where true$c$);
+select pg_temp.recusa('WhatsApp sem o 55 é recusado', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  $c$update public.salao set whatsapp = '00900000000' where true$c$, 'salao_whatsapp_formato');
+select pg_temp.recusa('WhatsApp com letras é recusado', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  $c$update public.salao set whatsapp = '55009000abcd' where true$c$, 'salao_whatsapp_formato');
+select pg_temp.recusa('telefone com símbolos é recusado', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  $c$update public.salao set telefone = '(00) 3000-0000' where true$c$, 'salao_telefone_formato');
+select pg_temp.recusa('endereço com mais de 200 letras é recusado', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$update public.salao set endereco = %L where true$c$, repeat('a', 201)), 'salao_endereco_tamanho');
+select pg_temp.recusa('o dono não troca o link do salão', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  $c$update public.salao set slug = 'outro-link' where true$c$, 'permission denied');
+select pg_temp.recusa('nem o banco aceita um salão com link reservado', current_user, null,
+  $c$insert into public.salao (slug, nome) values ('servicos', 'Salão Reservado Exemplo')$c$, 'salao_slug_permitido');
+
+
+select pg_temp.confere('--- DADOS DO SALÃO B', true);
+
+with x as (insert into public.profissionais (salao_id, user_id, nome, papel)
+  values (pg_temp.salao_b(), 'c6000000-0000-4000-8000-000000000012', 'Profissional Bexemplo', 'profissional') returning id)
+select pg_temp.guarde('b_prof', id::text) from x;
+select pg_temp.guarde('b_dono', (select id::text from public.profissionais where salao_id = pg_temp.salao_b() and papel = 'dono'));
+with x as (insert into public.categorias (salao_id, nome) values (pg_temp.salao_b(), 'Cabelo Bexemplo') returning id)
+select pg_temp.guarde('b_categoria', id::text) from x;
+with x as (insert into public.servicos (salao_id, categoria_id, nome, duracao_min, preco, retorno_dias)
+  values (pg_temp.salao_b(), pg_temp.id('b_categoria')::bigint, 'Corte Bexemplo', 30, 50, 30) returning id)
+select pg_temp.guarde('b_servico', id::text) from x;
+with x as (insert into public.servicos (salao_id, categoria_id, nome, duracao_min, preco)
+  values (pg_temp.salao_b(), pg_temp.id('b_categoria')::bigint, 'Escova Bexemplo', 30, 40) returning id)
+select pg_temp.guarde('b_servico2', id::text) from x;
+with x as (insert into public.servico_variacoes (salao_id, servico_id, nome, preco, duracao_min)
+  values (pg_temp.salao_b(), pg_temp.id('b_servico2')::bigint, 'Longo Bexemplo', 70, 45) returning id)
+select pg_temp.guarde('b_variacao', id::text) from x;
+insert into public.profissional_servicos (salao_id, profissional_id, servico_id)
+select pg_temp.salao_b(), p, s
+from unnest(array[pg_temp.id('b_prof')::bigint, pg_temp.id('b_dono')::bigint]) p,
+     unnest(array[pg_temp.id('b_servico')::bigint, pg_temp.id('b_servico2')::bigint]) s;
+insert into public.profissional_variacoes (salao_id, profissional_id, variacao_id, preco)
+values (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, pg_temp.id('b_variacao')::bigint, 70);
+insert into public.horarios_trabalho (salao_id, profissional_id, dia_semana, inicio, fim)
+select pg_temp.salao_b(), p, d, '08:00', '20:00'
+from unnest(array[pg_temp.id('b_prof')::bigint, pg_temp.id('b_dono')::bigint]) p, generate_series(0, 6) d;
+insert into public.bloqueios (salao_id, profissional_id, inicio, fim, motivo)
+values (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, now() + interval '10 days', now() + interval '10 days 1 hour', 'Bloqueio Bexemplo');
+insert into public.horarios_especiais (salao_id, profissional_id, data, inicio, fim)
+values (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, current_date + 30, '09:00', '12:00');
+with x as (insert into public.clientes (salao_id, nome, telefone, observacoes)
+  values (pg_temp.salao_b(), 'Cliente Bexemplo', '00900000961', 'Observação Bexemplo') returning id)
+select pg_temp.guarde('b_cliente', id::text) from x;
+
+with x as (insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento, codigo_hash)
+  values (pg_temp.salao_b(), pg_temp.id('b_cliente')::bigint, pg_temp.id('b_prof')::bigint,
+          date_trunc('minute', now()) + interval '90 minutes', date_trunc('minute', now()) + interval '120 minutes',
+          'agendado', 'salao', extensions.digest(pg_temp.codigo('b-futuro'), 'sha256')) returning id)
+select pg_temp.guarde('b_ag', id::text) from x;
+with x as (insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento, codigo_hash)
+  values (pg_temp.salao_b(), pg_temp.id('b_cliente')::bigint, pg_temp.id('b_prof')::bigint,
+          date_trunc('minute', now()) - interval '40 days', date_trunc('minute', now()) - interval '40 days' + interval '30 minutes',
+          'concluido', 'salao', extensions.digest(pg_temp.codigo('b-passado'), 'sha256')) returning id)
+select pg_temp.guarde('b_ag_passado', id::text) from x;
+with x as (insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento, codigo_hash)
+  values (pg_temp.salao_b(), pg_temp.id('b_cliente')::bigint, pg_temp.id('b_prof')::bigint,
+          date_trunc('minute', now()) - interval '5 days', date_trunc('minute', now()) - interval '5 days' + interval '30 minutes',
+          'concluido', 'salao', extensions.digest(pg_temp.codigo('b-avaliar'), 'sha256')) returning id)
+select pg_temp.guarde('b_ag_avaliar', id::text) from x;
+insert into public.agendamento_servicos (salao_id, agendamento_id, servico_id, preco, duracao_min)
+select pg_temp.salao_b(), pg_temp.id(a)::bigint, pg_temp.id('b_servico')::bigint, 50, 30
+from unnest(array['b_ag', 'b_ag_passado', 'b_ag_avaliar']) a;
+
+with x as (insert into public.fichas_do_atendimento (salao_id, agendamento_id, cliente_id, registrado_por, como_foi_feito)
+  values (pg_temp.salao_b(), pg_temp.id('b_ag_passado')::bigint, pg_temp.id('b_cliente')::bigint, pg_temp.id('b_prof')::bigint,
+          'Ficha Bexemplo') returning id)
+select pg_temp.guarde('b_ficha', id::text) from x;
+select pg_temp.guarde('b_arquivo', pg_temp.salao_b()::text || '/' || gen_random_uuid()::text);
+insert into storage.objects (bucket_id, name, owner_id) values
+  ('galeria', pg_temp.id('b_arquivo') || '.webp', 'c6000000-0000-4000-8000-000000000012'),
+  ('galeria', pg_temp.id('b_arquivo') || '-mini.webp', 'c6000000-0000-4000-8000-000000000012');
+with x as (insert into public.fotos_da_galeria (salao_id, caminho, caminho_miniatura, largura, altura, legenda, servico_id,
+    profissional_id, enviado_por, cliente_id, agendamento_id, autorizada_em)
+  values (pg_temp.salao_b(), pg_temp.id('b_arquivo') || '.webp', pg_temp.id('b_arquivo') || '-mini.webp', 1200, 1600,
+          'Foto Bexemplo', pg_temp.id('b_servico')::bigint, pg_temp.id('b_prof')::bigint, pg_temp.id('b_prof')::bigint,
+          pg_temp.id('b_cliente')::bigint, pg_temp.id('b_ag_passado')::bigint, now()) returning id)
+select pg_temp.guarde('b_foto', id::text) from x;
+insert into public.avaliacoes (salao_id, agendamento_id, profissional_id, atendimento_em, nota, comentario)
+select pg_temp.salao_b(), a.id, a.profissional_id, a.inicio, 5, 'Comentário Bexemplo'
+from public.agendamentos a where a.id = pg_temp.id('b_ag_passado')::bigint;
+insert into privado.pedidos_de_avaliacao (salao_id, agendamento_id, token_hash, pedido_por)
+values (pg_temp.salao_b(), pg_temp.id('b_ag_avaliar')::bigint, extensions.digest('token-bexemplo', 'sha256'), pg_temp.id('b_dono')::bigint);
+insert into privado.retornos_avisados (agendamento_id, salao_id, avisado_por)
+values (pg_temp.id('b_ag_passado')::bigint, pg_temp.salao_b(), pg_temp.id('b_dono')::bigint);
+insert into privado.lembretes (salao_id, agendamento_id, endpoint, p256dh, auth, marcado_em)
+values (pg_temp.salao_b(), pg_temp.id('b_ag')::bigint, 'https://fcm.googleapis.com/fcm/send/bexemplo',
+        repeat('B', 87), repeat('b', 22), now() - interval '1 day');
+with x as (insert into privado.lista_de_espera (salao_id, data, profissional_id, itens, periodo, nome, telefone, codigo_hash,
+    endpoint, p256dh, auth, tinha_vaga)
+  values (pg_temp.salao_b(), current_date + 2, pg_temp.id('b_prof')::bigint,
+          jsonb_build_array(jsonb_build_object('servico_id', pg_temp.id('b_servico')::bigint)), 'qualquer', 'Espera Bexemplo',
+          '00900000963', extensions.digest(pg_temp.codigo('b-espera'), 'sha256'),
+          'https://fcm.googleapis.com/fcm/send/espera-bexemplo', repeat('E', 87), repeat('e', 22), false) returning id)
+select pg_temp.guarde('b_espera', id::text) from x;
+
+with x as (insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento, codigo_hash)
+  values ('00000000-0000-4000-8000-000000000001', 1, 1,
+          (current_date + 20 + time '07:00') at time zone 'America/Sao_Paulo',
+          (current_date + 20 + time '07:30') at time zone 'America/Sao_Paulo',
+          'agendado', 'salao', extensions.digest(pg_temp.codigo('a-futuro'), 'sha256')) returning id)
+select pg_temp.guarde('a_ag', id::text) from x;
+insert into public.agendamento_servicos (salao_id, agendamento_id, servico_id, preco, duracao_min)
+values ('00000000-0000-4000-8000-000000000001', pg_temp.id('a_ag')::bigint, 1, 40, 30);
+select pg_temp.guarde('a_arquivo', '00000000-0000-4000-8000-000000000001/' || gen_random_uuid()::text);
+insert into storage.objects (bucket_id, name, owner_id) values
+  ('galeria', pg_temp.id('a_arquivo') || '.webp', 'c6000000-0000-4000-8000-000000000002'),
+  ('galeria', pg_temp.id('a_arquivo') || '-mini.webp', 'c6000000-0000-4000-8000-000000000002');
+with x as (insert into public.fotos_da_galeria (salao_id, caminho, caminho_miniatura, largura, altura, legenda,
+    profissional_id, enviado_por, autorizada_em)
+  values ('00000000-0000-4000-8000-000000000001', pg_temp.id('a_arquivo') || '.webp', pg_temp.id('a_arquivo') || '-mini.webp',
+          1200, 1600, 'Foto Aexemplo', 2, 2, now()) returning id)
+select pg_temp.guarde('a_foto', id::text) from x;
+with x as (insert into privado.lista_de_espera (salao_id, data, profissional_id, itens, periodo, nome, telefone, codigo_hash)
+  values ('00000000-0000-4000-8000-000000000001', current_date + 2, null, '[{"servico_id": 1}]', 'qualquer', 'Espera Aexemplo',
+          '00900000965', extensions.digest(pg_temp.codigo('a-espera'), 'sha256')) returning id)
+select pg_temp.guarde('a_espera', id::text) from x;
+
+select pg_temp.confere('os dados do salão B foram montados',
+  (select count(*) from public.agendamentos where salao_id = pg_temp.salao_b()) = 3
+  and (select count(*) from public.fotos_da_galeria where salao_id = pg_temp.salao_b()) = 1
+  and (select count(*) from privado.lista_de_espera where salao_id = pg_temp.salao_b()) = 1);
+
+
+create temp table alvos (vitima text, chave text, valor text, primary key (vitima, chave));
+insert into pg_temp.alvos values
+  ('B', 'salao', pg_temp.salao_b()::text),
+  ('B', 'ag', pg_temp.id('b_ag')),
+  ('B', 'ag_passado', pg_temp.id('b_ag_passado')),
+  ('B', 'cliente', pg_temp.id('b_cliente')),
+  ('B', 'servico', pg_temp.id('b_servico')),
+  ('B', 'categoria', pg_temp.id('b_categoria')),
+  ('B', 'prof', pg_temp.id('b_prof')),
+  ('B', 'foto', pg_temp.id('b_foto')),
+  ('B', 'espera', pg_temp.id('b_espera')),
+  ('B', 'arquivo', pg_temp.id('b_arquivo')),
+  ('B', 'meu_slug', 'salao-exemplo'),
+  ('B', 'meu_ag', pg_temp.id('a_ag')),
+  ('B', 'meu_codigo', pg_temp.codigo('a-futuro')),
+  ('B', 'meu_servico', '1'),
+  ('B', 'meu_prof', '1'),
+  ('B', 'meu_cliente', '1'),
+  ('B', 'meu_dono', 'c6000000-0000-4000-8000-000000000001'),
+  ('B', 'minha_pasta', '00000000-0000-4000-8000-000000000001'),
+  ('A', 'salao', '00000000-0000-4000-8000-000000000001'),
+  ('A', 'ag', pg_temp.id('a_ag')),
+  ('A', 'ag_passado', '1'),
+  ('A', 'cliente', '1'),
+  ('A', 'servico', '1'),
+  ('A', 'categoria', (select categoria_id::text from public.servicos where id = 1)),
+  ('A', 'prof', '1'),
+  ('A', 'foto', pg_temp.id('a_foto')),
+  ('A', 'espera', pg_temp.id('a_espera')),
+  ('A', 'arquivo', pg_temp.id('a_arquivo')),
+  ('A', 'meu_slug', 'salao-b-exemplo'),
+  ('A', 'meu_ag', pg_temp.id('b_ag')),
+  ('A', 'meu_codigo', pg_temp.codigo('b-futuro')),
+  ('A', 'meu_servico', pg_temp.id('b_servico')),
+  ('A', 'meu_prof', pg_temp.id('b_prof')),
+  ('A', 'meu_cliente', pg_temp.id('b_cliente')),
+  ('A', 'meu_dono', 'c6000000-0000-4000-8000-000000000011'),
+  ('A', 'minha_pasta', pg_temp.salao_b()::text);
+
+create temp table atacantes (vitima text, papel text, usuario uuid, nome text);
+insert into pg_temp.atacantes values
+  ('B', 'authenticated', 'c6000000-0000-4000-8000-000000000001', 'dono A'),
+  ('B', 'authenticated', 'c6000000-0000-4000-8000-000000000002', 'profissional A'),
+  ('B', 'authenticated', 'c6000000-0000-4000-8000-000000000031', 'conta de cliente'),
+  ('B', 'anon', null, 'visitante'),
+  ('A', 'authenticated', 'c6000000-0000-4000-8000-000000000011', 'dono B'),
+  ('A', 'authenticated', 'c6000000-0000-4000-8000-000000000012', 'profissional B'),
+  ('A', 'anon', null, 'visitante');
+
+create function pg_temp.montar(p_vitima text, p_comando text) returns text
+language plpgsql as $$
+declare
+  v_comando text := p_comando;
+  v_alvo record;
+begin
+  for v_alvo in select chave, valor from pg_temp.alvos where vitima = p_vitima order by length(chave) desc loop
+    v_comando := replace(v_comando, '{' || v_alvo.chave || '}', v_alvo.valor);
+  end loop;
+  v_comando := replace(v_comando, '{futuro}',
+    ((current_date + 3 + time '10:00') at time zone 'America/Sao_Paulo')::text);
+  return v_comando;
+end;
+$$;
+
+create function pg_temp.marcas_da_vitima(p_vitima text) returns text
+language sql as $$
+  select case p_vitima
+    when 'B' then 'bexemplo|' || pg_temp.salao_b()::text
+    else 'aexemplo|roberto silva|ana souza|mariana costa|corte masculino|00000000-0000-4000-8000-000000000001'
+  end
+$$;
+
+
+select pg_temp.confere('--- TABELAS: NINGUÉM DE FORA LÊ OU MUDA O OUTRO SALÃO', true);
+
+select pg_temp.guarde('marca_a', pg_temp.marca_do_salao('00000000-0000-4000-8000-000000000001'));
+select pg_temp.guarde('marca_b', pg_temp.marca_do_salao(pg_temp.salao_b()));
+
+create function pg_temp.zero(p_nome text, p_papel text, p_usuario uuid, p_comando text) returns void
+language plpgsql as $$
+declare
+  r jsonb := pg_temp.rodar(p_papel, p_usuario, p_comando);
+begin
+  perform pg_temp.confere(p_nome, not (r ->> 'ok')::boolean or (r ->> 'resultado')::integer = 0,
+    'leu ' || coalesce(r ->> 'resultado', '?') || ' linhas');
+end;
+$$;
+
+select pg_temp.zero(a.nome || ' lê 0 linhas de ' || t || ' do salão ' || a.vitima, a.papel, a.usuario,
+  format('select to_jsonb(count(*)) from (select 1 from public.%I x where x.salao_id = %L) y', t, pg_temp.montar(a.vitima, '{salao}')))
+from pg_temp.atacantes a,
+  unnest(array['profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
+    'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamentos', 'agendamento_servicos',
+    'horarios_especiais', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes']) t
+order by a.vitima, a.nome, t;
+select pg_temp.zero(a.nome || ' lê 0 linhas da tabela salao do salão ' || a.vitima, a.papel, a.usuario,
+  format('select to_jsonb(count(*)) from (select 1 from public.salao x where x.id = %L) y', pg_temp.montar(a.vitima, '{salao}')))
+from pg_temp.atacantes a;
+
+select count(pg_temp.rodar(a.papel, a.usuario, pg_temp.montar(a.vitima, c))) as tentativas
+from pg_temp.atacantes a, unnest(array[
+  $c$update public.salao set nome = 'Invadido', descricao = 'Invadido' where id = '{salao}'$c$,
+  $c$update public.servicos set nome = 'Invadido' where salao_id = '{salao}'$c$,
+  $c$update public.categorias set nome = 'Invadido' where salao_id = '{salao}'$c$,
+  $c$update public.servico_variacoes set nome = 'Invadido' where salao_id = '{salao}'$c$,
+  $c$update public.horarios_trabalho set fim = '23:00' where salao_id = '{salao}'$c$,
+  $c$update public.horarios_especiais set fim = '23:00' where salao_id = '{salao}'$c$,
+  $c$update public.bloqueios set motivo = 'Invadido' where salao_id = '{salao}'$c$,
+  $c$update public.profissional_variacoes set preco = 1 where salao_id = '{salao}'$c$,
+  $c$update public.profissional_servicos set preco = 1 where salao_id = '{salao}'$c$,
+  $c$delete from public.bloqueios where salao_id = '{salao}'$c$,
+  $c$delete from public.horarios_trabalho where salao_id = '{salao}'$c$,
+  $c$delete from public.horarios_especiais where salao_id = '{salao}'$c$,
+  $c$delete from public.profissional_variacoes where salao_id = '{salao}'$c$,
+  $c$delete from public.profissional_servicos where salao_id = '{salao}'$c$,
+  $c$delete from public.servico_variacoes where salao_id = '{salao}'$c$,
+  $c$delete from public.servicos where salao_id = '{salao}'$c$,
+  $c$delete from public.categorias where salao_id = '{salao}'$c$
+]) c;
+
+select pg_temp.recusa(a.nome || ' não grava em ' || split_part(c, '|', 1) || ' do salão ' || a.vitima, a.papel, a.usuario,
+  pg_temp.montar(a.vitima, split_part(c, '|', 2)))
+from pg_temp.atacantes a, unnest(array[
+  $c$categorias|insert into public.categorias (salao_id, nome) values ('{salao}', 'Invasora')$c$,
+  $c$servicos|insert into public.servicos (salao_id, categoria_id, nome, duracao_min) select '{salao}', c.id, 'Invasor', 30 from public.categorias c limit 1$c$,
+  $c$horarios_trabalho|insert into public.horarios_trabalho (salao_id, profissional_id, dia_semana, inicio, fim) values ('{salao}', {prof}, 1, '08:00', '09:00')$c$,
+  $c$horarios_especiais|insert into public.horarios_especiais (salao_id, profissional_id, data, inicio, fim) values ('{salao}', {prof}, current_date + 40, '08:00', '09:00')$c$,
+  $c$bloqueios|insert into public.bloqueios (salao_id, profissional_id, inicio, fim, motivo) values ('{salao}', {prof}, now() + interval '50 days', now() + interval '50 days 1 hour', 'Invasor')$c$,
+  $c$profissional_servicos|insert into public.profissional_servicos (salao_id, profissional_id, servico_id) values ('{salao}', {meu_prof}, {servico})$c$,
+  $c$servicos com categoria de fora|insert into public.servicos (salao_id, categoria_id, nome, duracao_min) values ('{minha_pasta}', {categoria}, 'Invasor', 30)$c$,
+  $c$horarios_trabalho do próprio salão com profissional de fora|insert into public.horarios_trabalho (salao_id, profissional_id, dia_semana, inicio, fim) values ('{minha_pasta}', {prof}, 1, '08:00', '09:00')$c$,
+  $c$clientes|insert into public.clientes (salao_id, nome, telefone) values ('{salao}', 'Cliente Invasor', '00900000966')$c$
+]) c
+where a.papel = 'authenticated' and a.nome not like 'conta%';
+
+select pg_temp.confere('nenhuma tentativa pelas tabelas mudou o salão B',
+  pg_temp.marca_do_salao(pg_temp.salao_b()) = pg_temp.id('marca_b'));
+select pg_temp.confere('nenhuma tentativa pelas tabelas mudou o salão A',
+  pg_temp.marca_do_salao('00000000-0000-4000-8000-000000000001') = pg_temp.id('marca_a'));
+
+select pg_temp.igual('o dono B vê só o próprio salão', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  'select to_jsonb(array_agg(slug)) from public.salao', '["salao-b-exemplo"]');
+select pg_temp.igual('o dono B vê a própria equipe e os próprios serviços', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  $c$select jsonb_build_array((select count(*) from public.profissionais), (select count(*) from public.servicos), (select count(*) from public.clientes), (select count(id) from public.agendamentos))$c$,
+  '[2, 2, 1, 3]');
+select pg_temp.igual('a profissional B vê os agendamentos do salão B', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  'select to_jsonb(count(id)) from public.agendamentos', '3');
+
+
+select pg_temp.confere('--- FUNÇÕES: IDS DO OUTRO SALÃO', true);
+
+create temp table ataques (funcao text, quem text, modo text, comando text);
+insert into pg_temp.ataques values
+  ('apagar_ficha_do_atendimento', 'equipe', 'recusa', $c$select to_jsonb(public.apagar_ficha_do_atendimento({ag_passado})::text)$c$),
+  ('apagar_foto_da_galeria', 'equipe', 'recusa', $c$select to_jsonb(public.apagar_foto_da_galeria({foto})::text)$c$),
+  ('apagar_servico', 'equipe', 'recusa', $c$select to_jsonb(public.apagar_servico({servico})::text)$c$),
+  ('esconder_foto_da_galeria', 'equipe', 'recusa', $c$select to_jsonb(public.esconder_foto_da_galeria({foto}, true)::text)$c$),
+  ('lembrete_de_retorno', 'equipe', 'recusa', $c$select to_jsonb(public.lembrete_de_retorno({cliente}, false)::text)$c$),
+  ('marcar_avisado_na_espera', 'equipe', 'recusa', $c$select to_jsonb(public.marcar_avisado_na_espera({espera})::text)$c$),
+  ('marcar_pix_pago', 'equipe', 'recusa', $c$select to_jsonb(public.marcar_pix_pago({ag}, true)::text)$c$),
+  ('marcar_retorno_avisado', 'equipe', 'recusa', $c$select to_jsonb(public.marcar_retorno_avisado({ag_passado})::text)$c$),
+  ('mudar_status_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.mudar_status_agendamento({ag}, 'cancelado', null, null)::text)$c$),
+  ('pedir_avaliacao', 'equipe', 'recusa', $c$select to_jsonb(public.pedir_avaliacao({ag_passado})::text)$c$),
+  ('registrar_foto_da_galeria', 'equipe', 'recusa', $c$select to_jsonb(public.registrar_foto_da_galeria(jsonb_build_object('caminho', '{arquivo}.webp', 'caminho_miniatura', '{arquivo}-mini.webp', 'largura', 1200, 'altura', 1600, 'autorizada', true))::text)$c$),
+  ('registrar_foto_da_galeria', 'equipe', 'recusa', $c$select to_jsonb(public.registrar_foto_da_galeria(jsonb_build_object('caminho', '{minha_pasta}/' || gen_random_uuid() || '.webp', 'caminho_miniatura', '{minha_pasta}/' || gen_random_uuid() || '-mini.webp', 'largura', 1200, 'altura', 1600, 'autorizada', true, 'servico_id', {servico}))::text)$c$),
+  ('remover_da_agenda', 'equipe', 'sem_dados', $c$select to_jsonb(public.remover_da_agenda(array[{ag_passado}]::bigint[])::text)$c$),
+  ('remover_dados_do_cliente', 'equipe', 'recusa', $c$select to_jsonb(public.remover_dados_do_cliente({cliente})::text)$c$),
+  ('retorno_do_cliente', 'equipe', 'recusa', $c$select to_jsonb(public.retorno_do_cliente({cliente})::text)$c$),
+  ('salao_criar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_criar_agendamento(jsonb_build_array(jsonb_build_object('servico_id', {servico})), {meu_prof}, '{futuro}', {meu_cliente})::text)$c$),
+  ('salao_criar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_criar_agendamento(jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, '{futuro}', {meu_cliente})::text)$c$),
+  ('salao_criar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_criar_agendamento(jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {meu_prof}, '{futuro}', {cliente})::text)$c$),
+  ('salao_dias_abertos', 'equipe', 'recusa', $c$select to_jsonb(public.salao_dias_abertos(jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date, current_date + 7)::text)$c$),
+  ('salao_dias_abertos', 'equipe', 'recusa', $c$select to_jsonb(public.salao_dias_abertos(jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, current_date, current_date + 7)::text)$c$),
+  ('salao_horarios_livres', 'equipe', 'recusa', $c$select to_jsonb(public.salao_horarios_livres(jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date + 3)::text)$c$),
+  ('salao_horarios_livres', 'equipe', 'recusa', $c$select to_jsonb(public.salao_horarios_livres(jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, current_date + 3)::text)$c$),
+  ('salvar_ficha_do_atendimento', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_ficha_do_atendimento({ag_passado}, '{"como_foi_feito": "Invadido"}')::text)$c$),
+  ('salvar_horarios_do_profissional', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_horarios_do_profissional({prof}, '[]')::text)$c$),
+  ('salvar_horarios_especiais', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_horarios_especiais({prof}, current_date + 30, '[]')::text)$c$),
+  ('salvar_servico', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_servico(jsonb_build_object('id', {servico}, 'nome', 'Invadido', 'categoria', 'Invadida', 'descricao', '', 'tipo_preco', 'fixo', 'preco', 10, 'duracao_min', 30))::text)$c$),
+  ('trocar_ordem_servico', 'equipe', 'recusa', $c$select to_jsonb(public.trocar_ordem_servico({servico}, 'subir')::text)$c$),
+  ('conferir_encaixe', 'equipe', 'recusa', $c$select to_jsonb(public.conferir_encaixe({prof}, '{futuro}', 30)::text)$c$),
+  ('lista_de_espera_do_dia', 'equipe', 'sem_dados', $c$select to_jsonb(public.lista_de_espera_do_dia(current_date + 2)::text)$c$),
+  ('retornos_para_avisar', 'equipe', 'sem_dados', $c$select to_jsonb(public.retornos_para_avisar()::text)$c$),
+  ('equipe_do_salao', 'equipe', 'sem_dados', $c$select to_jsonb(public.equipe_do_salao()::text)$c$),
+  ('salvar_pix', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_pix(false, null, null, null, null, 'inteiro', null)::text)$c$),
+  ('atendi_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.atendi_cliente({cliente}))$c$),
+  ('vejo_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.vejo_cliente({cliente}))$c$),
+  ('foto_registrada', 'equipe', 'sem_dados', $c$select to_jsonb(privado.foto_registrada('{arquivo}.webp')::text)$c$),
+  ('meu_salao', 'equipe', 'sem_dados', $c$select to_jsonb(privado.meu_salao()::text)$c$),
+  ('meu_profissional', 'equipe', 'sem_dados', $c$select to_jsonb(privado.meu_profissional()::text)$c$),
+  ('sou_dono', 'equipe', 'sem_dados', $c$select to_jsonb(privado.sou_dono()::text)$c$),
+  ('cancelar_agendamento', 'publico', 'recusa', $c$select to_jsonb(public.cancelar_agendamento({ag}, '{meu_codigo}')::text)$c$),
+  ('remarcar_agendamento', 'publico', 'recusa', $c$select to_jsonb(public.remarcar_agendamento({ag}, '{meu_codigo}', '{futuro}', {prof})::text)$c$),
+  ('remarcar_agendamento', 'publico', 'recusa', $c$select to_jsonb(public.remarcar_agendamento({meu_ag}, '{meu_codigo}', '{futuro}', {prof})::text)$c$),
+  ('avaliar_atendimento', 'publico', 'recusa', $c$select to_jsonb(public.avaliar_atendimento({ag_passado}, '{meu_codigo}', 1, 'Invadido')::text)$c$),
+  ('ligar_lembrete', 'publico', 'recusa', $c$select to_jsonb(public.ligar_lembrete({ag}, '{meu_codigo}', 'https://fcm.googleapis.com/fcm/send/invasor', repeat('I', 87), repeat('i', 22))::text)$c$),
+  ('desligar_lembrete', 'publico', 'recusa', $c$select to_jsonb(public.desligar_lembrete({ag}, '{meu_codigo}', 'https://fcm.googleapis.com/fcm/send/bexemplo')::text)$c$),
+  ('sair_da_lista_de_espera', 'publico', 'recusa', $c$select to_jsonb(public.sair_da_lista_de_espera({espera}, '{meu_codigo}')::text)$c$),
+  ('meus_agendamentos', 'publico', 'sem_dados', $c$select to_jsonb(public.meus_agendamentos(array['{meu_codigo}'])::text)$c$),
+  ('minhas_avaliacoes', 'publico', 'sem_dados', $c$select to_jsonb(public.minhas_avaliacoes(array['{meu_codigo}'])::text)$c$),
+  ('minhas_esperas', 'publico', 'sem_dados', $c$select to_jsonb(public.minhas_esperas(array['{meu_codigo}'])::text)$c$),
+  ('lembretes_ligados', 'publico', 'sem_dados', $c$select to_jsonb(public.lembretes_ligados(array['{meu_codigo}'], 'https://fcm.googleapis.com/fcm/send/bexemplo')::text)$c$),
+  ('dias_abertos', 'publico', 'recusa', $c$select to_jsonb(public.dias_abertos('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date, current_date + 7, null, null)::text)$c$),
+  ('dias_abertos', 'publico', 'recusa', $c$select to_jsonb(public.dias_abertos('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, current_date, current_date + 7, null, null)::text)$c$),
+  ('dias_abertos', 'publico', 'recusa', $c$select to_jsonb(public.dias_abertos('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), null, current_date, current_date + 7, {ag}, '{meu_codigo}')::text)$c$),
+  ('horarios_livres', 'publico', 'recusa', $c$select to_jsonb(public.horarios_livres('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date + 3, null, null)::text)$c$),
+  ('horarios_livres', 'publico', 'recusa', $c$select to_jsonb(public.horarios_livres('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, current_date + 3, null, null)::text)$c$),
+  ('vitrine', 'publico', 'sem_dados', $c$select to_jsonb(public.vitrine('{meu_slug}')::text)$c$),
+  ('galeria_da_vitrine', 'publico', 'sem_dados', $c$select to_jsonb(public.galeria_da_vitrine('{meu_slug}')::text)$c$),
+  ('atendimento_do_link', 'publico', 'recusa', $c$select to_jsonb(public.atendimento_do_link('{meu_codigo}')::text)$c$),
+  ('avaliar_pelo_link', 'publico', 'recusa', $c$select to_jsonb(public.avaliar_pelo_link('{meu_codigo}', 1, 'Invadido')::text)$c$),
+  ('criar_agendamento', 'servidor', 'recusa', $c$select to_jsonb(public.criar_agendamento('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, '{futuro}', 'Cliente Invasor', '00900000966')::text)$c$),
+  ('criar_agendamento', 'servidor', 'recusa', $c$select to_jsonb(public.criar_agendamento('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, '{futuro}', 'Cliente Invasor', '00900000966')::text)$c$),
+  ('agendar_pela_vitrine', 'servidor', 'recusa', $c$select to_jsonb(public.agendar_pela_vitrine(repeat('a', 64), repeat('b', 64), '{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, '{futuro}', 'Cliente Invasor', '00900000966', null, 'salao')::text)$c$),
+  ('agendar_pela_vitrine', 'servidor', 'recusa', $c$select to_jsonb(public.agendar_pela_vitrine(repeat('a', 64), repeat('b', 64), '{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, '{futuro}', 'Cliente Invasor', '00900000966', null, 'salao')::text)$c$),
+  ('entrar_na_lista_de_espera', 'servidor', 'recusa', $c$select to_jsonb(public.entrar_na_lista_de_espera('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date + 2, 'qualquer', 'Cliente Invasor', '00900000966', null, null, null)::text)$c$),
+  ('entrar_na_lista_de_espera', 'servidor', 'recusa', $c$select to_jsonb(public.entrar_na_lista_de_espera('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, current_date + 2, 'qualquer', 'Cliente Invasor', '00900000966', null, null, null)::text)$c$),
+  ('esperar_pela_vitrine', 'servidor', 'recusa', $c$select to_jsonb(public.esperar_pela_vitrine(repeat('a', 64), '{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date + 2, 'qualquer', 'Cliente Invasor', '00900000966', null, null, null)::text)$c$),
+  ('convite_preparar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_preparar('{meu_dono}', {prof}, 'invasor@exemplo.com')::text)$c$),
+  ('convite_cancelar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_cancelar('{meu_dono}', {prof})::text)$c$);
+
+create function pg_temp.atacar(p_vitima text, p_papel text, p_usuario uuid, p_quem text, p_funcao text, p_modo text, p_comando text) returns void
+language plpgsql as $$
+declare
+  r jsonb := pg_temp.rodar(p_papel, p_usuario, pg_temp.montar(p_vitima, p_comando));
+  v_nome text := p_quem || ' → ' || p_funcao || ' com ids do salão ' || p_vitima;
+begin
+  if p_modo = 'recusa' then
+    perform pg_temp.confere(v_nome || ': recusado', not (r ->> 'ok')::boolean,
+      'foi aceito: ' || left(coalesce(r -> 'resultado', 'null'::jsonb)::text, 200));
+  elsif p_modo = 'falso' then
+    perform pg_temp.confere(v_nome || ': falso', (r ->> 'ok')::boolean and r -> 'resultado' = 'false'::jsonb,
+      coalesce(r ->> 'erro', r -> 'resultado' ->> 0));
+  else
+    perform pg_temp.confere(v_nome || ': nada do outro salão',
+      not (r ->> 'ok')::boolean or not (coalesce(r -> 'resultado', 'null'::jsonb)::text ~* pg_temp.marcas_da_vitima(p_vitima)),
+      left(coalesce(r -> 'resultado', 'null'::jsonb)::text, 300));
+  end if;
+end;
+$$;
+
+select pg_temp.atacar(a.vitima, a.papel, a.usuario, a.nome, k.funcao, k.modo, k.comando)
+from pg_temp.ataques k
+join pg_temp.atacantes a on (k.quem = 'equipe' and a.papel = 'authenticated' and a.nome not like 'conta%')
+  or (k.quem = 'publico' and (a.papel = 'anon' or a.nome like 'dono%'))
+where k.quem in ('equipe', 'publico')
+order by a.vitima desc, a.nome, k.funcao;
+
+select pg_temp.atacar(v.vitima, 'service_role', null, 'servidor', k.funcao, k.modo, k.comando)
+from pg_temp.ataques k, (values ('A'), ('B')) v(vitima)
+where k.quem = 'servidor'
+order by v.vitima desc, k.funcao;
+
+select pg_temp.confere('nenhuma função com ids de fora mudou o salão B',
+  pg_temp.marca_do_salao(pg_temp.salao_b()) = pg_temp.id('marca_b'));
+select pg_temp.confere('nenhuma função com ids de fora mudou o salão A',
+  pg_temp.marca_do_salao('00000000-0000-4000-8000-000000000001') = pg_temp.id('marca_a'));
+
+select pg_temp.confere('nenhuma função liberada para o visitante ou para quem está logado fica sem teste com 2 salões',
+  not exists (
+    select 1 from pg_proc p
+    where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace)
+      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+      and p.proname not in (select funcao from pg_temp.ataques)
+      and p.proname not in ('codigos_da_conta', 'guardar_codigos_na_conta', 'esquecer_codigos_da_conta')
+  ),
+  (select string_agg(p.proname, ', ') from pg_proc p
+   where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace)
+     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+     and p.proname not in (select funcao from pg_temp.ataques)
+     and p.proname not in ('codigos_da_conta', 'guardar_codigos_na_conta', 'esquecer_codigos_da_conta')));
+select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica sem teste com 2 salões',
+  not exists (
+    select 1 from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and has_function_privilege('service_role', p.oid, 'execute')
+      and not has_function_privilege('authenticated', p.oid, 'execute')
+      and p.proname not in (select funcao from pg_temp.ataques)
+      and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
+        'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes')
+  ),
+  (select string_agg(p.proname, ', ') from pg_proc p
+   where p.pronamespace = 'public'::regnamespace
+     and has_function_privilege('service_role', p.oid, 'execute')
+     and not has_function_privilege('authenticated', p.oid, 'execute')
+     and p.proname not in (select funcao from pg_temp.ataques)
+     and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
+       'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes')));
+
+
+select pg_temp.confere('--- CADA SALÃO NO PRÓPRIO SALÃO', true);
+
+select pg_temp.confere('a equipe do salão B mostra só a equipe de B',
+  (pg_temp.rodar('authenticated', 'c6000000-0000-4000-8000-000000000011', 'select public.equipe_do_salao()') -> 'resultado')
+    @> '[{"nome": "Dona Bexemplo", "papel": "dono"}, {"nome": "Profissional Bexemplo", "papel": "profissional"}]'
+  and jsonb_array_length(pg_temp.rodar('authenticated', 'c6000000-0000-4000-8000-000000000011', 'select public.equipe_do_salao()') -> 'resultado') = 2);
+select pg_temp.igual('a vitrine de B mostra o nome de B', 'anon', null,
+  $c$select to_jsonb(public.vitrine('salao-b-exemplo') -> 'salao' ->> 'nome')$c$, '"Salão Bexemplo"');
+select pg_temp.confere('a vitrine de B lista só os serviços de B',
+  not ((pg_temp.rodar('anon', null, $c$select public.vitrine('salao-b-exemplo')$c$) -> 'resultado')::text ~* 'corte masculino|roberto silva|ana souza')
+  and (pg_temp.rodar('anon', null, $c$select public.vitrine('salao-b-exemplo')$c$) -> 'resultado')::text like '%Corte Bexemplo%');
+select pg_temp.confere('a galeria da vitrine de B mostra a foto de B e não a de A',
+  (pg_temp.rodar('anon', null, $c$select public.galeria_da_vitrine('salao-b-exemplo')$c$) -> 'resultado')::text like '%Foto Bexemplo%'
+  and not ((pg_temp.rodar('anon', null, $c$select public.galeria_da_vitrine('salao-b-exemplo')$c$) -> 'resultado')::text like '%Aexemplo%'));
+select pg_temp.recusa('a vitrine de um link que não existe não mostra nada', 'anon', null,
+  $c$select to_jsonb(public.vitrine('nao-existe-exemplo'))$c$, 'salao_nao_encontrado');
+
+
+select pg_temp.confere('--- GALERIA (STORAGE)', true);
+
+select pg_temp.igual('o dono A não lista os arquivos de B', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'galeria' and name like %L$c$, pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.igual('o dono B lista os arquivos de B e não os de A', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  $c$select jsonb_build_array(count(*) filter (where name like '00000000-0000-4000-8000-000000000001/%'), count(*)) from storage.objects where bucket_id = 'galeria'$c$,
+  '[0, 2]');
+select pg_temp.recusa('o dono A não envia arquivo na pasta de B', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/' || gen_random_uuid()::text || '.webp'));
+select pg_temp.recusa('a profissional B não envia arquivo na pasta de A', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
+    '00000000-0000-4000-8000-000000000001/' || gen_random_uuid()::text || '.webp'));
+select pg_temp.igual('o dono A não apaga arquivo de B', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$with d as (delete from storage.objects where bucket_id = 'galeria' and name like %L returning 1) select to_jsonb(count(*)) from d$c$,
+    pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.aceita('a profissional B envia na pasta de B', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/' || gen_random_uuid()::text || '.webp'));
+
+
+select pg_temp.confere('--- TEMPO REAL', true);
+
+select realtime.send('{"tipo":"teste"}'::jsonb, 'agendamentos', 'salao:' || pg_temp.salao_b()::text, true);
+select realtime.send('{"tipo":"teste"}'::jsonb, 'agendamentos', 'salao:00000000-0000-4000-8000-000000000001', true);
+select pg_temp.confere('realtime.send grava (se falhar: abra a Agenda logado uma vez, para o Realtime criar as partições de realtime.messages)',
+  exists (select 1 from realtime.messages m where m.topic = 'salao:' || pg_temp.salao_b()::text));
+select pg_temp.confere('o dono A não ouve o canal de B',
+  pg_temp.le('authenticated', 'c6000000-0000-4000-8000-000000000001', 'salao:' || pg_temp.salao_b()::text, 'salao:' || pg_temp.salao_b()::text) = 0);
+select pg_temp.confere('o dono A, no próprio canal, não lê avisos de B',
+  pg_temp.le('authenticated', 'c6000000-0000-4000-8000-000000000001', 'salao:00000000-0000-4000-8000-000000000001', 'salao:' || pg_temp.salao_b()::text) = 0);
+select pg_temp.confere('a profissional B não ouve o canal de A',
+  pg_temp.le('authenticated', 'c6000000-0000-4000-8000-000000000012', 'salao:00000000-0000-4000-8000-000000000001', 'salao:00000000-0000-4000-8000-000000000001') = 0);
+select pg_temp.confere('a conta de cliente não ouve nenhum canal',
+  pg_temp.le('authenticated', 'c6000000-0000-4000-8000-000000000031', 'salao:' || pg_temp.salao_b()::text, 'salao:' || pg_temp.salao_b()::text) = 0);
+select pg_temp.confere('o dono B ouve o canal de B',
+  pg_temp.le('authenticated', 'c6000000-0000-4000-8000-000000000011', 'salao:' || pg_temp.salao_b()::text, 'salao:' || pg_temp.salao_b()::text) >= 1);
+
+
+select pg_temp.confere('--- SLUG NAS RESPOSTAS', true);
+
+select pg_temp.confere('meus_agendamentos diz o salão de cada agendamento',
+  (pg_temp.rodar('anon', null, format($c$select public.meus_agendamentos(array[%L, %L])$c$, pg_temp.codigo('b-futuro'), pg_temp.codigo('a-futuro'))) -> 'resultado')
+    @> jsonb_build_array(jsonb_build_object('id', pg_temp.id('b_ag')::bigint, 'salao_slug', 'salao-b-exemplo'),
+                         jsonb_build_object('id', pg_temp.id('a_ag')::bigint, 'salao_slug', 'salao-exemplo')));
+select pg_temp.confere('minhas_esperas diz o salão de cada espera',
+  (pg_temp.rodar('anon', null, format($c$select public.minhas_esperas(array[%L, %L])$c$, pg_temp.codigo('b-espera'), pg_temp.codigo('a-espera'))) -> 'resultado')
+    @> jsonb_build_array(jsonb_build_object('id', pg_temp.id('b_espera')::bigint, 'salao_slug', 'salao-b-exemplo'),
+                         jsonb_build_object('id', pg_temp.id('a_espera')::bigint, 'salao_slug', 'salao-exemplo')));
+select pg_temp.igual('atendimento_do_link diz o salão', 'anon', null,
+  $c$select jsonb_build_object('salao', r ->> 'salao', 'slug', r ->> 'slug') from public.atendimento_do_link('token-bexemplo') r$c$,
+  '{"salao": "Salão Bexemplo", "slug": "salao-b-exemplo"}');
+select pg_temp.confere('lembretes_para_enviar diz o salão',
+  (pg_temp.rodar('service_role', null, 'select public.lembretes_para_enviar()') -> 'resultado')
+    @> '[{"endpoint": "https://fcm.googleapis.com/fcm/send/bexemplo", "salao": "Salão Bexemplo", "slug": "salao-b-exemplo", "tipo": "2h"}]');
+select pg_temp.confere('esperas_para_avisar diz o salão',
+  (pg_temp.rodar('service_role', null, 'select public.esperas_para_avisar()') -> 'resultado')
+    @> '[{"endpoint": "https://fcm.googleapis.com/fcm/send/espera-bexemplo", "salao": "Salão Bexemplo", "slug": "salao-b-exemplo"}]');
+
+
+select resultado from (
+  select n, resultado from pg_temp.resultados
+  union all
+  select 100000, 'TOTAL: ' || count(*) filter (where resultado like 'OK %')
+    || ' OK, ' || count(*) filter (where resultado like 'FALHOU%') || ' FALHOU'
+  from pg_temp.resultados
+) x order by n;
+
+rollback;

@@ -404,7 +404,7 @@ select pg_temp.confere('o horário que já passou teve o lembrete apagado',
   not exists (select 1 from privado.lembretes where agendamento_id = pg_temp.id('vai_passar')));
 select pg_temp.confere('a resposta não traz cliente, celular nem código',
   not exists (select 1 from jsonb_array_elements((select valor from pg_temp.guardado where chave = 'lista')) e, jsonb_object_keys(e) k
-    where k not in ('id', 'tipo', 'endpoint', 'p256dh', 'auth', 'dia', 'hora', 'servicos', 'salao')));
+    where k not in ('id', 'tipo', 'endpoint', 'p256dh', 'auth', 'dia', 'hora', 'servicos', 'salao', 'slug')));
 
 select pg_temp.igual('marcar os enviados e apagar uma inscrição recusada pelo serviço de push', 'service_role', null,
   format($c$select public.marcar_lembretes(%L, array[%s]::bigint[])$c$,
