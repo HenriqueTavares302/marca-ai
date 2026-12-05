@@ -19,11 +19,22 @@ function ehHtml(resposta) {
   return (resposta.headers.get('content-type') || '').includes('text/html')
 }
 
+const cabecalhosGuardados = [
+  'content-type',
+  'content-security-policy',
+  'x-content-type-options',
+  'referrer-policy',
+  'permissions-policy',
+  'x-frame-options',
+]
+
 async function guardarPagina(resposta) {
-  const copia = new Response(await resposta.blob(), {
-    status: 200,
-    headers: { 'content-type': resposta.headers.get('content-type') },
-  })
+  const cabecalhos = {}
+  for (const nome of cabecalhosGuardados) {
+    const valor = resposta.headers.get(nome)
+    if (valor) cabecalhos[nome] = valor
+  }
+  const copia = new Response(await resposta.blob(), { status: 200, headers: cabecalhos })
   const cache = await caches.open(paginas)
   await cache.put('/', copia)
 }
@@ -60,6 +71,18 @@ async function arquivoDoCache(pedido) {
   return resposta
 }
 
+async function arquivoDaRede(pedido) {
+  const cache = await caches.open(arquivos)
+  try {
+    const resposta = await fetch(pedido)
+    if (resposta.ok && resposta.type === 'basic' && !ehHtml(resposta)) await cache.put(pedido, resposta.clone())
+    return resposta
+  } catch {
+    const guardado = await cache.match(pedido)
+    return guardado || Response.error()
+  }
+}
+
 self.addEventListener('fetch', (evento) => {
   const pedido = evento.request
   if (pedido.method !== 'GET') return
@@ -71,6 +94,10 @@ self.addEventListener('fetch', (evento) => {
   }
   if (endereco.search === '' && (endereco.pathname.startsWith('/assets/') || endereco.pathname.startsWith('/fontes/'))) {
     evento.respondWith(arquivoDoCache(pedido))
+    return
+  }
+  if (endereco.search === '' && endereco.pathname === '/tema.js') {
+    evento.respondWith(arquivoDaRede(pedido))
   }
 })
 

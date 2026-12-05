@@ -8,21 +8,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1F4D3A" />
     <meta name="description" content="Agende seu horário no salão." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Marca Aí" />
+    <meta property="og:title" content="Marca Aí" />
+    <meta property="og:description" content="Agende seu horário no salão." />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:image" content="https://marca-ai-nine.vercel.app/icones/icone-512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Ícone do Marca Aí" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Marca Aí" />
     <link rel="preload" href="/fontes/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fontes/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <script>
-      try {
-        var temaSalvo = localStorage.getItem('tema')
-        var prefereEscuro = window.matchMedia('(prefers-color-scheme: dark)').matches
-        if (temaSalvo === 'escuro' || (!temaSalvo && prefereEscuro)) {
-          document.documentElement.dataset.tema = 'escuro'
-        }
-      } catch (erro) {}
-    </script>
+    <script src="/tema.js"></script>
     <title>Marca Aí</title>
   </head>
   <body>
