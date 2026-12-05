@@ -344,6 +344,7 @@ export {
   avaliarPeloLink,
   buscarAtendimentoDoLink,
   buscarAvaliacaoDoAtendimento,
+  buscarAvaliacoesParaAVitrine,
   listarMinhasAvaliacoes,
   pedirAvaliacao,
 } from './avaliacoes.js'

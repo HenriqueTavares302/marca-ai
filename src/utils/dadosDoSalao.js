@@ -59,6 +59,7 @@ export function dadosParaOBanco(dados) {
     intervalo_minutos: Number(dados.intervalo),
     antecedencia_minima_minutos: Number(dados.antecedencia),
     cancelamento_minimo_minutos: Number(dados.cancelamento),
+    mostrar_avaliacoes: dados.mostrarAvaliacoes === true,
   }
 }
 

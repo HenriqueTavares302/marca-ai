@@ -1,15 +1,16 @@
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Save, Store } from 'lucide-react'
+import { Save, Star, Store } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
 import Card from '../../components/Card.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
-import { buscarDadosDoSalao, salvarDadosDoSalao } from '../../data/consultas.js'
+import { buscarAvaliacoesParaAVitrine, buscarDadosDoSalao, salvarDadosDoSalao } from '../../data/consultas.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
 import { caminhoDoSalao, linkDaVitrine, slugDaEquipe } from '../../lib/salao.js'
+import { textoDaMedia, textoDoTotalDeAvaliacoes } from '../../utils/avaliacao.js'
 import { formatarCelular } from '../../utils/cliente.js'
 import {
   dadosParaOBanco,
@@ -53,6 +54,68 @@ function Seletor({ rotulo, ajuda, valor, opcoes, aoMudar }) {
   )
 }
 
+function textoDaPrevia(previa, ligada) {
+  const faltam = previa.minimo - previa.total
+  if (faltam > 0) {
+    const jaTem = previa.total === 0 ? 'Ainda não há avaliações' : 'Por enquanto são ' + textoDoTotalDeAvaliacoes(previa.total)
+    const quantasFaltam = faltam === 1 ? 'falta 1' : 'faltam ' + faltam
+    return jaTem + ' nos últimos 12 meses. A média só aparece a partir de ' + previa.minimo + ', então ainda ' + quantasFaltam + '.'
+  }
+  const media = textoDaMedia(previa.media) + ' de média, com ' + textoDoTotalDeAvaliacoes(previa.total)
+  return (ligada ? 'A vitrine mostra ' : 'Se ligar, a vitrine vai mostrar ') + media + '.'
+}
+
+function AvaliacoesNaVitrine({ ligada, salva, aoMudar }) {
+  const [previa, setPrevia] = useState(null)
+  const [semPrevia, setSemPrevia] = useState(false)
+
+  useEffect(() => {
+    let ativo = true
+    buscarAvaliacoesParaAVitrine()
+      .then((dados) => {
+        if (ativo) setPrevia(dados)
+      })
+      .catch(() => {
+        if (ativo) setSemPrevia(true)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold">Avaliações na vitrine</h2>
+      <label className="flex min-h-12 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          checked={ligada}
+          onChange={(evento) => aoMudar(evento.target.checked)}
+          className="size-6 shrink-0 accent-principal"
+        />
+        Mostrar a média das avaliações na vitrine
+      </label>
+      <p className="text-texto-suave">
+        Aparecem só a média e o total, nunca os comentários. Contam as avaliações dos últimos 12 meses, dos profissionais da equipe.
+      </p>
+      <div aria-live="polite">
+        {previa ? (
+          <Card>
+            <p className="flex items-start gap-2">
+              <Star className="mt-0.5 size-5 shrink-0 fill-destaque text-destaque" aria-hidden="true" />
+              {textoDaPrevia(previa, salva)}
+            </p>
+          </Card>
+        ) : semPrevia ? (
+          <p className="text-texto-suave">Não conseguimos ver as avaliações agora. A opção funciona mesmo assim.</p>
+        ) : (
+          <Esqueleto classes="h-16 w-full" />
+        )}
+      </div>
+    </section>
+  )
+}
+
 function DadosDoSalao() {
   const ehDono = papelLogado() === 'dono'
   const [dados, setDados] = useState(null)
@@ -69,7 +132,7 @@ function DadosDoSalao() {
     buscarDadosDoSalao()
       .then((salao) => {
         if (!ativo) return
-        setDados({ ...salao, whatsapp: whatsappParaOFormulario(salao.whatsapp) })
+        setDados({ ...salao, whatsapp: whatsappParaOFormulario(salao.whatsapp), mostrarAvaliacoesSalva: salao.mostrarAvaliacoes })
         setOpcoes({
           intervalo: opcoesDoIntervalo(salao.intervalo),
           antecedencia: opcoesDaAntecedencia(salao.antecedencia),
@@ -142,6 +205,8 @@ function DadosDoSalao() {
       descricao: campos.descricao || '',
       endereco: campos.endereco || '',
       whatsapp: whatsappParaOFormulario(campos.whatsapp),
+      mostrarAvaliacoes: campos.mostrar_avaliacoes,
+      mostrarAvaliacoesSalva: campos.mostrar_avaliacoes,
     })
     setTentouSalvar(false)
     setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: 'Dados salvos. A vitrine já mostra as mudanças.' })
@@ -194,6 +259,12 @@ function DadosDoSalao() {
           erro={erros.whatsapp}
         />
       </section>
+
+      <AvaliacoesNaVitrine
+        ligada={dados.mostrarAvaliacoes}
+        salva={dados.mostrarAvaliacoesSalva}
+        aoMudar={(valor) => mudar('mostrarAvaliacoes', valor)}
+      />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Regras do agendamento</h2>

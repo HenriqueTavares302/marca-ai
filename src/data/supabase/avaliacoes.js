@@ -1,3 +1,4 @@
+import { mediaDasAvaliacoes } from '../../utils/avaliacao.js'
 import { ErroDosDados } from './erros.js'
 import { executar } from './executar.js'
 import { codigosProntos } from './contaDoCliente.js'
@@ -71,6 +72,15 @@ export async function pedirAvaliacao(agendamentoId) {
   const resultado = await executar((c) => c.rpc('pedir_avaliacao', { p_agendamento_id: agendamentoId }))
   if (resultado.erro) return { erro: resultado.erro }
   return tokenValido(resultado.dados) ? { token: resultado.dados } : { erro: 'erro_inesperado' }
+}
+
+export async function buscarAvaliacoesParaAVitrine() {
+  const resultado = await executar((c) => c.rpc('avaliacoes_para_a_vitrine'))
+  if (resultado.erro) throw new ErroDosDados(resultado.erro)
+  const contagem = mediaDasAvaliacoes(resultado.dados)
+  const minimo = Number(resultado.dados && resultado.dados.minimo)
+  if (!contagem || !Number.isInteger(minimo) || minimo < 1) throw new ErroDosDados('erro_inesperado')
+  return { ...contagem, minimo }
 }
 
 export async function buscarAvaliacaoDoAtendimento(agendamentoId) {

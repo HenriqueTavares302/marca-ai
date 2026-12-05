@@ -205,6 +205,8 @@ select pg_temp.igual('conta sem salão não tem salão', 'authenticated', 'c6000
 
 select pg_temp.confere('--- CRIAR SALÃO', true);
 
+select pg_temp.guarde('saloes_antes', (select count(*)::text from public.salao));
+
 select pg_temp.recusa('nome do salão curto é recusado', current_user, null,
   $c$select privado.criar_salao('B', 'salao-b-exemplo', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'nome_do_salao_invalido');
 select pg_temp.recusa('nome do dono curto é recusado', current_user, null,
@@ -230,7 +232,7 @@ select pg_temp.recusa('conta criada pelo cadastro aberto, sem convite do painel,
 select pg_temp.recusa('conta que já existia antes do convite é recusada', current_user, null,
   $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cadastrado.antes@exemplo.com')$c$, 'conta_criada_antes_do_convite');
 select pg_temp.confere('nenhuma tentativa recusada deixou salão criado',
-  (select count(*) from public.salao) = 1);
+  (select count(*) from public.salao) = pg_temp.id('saloes_antes')::bigint);
 
 select pg_temp.guarde('criado_b', coalesce(pg_temp.aceita('cria o salão B com a conta que já criou a senha (e-mail com maiúsculas e espaços)', current_user, null,
   $c$select privado.criar_salao('  Salão Bexemplo ', ' salao-b-exemplo ', ' Dona Bexemplo ', '  Dono.B@Exemplo.com ')$c$)::text, '{}'));
@@ -647,6 +649,7 @@ insert into pg_temp.ataques values
   ('lista_de_espera_do_dia', 'equipe', 'sem_dados', $c$select to_jsonb(public.lista_de_espera_do_dia(current_date + 2)::text)$c$),
   ('retornos_para_avisar', 'equipe', 'sem_dados', $c$select to_jsonb(public.retornos_para_avisar()::text)$c$),
   ('equipe_do_salao', 'equipe', 'sem_dados', $c$select to_jsonb(public.equipe_do_salao()::text)$c$),
+  ('avaliacoes_para_a_vitrine', 'equipe', 'sem_dados', $c$select to_jsonb(public.avaliacoes_para_a_vitrine()::text)$c$),
   ('salvar_pix', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_pix(false, null, null, null, null, 'inteiro', null)::text)$c$),
   ('atendi_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.atendi_cliente({cliente}))$c$),
   ('vejo_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.vejo_cliente({cliente}))$c$),

@@ -723,7 +723,7 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera', 'lista_de_espera_do_dia', 'marcar_avisado_na_espera',
          'retornos_para_avisar', 'retorno_do_cliente', 'marcar_retorno_avisado', 'lembrete_de_retorno',
          'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link', 'pedir_avaliacao', 'equipe_do_salao',
-         'guardar_codigos_na_conta', 'codigos_da_conta', 'esquecer_codigos_da_conta')
+         'guardar_codigos_na_conta', 'codigos_da_conta', 'esquecer_codigos_da_conta', 'avaliacoes_para_a_vitrine')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -737,7 +737,7 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
        'servicos_do_agendamento', 'retornos_do_salao', 'retorno_em_jsonb', 'tem_horario_marcado',
        'erro_da_avaliacao', 'gravar_avaliacao', 'pedido_pelo_token', 'conta_usada', 'dono_que_pede', 'profissional_do_dono',
        'conferir_limites_da_vitrine', 'conta_do_salao', 'cliente_logado', 'arrumar_codigos_da_conta',
-       'criar_salao', 'apagar_salao_novo'))
+       'criar_salao', 'apagar_salao_novo', 'contar_avaliacoes_da_vitrine'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

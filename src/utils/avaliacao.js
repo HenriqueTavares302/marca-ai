@@ -29,6 +29,18 @@ export function textoDaMedia(media) {
   return media.toFixed(1).replace('.', ',')
 }
 
+export function mediaDasAvaliacoes(dados) {
+  if (!dados || typeof dados !== 'object') return null
+  const total = Number(dados.total)
+  const soma = Number(dados.soma)
+  if (!Number.isInteger(total) || !Number.isInteger(soma) || total < 0 || soma < total || soma > total * 5) return null
+  return { total, media: total > 0 ? soma / total : 0 }
+}
+
+export function textoDoTotalDeAvaliacoes(total) {
+  return total + ' ' + (total === 1 ? 'avaliação' : 'avaliações')
+}
+
 export function resumirAvaliacoes(avaliacoes) {
   const total = avaliacoes.length
   const soma = avaliacoes.reduce((acumulado, avaliacao) => acumulado + avaliacao.nota, 0)

@@ -330,7 +330,8 @@ export async function salvarPix(dados) {
   return resultado
 }
 
-const colunasDosDadosDoSalao = 'id, nome, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos'
+const colunasDosDadosDoSalao =
+  'id, nome, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, mostrar_avaliacoes'
 
 export async function buscarDadosDoSalao() {
   const salao = await ler((c) => c.from('salao').select(colunasDosDadosDoSalao).single())
@@ -343,6 +344,7 @@ export async function buscarDadosDoSalao() {
     intervalo: numeroOuNulo(salao.intervalo_minutos),
     antecedencia: numeroOuNulo(salao.antecedencia_minima_minutos),
     cancelamento: numeroOuNulo(salao.cancelamento_minimo_minutos),
+    mostrarAvaliacoes: salao.mostrar_avaliacoes === true,
   }
 }
 

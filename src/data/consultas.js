@@ -18,6 +18,7 @@ export {
   avaliarPeloLink,
   buscarAtendimentoDoLink,
   buscarAvaliacaoDoAtendimento,
+  buscarAvaliacoesParaAVitrine,
   atualizarStatusAgendamento,
   buscarDadosDoSalao,
   buscarFichaDoCliente,

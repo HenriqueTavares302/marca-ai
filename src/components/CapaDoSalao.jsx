@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LogIn, UserRound } from 'lucide-react'
+import { LogIn, Star, UserRound } from 'lucide-react'
 import BotaoTema from './BotaoTema.jsx'
 import { contaAberta } from '../data/supabase/contaDoCliente.js'
 import { profissionalLogado } from '../utils/sessao.js'
 import { caminho } from '../lib/salao.js'
+import { textoDaMedia, textoDoTotalDeAvaliacoes } from '../utils/avaliacao.js'
 
 function Ornamento() {
   return (
@@ -51,7 +52,21 @@ function BotaoDaConta() {
   )
 }
 
-function CapaDoSalao({ nome, descricao, fotoUrl, carregando }) {
+function MediaDasAvaliacoes({ avaliacoes }) {
+  const media = textoDaMedia(avaliacoes.media)
+  const total = textoDoTotalDeAvaliacoes(avaliacoes.total)
+  return (
+    <p className="flex items-center gap-2 font-semibold">
+      <Star className="size-5 shrink-0 fill-destaque text-destaque" aria-hidden="true" />
+      <span aria-hidden="true">
+        {media} · {total}
+      </span>
+      <span className="sr-only">{'Nota média ' + media + ' de 5, em ' + total}</span>
+    </p>
+  )
+}
+
+function CapaDoSalao({ nome, descricao, fotoUrl, carregando, avaliacoes }) {
   return (
     <section className="relative -mx-4 -mt-4 overflow-hidden rounded-b-[2rem] bg-capa text-sobre-capa">
       {fotoUrl ? (
@@ -82,6 +97,7 @@ function CapaDoSalao({ nome, descricao, fotoUrl, carregando }) {
             <>
               <h1 className="text-4xl font-semibold">{nome}</h1>
               <p className="text-sobre-capa/90">{descricao}</p>
+              {avaliacoes && avaliacoes.total > 0 && <MediaDasAvaliacoes avaliacoes={avaliacoes} />}
             </>
           )}
         </div>

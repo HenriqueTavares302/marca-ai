@@ -124,6 +124,7 @@ function Inicio() {
         descricao={salao && salao.descricao}
         fotoUrl={salao && salao.foto_capa_url}
         carregando={carregando}
+        avaliacoes={salao && salao.avaliacoes}
       />
 
       <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-6">
