@@ -1,6 +1,7 @@
 import { Route, RouterProvider, createBrowserRouter, createRoutesFromElements } from 'react-router-dom'
 import LayoutCliente from './layouts/LayoutCliente.jsx'
 import LayoutSalao from './layouts/LayoutSalao.jsx'
+import EnderecoAntigo from './pages/EnderecoAntigo.jsx'
 import NaoEncontrada from './pages/NaoEncontrada.jsx'
 import Agendar from './pages/cliente/Agendar.jsx'
 import AgendarConfirmacao from './pages/cliente/AgendarConfirmacao.jsx'
@@ -8,6 +9,7 @@ import AgendarDados from './pages/cliente/AgendarDados.jsx'
 import AgendarHorario from './pages/cliente/AgendarHorario.jsx'
 import AgendarSucesso from './pages/cliente/AgendarSucesso.jsx'
 import EntrarCliente from './pages/cliente/EntrarCliente.jsx'
+import AvaliacaoAntiga from './pages/cliente/AvaliacaoAntiga.jsx'
 import Avaliar from './pages/cliente/Avaliar.jsx'
 import Inicio from './pages/cliente/Inicio.jsx'
 import MeusAgendamentos from './pages/cliente/MeusAgendamentos.jsx'
@@ -33,29 +35,53 @@ import HorariosEspeciais from './pages/salao/HorariosEspeciais.jsx'
 import PagamentoPix from './pages/salao/PagamentoPix.jsx'
 import HorariosDeTrabalho from './pages/salao/HorariosDeTrabalho.jsx'
 import ServicosDoSalao from './pages/salao/Servicos.jsx'
+import { slugDosEnderecosAntigos, ultimoSalao } from './lib/salao.js'
 import { destinoAoAbrirOApp } from './utils/instalar.js'
 import { profissionalLogado } from './utils/sessao.js'
 
-const destinoDoApp = destinoAoAbrirOApp(window.location.pathname, window.location.search, profissionalLogado())
+const destinoDoApp = destinoAoAbrirOApp(
+  window.location.pathname,
+  window.location.search,
+  profissionalLogado(),
+  ultimoSalao() || slugDosEnderecosAntigos(),
+)
 if (destinoDoApp) window.history.replaceState(null, '', destinoDoApp)
+
+const enderecosAntigos = [
+  '/',
+  '/servicos',
+  '/agendar',
+  '/agendar/horario',
+  '/agendar/dados',
+  '/agendar/confirmacao',
+  '/agendar/sucesso',
+  '/meus-agendamentos',
+  '/entrar',
+]
 
 const rotas = createBrowserRouter(
   createRoutesFromElements(
     <>
-      <Route element={<LayoutCliente />}>
-        <Route path="/" element={<Inicio />} />
-        <Route path="/servicos" element={<ServicosDoCliente />} />
-        <Route path="/agendar" element={<Agendar />} />
-        <Route path="/agendar/horario" element={<AgendarHorario />} />
-        <Route path="/agendar/dados" element={<AgendarDados />} />
-        <Route path="/agendar/confirmacao" element={<AgendarConfirmacao />} />
-        <Route path="/agendar/sucesso" element={<AgendarSucesso />} />
-        <Route path="/meus-agendamentos" element={<MeusAgendamentos />} />
-        <Route path="/avaliar" element={<Avaliar />} />
-        <Route path="/avaliar/:token" element={<Avaliar />} />
+      <Route path="/:slug" element={<LayoutCliente />}>
+        <Route index element={<Inicio />} />
+        <Route path="servicos" element={<ServicosDoCliente />} />
+        <Route path="agendar" element={<Agendar />} />
+        <Route path="agendar/horario" element={<AgendarHorario />} />
+        <Route path="agendar/dados" element={<AgendarDados />} />
+        <Route path="agendar/confirmacao" element={<AgendarConfirmacao />} />
+        <Route path="agendar/sucesso" element={<AgendarSucesso />} />
+        <Route path="meus-agendamentos" element={<MeusAgendamentos />} />
+        <Route path="avaliar" element={<Avaliar />} />
+        <Route path="avaliar/:token" element={<Avaliar />} />
       </Route>
+      <Route path="/:slug/entrar" element={<EntrarCliente />} />
+      <Route path="/:slug/*" element={<NaoEncontrada />} />
 
-      <Route path="/entrar" element={<EntrarCliente />} />
+      {enderecosAntigos.map((endereco) => (
+        <Route key={endereco} path={endereco} element={<EnderecoAntigo />} />
+      ))}
+      <Route path="/avaliar" element={<AvaliacaoAntiga />} />
+      <Route path="/avaliar/:token" element={<AvaliacaoAntiga />} />
       <Route path="/salao/entrar" element={<Entrar />} />
       <Route path="/salao/esqueci-senha" element={<EsqueciSenha />} />
       <Route path="/salao/nova-senha" element={<NovaSenha />} />

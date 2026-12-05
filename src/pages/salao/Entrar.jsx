@@ -9,11 +9,12 @@ import TelaDeAcesso from '../../components/TelaDeAcesso.jsx'
 import VerificacaoHumana from '../../components/VerificacaoHumana.jsx'
 import { useVerificacaoHumana } from '../../hooks/useVerificacaoHumana.js'
 import { verificacaoConfigurada } from '../../utils/verificacaoHumana.js'
+import { caminhoDoSalao, slugDoSalao } from '../../lib/salao.js'
 import { caminhoDeVoltaSeguro, entrar, erroDaSenha, erroDoEmail, profissionalLogado } from '../../utils/sessao.js'
 
 const mensagensDeErro = {
   credenciais: 'E-mail ou senha incorretos.',
-  sem_acesso: 'Este e-mail não tem acesso à área do salão.',
+  sem_acesso: 'Sua conta ainda não está ligada a um salão. Fale com quem te convidou.',
   muitas_tentativas: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.',
   sem_configuracao: 'O login ainda não está configurado neste endereço.',
   verificacao_falhou: 'Não conseguimos confirmar que você não é um robô. Toque em Entrar de novo.',
@@ -88,7 +89,7 @@ function Entrar() {
   }
 
   return (
-    <TelaDeAcesso titulo="Entrar como profissional" voltarPara="/" textoDoVoltar="Voltar para a vitrine">
+    <TelaDeAcesso titulo="Entrar como profissional" voltarPara={caminhoDoSalao(slugDoSalao())} textoDoVoltar="Voltar para a vitrine">
       <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-4">
         <CampoTexto
           id="campo-email"

@@ -74,6 +74,12 @@ self.addEventListener('fetch', (evento) => {
   }
 })
 
+const formatoDoEndereco = /^\/[a-z0-9]+(-[a-z0-9]+)*\/meus-agendamentos$/
+
+function enderecoDaNotificacao(url) {
+  return typeof url === 'string' && url.length <= 80 && formatoDoEndereco.test(url) ? url : '/meus-agendamentos'
+}
+
 self.addEventListener('push', (evento) => {
   let dados = {}
   try {
@@ -83,18 +89,29 @@ self.addEventListener('push', (evento) => {
   }
   const titulo = typeof dados.titulo === 'string' ? dados.titulo.slice(0, 80) : 'Lembrete do seu horário'
   const corpo = typeof dados.corpo === 'string' ? dados.corpo.slice(0, 200) : ''
-  evento.waitUntil(self.registration.showNotification(titulo, { body: corpo, icon: '/icones/icone-192.png', badge: '/icones/notificacao-96.png', lang: 'pt-BR' }))
+  const url = enderecoDaNotificacao(dados.url)
+  evento.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: corpo,
+      icon: '/icones/icone-192.png',
+      badge: '/icones/notificacao-96.png',
+      lang: 'pt-BR',
+      data: { url },
+    }),
+  )
 })
 
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close()
+  const dados = evento.notification.data || {}
+  const url = enderecoDaNotificacao(dados.url)
   evento.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
       const aberta = janelas.find((janela) => new URL(janela.url).origin === self.location.origin)
       if (aberta) {
-        return aberta.navigate('/meus-agendamentos').then((janela) => (janela || aberta).focus())
+        return aberta.navigate(url).then((janela) => (janela || aberta).focus())
       }
-      return self.clients.openWindow('/meus-agendamentos')
+      return self.clients.openWindow(url)
     }),
   )
 })

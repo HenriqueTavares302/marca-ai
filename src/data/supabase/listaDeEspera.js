@@ -1,4 +1,4 @@
-import { slugDoSalao } from '../../lib/salao.js'
+import { ehDoSalaoDoEndereco, slugDoSalao } from '../../lib/salao.js'
 import { hojeEmSaoPaulo } from '../../utils/fuso.js'
 import { ErroDosDados } from './erros.js'
 import { executar } from './executar.js'
@@ -76,7 +76,7 @@ export async function listarMinhasEsperas() {
   const esperas = Array.isArray(resultado.dados) ? resultado.dados : []
   const ids = esperas.map((espera) => espera.id)
   gravarCodigos(codigos.filter((item) => ids.includes(item.id)))
-  return esperas
+  return esperas.filter(ehDoSalaoDoEndereco)
 }
 
 export async function sairDaListaDeEspera(id) {

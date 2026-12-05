@@ -21,6 +21,7 @@ import {
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { erroDoCelular, erroDoNome, formatarCelular } from '../../utils/cliente.js'
 import { carregarResumoDoFluxo } from '../../utils/fluxo.js'
+import { caminho } from '../../lib/salao.js'
 
 const limiteDaObservacao = 200
 
@@ -96,7 +97,7 @@ function AgendarDados() {
     } else {
       esquecerDados()
     }
-    navegar('/agendar/confirmacao')
+    navegar(caminho('/agendar/confirmacao'))
   }
 
   function limparDados() {
@@ -146,7 +147,7 @@ function AgendarDados() {
           <p className="text-texto-suave">Depois é só informar seus dados.</p>
         </Card>
         <RodapeFixo>
-          <Botao para="/agendar/horario" larguraTotal grande>
+          <Botao para={caminho('/agendar/horario')} larguraTotal grande>
             Escolher dia e horário
           </Botao>
         </RodapeFixo>

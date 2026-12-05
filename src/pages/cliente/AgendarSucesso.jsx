@@ -13,6 +13,7 @@ import { formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
 import { mensagemDeQuemAgendou } from '../../utils/mensagens.js'
 import { detalheDoPix, txidDoAgendamento } from '../../utils/pix.js'
+import { caminho } from '../../lib/salao.js'
 
 function AgendarSucesso() {
   const [ultimo] = useState(carregarUltimoAgendamento)
@@ -30,7 +31,7 @@ function AgendarSucesso() {
   }, [])
 
   if (!ultimo) {
-    return <Navigate to="/" replace />
+    return <Navigate to={caminho('/')} replace />
   }
 
   const inicio = partesEmSaoPaulo(ultimo.inicio)
@@ -120,10 +121,10 @@ function AgendarSucesso() {
       <ConviteParaInstalar />
 
       <section className="flex flex-col gap-3">
-        <Botao para="/meus-agendamentos" larguraTotal grande>
+        <Botao para={caminho('/meus-agendamentos')} larguraTotal grande>
           Ver meus agendamentos
         </Botao>
-        <Botao para="/" variante="secundario" larguraTotal>
+        <Botao para={caminho('/')} variante="secundario" larguraTotal>
           Voltar ao início
         </Botao>
       </section>

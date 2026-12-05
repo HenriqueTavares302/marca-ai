@@ -37,10 +37,14 @@ export function situacaoDaInstalacao() {
   })
 }
 
-export function destinoAoAbrirOApp(caminho, busca, profissionalId) {
-  if (caminho !== '/') return null
+const enderecosDoApp = ['/', '/meus-agendamentos', '/servicos']
+
+export function destinoAoAbrirOApp(caminho, busca, profissionalId, slug) {
+  if (!enderecosDoApp.includes(caminho)) return null
   if (new URLSearchParams(busca).get('origem') !== 'app') return null
-  return profissionalId === null ? '/' : '/salao'
+  if (caminho === '/' && profissionalId !== null) return '/salao'
+  if (!slug) return caminho
+  return '/' + slug + (caminho === '/' ? '' : caminho)
 }
 
 export function prepararInstalacao() {

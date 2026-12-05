@@ -58,17 +58,23 @@ export function papelLogado() {
   return copia ? copia.papel : null
 }
 
+export function slugLogado() {
+  const copia = lerCopia()
+  return copia && typeof copia.slug === 'string' ? copia.slug : null
+}
+
 async function buscarPerfil(userId) {
   try {
-    const { data, error, status } = await supabase
-      .from('profissionais')
-      .select('id, nome, papel, ativo')
-      .eq('user_id', userId)
-      .maybeSingle()
+    const [{ data, error, status }, salao] = await Promise.all([
+      supabase.from('profissionais').select('id, nome, papel, ativo').eq('user_id', userId).maybeSingle(),
+      supabase.from('salao').select('slug').maybeSingle(),
+    ])
     if (status === 401 || status === 403) return { erro: 'sem_acesso' }
     if (error) return { erro: 'sem_conexao' }
     if (!data || !data.ativo || !papeis.includes(data.papel)) return { erro: 'sem_acesso' }
-    return { perfil: { profissionalId: data.id, nome: data.nome, papel: data.papel } }
+    if (salao.error) return { erro: 'sem_conexao' }
+    const slug = salao.data && typeof salao.data.slug === 'string' ? salao.data.slug : null
+    return { perfil: { profissionalId: data.id, nome: data.nome, papel: data.papel, slug } }
   } catch {
     return { erro: 'sem_conexao' }
   }

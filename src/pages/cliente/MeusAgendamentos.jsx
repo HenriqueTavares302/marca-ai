@@ -59,6 +59,7 @@ import { formatarDataLonga, formatarDuracao, linkDoWhatsapp } from '../../utils/
 import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { mensagemParaOSalao } from '../../utils/mensagens.js'
 import { mensagemDoErroDaAvaliacao, nomeDaNota, podeSerAvaliado } from '../../utils/avaliacao.js'
+import { caminho } from '../../lib/salao.js'
 
 
 function nomesDosServicos(agendamento) {
@@ -465,7 +466,7 @@ function MeusAgendamentos() {
   function remarcar(agendamento) {
     preencherEscolhaComAgendamento(agendamento, agendamento.profissional_id)
     iniciarRemarcacao(agendamento)
-    navegar('/agendar/horario')
+    navegar(caminho('/agendar/horario'))
   }
 
   function agendarDeNovo(agendamento) {
@@ -479,7 +480,7 @@ function MeusAgendamentos() {
     )
     const mesmoProfissional = possiveis.some((profissional) => profissional.id === agendamento.profissional_id)
     preencherEscolhaComAgendamento(comServicosValidos, mesmoProfissional ? agendamento.profissional_id : null)
-    navegar('/servicos')
+    navegar(caminho('/servicos'))
   }
 
   function fecharAvisoDeTeste() {
@@ -588,7 +589,7 @@ function MeusAgendamentos() {
               : 'Você ainda não tem horários marcados neste aparelho.'}
           </p>
           <p className="text-texto-suave">Quando você agendar por aqui, seus horários aparecem nesta tela.</p>
-          <Botao para="/servicos" larguraTotal grande>
+          <Botao para={caminho('/servicos')} larguraTotal grande>
             <CalendarPlus className="size-6" aria-hidden="true" />
             Agendar horário
           </Botao>
@@ -629,7 +630,7 @@ function MeusAgendamentos() {
         ) : (
           <Card>
             <p>Nenhum horário marcado daqui para frente.</p>
-            <Botao para="/servicos" larguraTotal>
+            <Botao para={caminho('/servicos')} larguraTotal>
               Agendar horário
             </Botao>
           </Card>

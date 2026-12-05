@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { CalendarDays, Scissors, Settings, Users } from 'lucide-react'
 import LayoutDaArea from '../components/LayoutDaArea.jsx'
+import { guardarUltimoSalao } from '../lib/salao.js'
 import { aoSairDaConta, conferirSessao, profissionalLogado } from '../utils/sessao.js'
 
 const itensDoSalao = [
@@ -149,6 +150,7 @@ function LayoutSalao() {
     let ativo = true
     async function conferir() {
       const perfil = await conferirSessao()
+      if (perfil) guardarUltimoSalao(perfil.slug)
       if (ativo && !perfil) setSemSessao(true)
     }
     conferir()

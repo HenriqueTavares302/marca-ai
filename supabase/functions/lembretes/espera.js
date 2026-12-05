@@ -1,9 +1,10 @@
-import { servicosDePush } from './lembretes.js'
+import { enderecoDosHorarios, servicosDePush } from './lembretes.js'
 
 export function conteudoDaEspera(espera) {
   return JSON.stringify({
     titulo: 'Abriu horário',
     corpo: 'Abriu horário em ' + espera.dia + ', no ' + espera.salao + '. Toque para agendar.',
+    url: enderecoDosHorarios(espera.slug),
   })
 }
 

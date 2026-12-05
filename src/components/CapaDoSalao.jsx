@@ -4,6 +4,7 @@ import { LogIn, UserRound } from 'lucide-react'
 import BotaoTema from './BotaoTema.jsx'
 import { contaAberta } from '../data/supabase/contaDoCliente.js'
 import { profissionalLogado } from '../utils/sessao.js'
+import { caminho } from '../lib/salao.js'
 
 function Ornamento() {
   return (
@@ -41,7 +42,7 @@ function BotaoDaConta() {
   const Icone = conta ? UserRound : LogIn
   return (
     <Link
-      to={conta ? '/meus-agendamentos' : '/entrar'}
+      to={conta ? caminho('/meus-agendamentos') : caminho('/entrar')}
       className="flex min-h-12 items-center gap-2 rounded-full border border-sobre-capa/30 bg-sobre-capa/10 px-4 font-semibold text-sobre-capa focus-visible:outline-sobre-capa"
     >
       <Icone className="size-5 shrink-0" aria-hidden="true" />

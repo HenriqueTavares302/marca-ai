@@ -17,6 +17,7 @@ import { precoParaMostrar } from '../../utils/precos.js'
 import { agruparHorariosDaSemana, horarioEmBaixo, situacaoDoSalao, textoDoHorario } from '../../utils/horarios.js'
 import { profissionalLogado } from '../../utils/sessao.js'
 import { useInstalacao } from '../../hooks/useInstalacao.js'
+import { caminho, caminhoDoLoginDoSalao, slugDoEndereco } from '../../lib/salao.js'
 
 function StatusDoSalao({ semana, agora, especiais }) {
   const situacao = situacaoDoSalao(semana, agora, especiais)
@@ -92,7 +93,7 @@ function Inicio() {
         </button>
       )}
       <Link
-        to={profissionalLogado() === null ? '/salao/entrar' : '/salao'}
+        to={profissionalLogado() === null ? caminhoDoLoginDoSalao(slugDoEndereco()) : '/salao'}
         className="flex min-h-12 items-center gap-2 px-4 text-texto-suave underline underline-offset-4"
       >
         <Lock className="size-4" aria-hidden="true" />
@@ -127,11 +128,11 @@ function Inicio() {
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <section className="flex flex-col gap-3" aria-label="Agendamento">
             {carregando ? <Esqueleto classes="h-6 w-64" /> : <StatusDoSalao semana={semana} agora={agora} especiais={especiais} />}
-            <Botao para="/servicos" larguraTotal grande>
+            <Botao para={caminho('/servicos')} larguraTotal grande>
               <CalendarPlus className="size-6" aria-hidden="true" />
               Agendar horário
             </Botao>
-            <Botao para="/meus-agendamentos" variante="secundario" larguraTotal>
+            <Botao para={caminho('/meus-agendamentos')} variante="secundario" larguraTotal>
               <CalendarCheck className="size-5" aria-hidden="true" />
               Meus agendamentos
             </Botao>
@@ -168,7 +169,7 @@ function Inicio() {
                 )}
               </ul>
               <Link
-                to="/servicos"
+                to={caminho('/servicos')}
                 className="flex min-h-12 items-center justify-center gap-2 font-semibold text-principal"
               >
                 Ver todos os serviços

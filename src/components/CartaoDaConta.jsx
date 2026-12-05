@@ -1,6 +1,7 @@
 import { LogIn, LogOut, UserRound } from 'lucide-react'
 import Botao from './Botao.jsx'
 import Card from './Card.jsx'
+import { caminho } from '../lib/salao.js'
 
 function CartaoDaConta({ conta, saindo, aoSair }) {
   if (!conta) {
@@ -8,7 +9,7 @@ function CartaoDaConta({ conta, saindo, aoSair }) {
       <Card>
         <p className="font-semibold">Quer ver seus agendamentos em outro celular ou no computador?</p>
         <p className="text-texto-suave">Entre com seu e-mail. Não precisa de senha.</p>
-        <Botao para="/entrar" variante="secundario" larguraTotal>
+        <Botao para={caminho('/entrar')} variante="secundario" larguraTotal>
           <LogIn className="size-5" aria-hidden="true" />
           Entrar com e-mail
         </Botao>

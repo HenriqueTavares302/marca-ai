@@ -5,6 +5,7 @@ import Botao from '../../components/Botao.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import PainelParaInstalar from '../../components/PainelParaInstalar.jsx'
 import { useInstalacao } from '../../hooks/useInstalacao.js'
+import { caminhoDoSalao, slugDaEquipe } from '../../lib/salao.js'
 import { papelLogado, sair } from '../../utils/sessao.js'
 
 const itensDoMenu = [
@@ -67,8 +68,8 @@ function Configuracoes() {
   const instalacao = useInstalacao()
 
   async function confirmarSaida() {
+    navegar(caminhoDoSalao(slugDaEquipe()), { replace: true })
     await sair()
-    navegar('/', { replace: true })
   }
 
   return (
@@ -78,7 +79,7 @@ function Configuracoes() {
           {itensDoMenu.filter((item) => !item.soDono || papelLogado() === 'dono').map((item) => (
             <li key={item.caminho}>
               <Link
-                to={item.caminho}
+                to={item.caminho === '/' ? caminhoDoSalao(slugDaEquipe()) : item.caminho}
                 className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3 lg:h-full"
               >
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-capa text-destaque">

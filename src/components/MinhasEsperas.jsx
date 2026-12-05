@@ -7,6 +7,7 @@ import { listarMinhasEsperas, sairDaListaDeEspera } from '../data/consultas.js'
 import { salvarEscolha, salvarHorario, salvarProfissional } from '../utils/agendamento.js'
 import { formatarDiaComData } from '../utils/formatos.js'
 import { comLetraMaiuscula, escolhaDaEspera, textoDoPeriodo } from '../utils/listaDeEspera.js'
+import { caminho } from '../lib/salao.js'
 
 function CartaoDaEspera({ espera, aoVerHorarios, aoSair }) {
   return (
@@ -78,7 +79,7 @@ function MinhasEsperas({ aoAvisar }) {
     salvarEscolha(escolhaDaEspera(espera))
     salvarProfissional(espera.profissional ? espera.profissional.id : null)
     salvarHorario(null)
-    navegar('/agendar/horario', { state: { dataDaEspera: espera.data } })
+    navegar(caminho('/agendar/horario'), { state: { dataDaEspera: espera.data } })
   }
 
   async function sair() {

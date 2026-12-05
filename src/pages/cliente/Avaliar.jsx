@@ -11,6 +11,7 @@ import { esquecerTokenDoLink, guardarTokenDoLink, lerTokenDoLink, tokenValido } 
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mensagemDoErroDaAvaliacao } from '../../utils/avaliacao.js'
 import { formatarDiaComData } from '../../utils/formatos.js'
+import { caminho, caminhoDoSalao, slugDoEndereco, slugValido } from '../../lib/salao.js'
 
 const errosDoLink = ['link_invalido', 'link_vencido', 'nao_encontrado']
 
@@ -48,7 +49,7 @@ function Avaliar() {
     }
   }, [token, tokenDoEndereco, versao])
 
-  if (tokenDoEndereco) return <Navigate to="/avaliar" replace />
+  if (tokenDoEndereco) return <Navigate to={caminho('/avaliar')} replace />
 
   async function enviar(nota, comentario) {
     setEnviando(true)
@@ -72,7 +73,7 @@ function Avaliar() {
       <Card>
         <p className="font-semibold">{mensagemDoErroDaAvaliacao(problema || 'link_invalido')}</p>
         <p className="text-texto-suave">Se quiser, fale com o salão pelo WhatsApp.</p>
-        <Botao para="/" variante="secundario" larguraTotal>
+        <Botao para={caminho('/')} variante="secundario" larguraTotal>
           Ver o salão
         </Botao>
       </Card>
@@ -91,6 +92,10 @@ function Avaliar() {
     )
   }
 
+  if (slugValido(atendimento.slug) && atendimento.slug !== slugDoEndereco()) {
+    return <Navigate to={caminhoDoSalao(atendimento.slug, '/avaliar')} replace />
+  }
+
   if (enviado || atendimento.avaliado) {
     return (
       <Card>
@@ -99,7 +104,7 @@ function Avaliar() {
           {enviado ? 'Obrigado! Sua avaliação foi enviada.' : 'Este atendimento já foi avaliado. Obrigado!'}
         </p>
         <p className="text-texto-suave">Quando quiser voltar ao {atendimento.salao}, é só agendar por aqui.</p>
-        <Botao para="/servicos" larguraTotal grande>
+        <Botao para={caminho('/servicos')} larguraTotal grande>
           <CalendarPlus className="size-6" aria-hidden="true" />
           Agendar horário
         </Botao>

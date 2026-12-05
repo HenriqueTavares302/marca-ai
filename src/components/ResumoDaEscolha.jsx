@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import Botao from './Botao.jsx'
 import { formatarDuracao } from '../utils/formatos.js'
 import { textoDaQuantidade, textoDoValorTotal } from '../utils/agendamento.js'
+import { caminho } from '../lib/salao.js'
 
 function ResumoDaEscolha({ resumo }) {
   return (
@@ -13,7 +14,7 @@ function ResumoDaEscolha({ resumo }) {
           </span>
           <span className="block text-texto-suave">{textoDoValorTotal(resumo)}</span>
         </p>
-        <Botao para="/agendar">
+        <Botao para={caminho('/agendar')}>
           Continuar
           <ArrowRight className="size-5" aria-hidden="true" />
         </Botao>

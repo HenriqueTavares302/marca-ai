@@ -18,12 +18,12 @@
   "shortcuts": [
     {
       "name": "Meus horários",
-      "url": "/meus-agendamentos",
+      "url": "/meus-agendamentos?origem=app",
       "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Agendar",
-      "url": "/servicos",
+      "url": "/servicos?origem=app",
       "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

@@ -1,10 +1,10 @@
-import { slugDoSalao } from '../../lib/salao.js'
+import { ehDoSalaoDoEndereco, slugDoSalao } from '../../lib/salao.js'
 import { ErroDosDados } from './erros.js'
 import { executar } from './executar.js'
 import { codigosProntos, guardarNaConta } from './contaDoCliente.js'
 import { esquecerCodigosAntigos, guardarMeuCodigo, lerMeusCodigos } from './meusCodigos.js'
 import { traduzirAgendamento, traduzirDias, traduzirHorariosLivres } from './traducoes.js'
-import { buscarVitrine } from './vitrine.js'
+import { buscarVitrine, buscarVitrineDoSalao } from './vitrine.js'
 import { chamarVitrineProtegida } from './vitrineProtegida.js'
 import { assinaturaDoEnvio, chaveDeEnvio, esquecerChaveDeEnvio } from '../../utils/chaveDeEnvio.js'
 import { criarAgendamentoNoSalao, listarDatasAbertasDoSalao, listarHorariosLivresDoSalao } from './salao.js'
@@ -25,6 +25,12 @@ async function lerVitrine() {
   const resultado = await buscarVitrine()
   if (resultado.erro) throw new ErroDosDados(resultado.erro)
   return resultado.dados
+}
+
+export async function conferirSalaoDoLink(slug) {
+  const resultado = await buscarVitrineDoSalao(slug)
+  if (!resultado.erro) return 'existe'
+  return resultado.erro === 'salao_nao_encontrado' ? 'nao_existe' : 'sem_resposta'
 }
 
 export async function buscarSalao() {
@@ -102,7 +108,7 @@ async function pedirDias(profissionalId, itens, datas, remarcarId) {
 }
 
 function buscarDias(profissionalId, itens, datas, remarcarId) {
-  const chave = JSON.stringify([profissionalId, itens, datas, remarcarId || null])
+  const chave = JSON.stringify([slugDoSalao(), profissionalId, itens, datas, remarcarId || null])
   if (diasGuardados && diasGuardados.chave === chave && Date.now() - diasGuardados.em < validadeDosDiasEmMs) {
     return diasGuardados.promessa
   }
@@ -221,7 +227,7 @@ export async function listarMeusAgendamentos() {
   const doBanco = Array.isArray(lista) ? lista : []
   esquecerCodigosAntigos(doBanco)
   const vitrine = await vitrineSeDer()
-  return doBanco.map((item) => traduzirAgendamento(item, vitrine)).filter((agendamento) => agendamento)
+  return doBanco.filter(ehDoSalaoDoEndereco).map((item) => traduzirAgendamento(item, vitrine)).filter((agendamento) => agendamento)
 }
 
 async function alterarComCodigo(funcao, id, parametros) {

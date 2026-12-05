@@ -1,5 +1,12 @@
 export const servicosDePush = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//
 
+const formatoDoSlug = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+export function enderecoDosHorarios(slug) {
+  const valido = typeof slug === 'string' && slug.length >= 3 && slug.length <= 60 && formatoDoSlug.test(slug)
+  return valido ? '/' + slug + '/meus-agendamentos' : '/meus-agendamentos'
+}
+
 export function textoDoLembrete(lembrete) {
   const servicos = lembrete.servicos ? lembrete.servicos : 'seu horário'
   if (lembrete.tipo === '2h') {
@@ -10,7 +17,7 @@ export function textoDoLembrete(lembrete) {
 }
 
 export function conteudoDoLembrete(lembrete) {
-  return JSON.stringify({ titulo: 'Lembrete do seu horário', corpo: textoDoLembrete(lembrete) })
+  return JSON.stringify({ titulo: 'Lembrete do seu horário', corpo: textoDoLembrete(lembrete), url: enderecoDosHorarios(lembrete.slug) })
 }
 
 export function validadeEmSegundos(lembrete) {

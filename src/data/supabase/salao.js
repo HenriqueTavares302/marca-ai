@@ -43,10 +43,12 @@ export async function quemSouEu() {
   const usuario = data && data.session ? data.session.user : null
   if (!usuario) throw new ErroDosDados('sessao_vencida')
   if (perfilGuardado && perfilGuardado.usuario === usuario.id) return perfilGuardado.perfil
-  const perfil = await ler((cliente) =>
-    cliente.from('profissionais').select('id, nome, papel, ativo, salao_id').eq('user_id', usuario.id).maybeSingle(),
-  )
-  if (!perfil || !perfil.ativo) throw new ErroDosDados('sem_permissao')
+  const [perfil, salao] = await Promise.all([
+    ler((cliente) => cliente.from('profissionais').select('id, nome, papel, ativo, salao_id').eq('user_id', usuario.id).maybeSingle()),
+    ler((cliente) => cliente.from('salao').select('slug').maybeSingle()),
+  ])
+  if (!perfil || !perfil.ativo || !salao) throw new ErroDosDados('sem_permissao')
+  perfil.slug = salao.slug
   perfilGuardado = { usuario: usuario.id, perfil }
   return perfil
 }

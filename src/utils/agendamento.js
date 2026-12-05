@@ -1,3 +1,4 @@
+import { esquecerChaveDeEnvio } from './chaveDeEnvio.js'
 import { formatarPreco } from './formatos.js'
 import { faixaDoPreco, precoComProfissional } from './precos.js'
 
@@ -229,6 +230,22 @@ export function limparEscolha() {
     sessionStorage.removeItem(chaveDoProfissional)
     sessionStorage.removeItem(chaveDoHorario)
     sessionStorage.removeItem(chaveDosDados)
+  } catch {
+    return
+  }
+}
+
+const chaveDoSalaoDaEscolha = 'marca-ai:salao-da-escolha'
+
+export function trocarDeSalao(slug) {
+  try {
+    if (sessionStorage.getItem(chaveDoSalaoDaEscolha) === slug) return
+    limparEscolha()
+    sessionStorage.removeItem(chaveDoPassoPulado)
+    sessionStorage.removeItem(chaveDaRemarcacao)
+    sessionStorage.removeItem(chaveDoUltimoAgendamento)
+    esquecerChaveDeEnvio()
+    sessionStorage.setItem(chaveDoSalaoDaEscolha, slug)
   } catch {
     return
   }

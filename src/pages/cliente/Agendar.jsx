@@ -27,6 +27,7 @@ import {
   textoDaFaixa,
   textoDoValorTotal,
 } from '../../utils/agendamento.js'
+import { caminho } from '../../lib/salao.js'
 
 function Agendar() {
   const [dados, setDados] = useState(null)
@@ -59,7 +60,7 @@ function Agendar() {
       if (profissionais.length === 1 && possiveis.length === 1 && resumo.quantidade > 0) {
         salvarProfissional(possiveis[0].id)
         pularPassoDoProfissional(true)
-        navegar('/agendar/horario', { replace: true })
+        navegar(caminho('/agendar/horario'), { replace: true })
         return
       }
       pularPassoDoProfissional(false)
@@ -190,11 +191,11 @@ function Agendar() {
 
       <RodapeFixo>
         {possiveis.length === 0 ? (
-          <Botao para="/servicos" larguraTotal grande>
+          <Botao para={caminho('/servicos')} larguraTotal grande>
             Alterar serviços
           </Botao>
         ) : (
-          <Botao para="/agendar/horario" larguraTotal grande>
+          <Botao para={caminho('/agendar/horario')} larguraTotal grande>
             Continuar
             <ArrowRight className="size-5" aria-hidden="true" />
           </Botao>

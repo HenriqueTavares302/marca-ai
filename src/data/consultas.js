@@ -29,6 +29,7 @@ export {
   cancelarAgendamento,
   cancelarConvite,
   conferirCliente,
+  conferirSalaoDoLink,
   convidarProfissional,
   conferirHorariosDoProfissional,
   conflitosDoBloqueio,

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { formatarDuracao } from '../utils/formatos.js'
 import { textoDaQuantidade, textoDoValorTotal } from '../utils/agendamento.js'
+import { caminho } from '../lib/salao.js'
 
 function ResumoDosServicos({ resumo, nomeDoProfissional, quando, textoDoValor }) {
   return (
@@ -32,7 +33,7 @@ function ResumoDosServicos({ resumo, nomeDoProfissional, quando, textoDoValor })
         {nomeDoProfissional && <p className="py-2">Com: {nomeDoProfissional}</p>}
         {quando && <p className="pb-2">Quando: {quando}</p>}
         <Link
-          to="/servicos"
+          to={caminho('/servicos')}
           className="flex min-h-12 items-center font-semibold text-principal underline underline-offset-4"
         >
           Alterar serviços

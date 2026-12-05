@@ -44,6 +44,7 @@ import { instanteEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
 import { textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../../utils/agenda.js'
 import { textoDoValorDoPix, valorDoPix } from '../../utils/pix.js'
+import { caminho } from '../../lib/salao.js'
 
 function Bloco({ titulo, para, children }) {
   return (
@@ -155,7 +156,7 @@ function AgendarConfirmacao() {
   }, [tentativa])
 
   function irParaOPasso2() {
-    navegar('/agendar/horario', { state: { aviso: 'Esse horário acabou de ser ocupado. Escolha outro.' } })
+    navegar(caminho('/agendar/horario'), { state: { aviso: 'Esse horário acabou de ser ocupado. Escolha outro.' } })
   }
 
   function liberarBotao() {
@@ -171,7 +172,7 @@ function AgendarConfirmacao() {
     const destino = destinoDoErro(codigo, dados.nomeDoProfissional)
     if (destino.para) {
       if (destino.limparCardapio) limparCacheDaVitrine()
-      navegar(destino.para, { state: { aviso: destino.aviso } })
+      navegar(caminho(destino.para), { state: { aviso: destino.aviso } })
       return
     }
     if (codigo === 'limite_de_agendamentos') {
@@ -323,7 +324,7 @@ function AgendarConfirmacao() {
     })
     limparEscolha()
     encerrarRemarcacao()
-    navegar('/agendar/sucesso', { replace: true })
+    navegar(caminho('/agendar/sucesso'), { replace: true })
   }
 
   if (erroAoCarregar) {
@@ -356,19 +357,19 @@ function AgendarConfirmacao() {
     return <SemServicosEscolhidos />
   }
   if (!horario) {
-    return <AvisoParaVoltar texto="Escolha o dia e o horário primeiro." botao="Escolher dia e horário" para="/agendar/horario" />
+    return <AvisoParaVoltar texto="Escolha o dia e o horário primeiro." botao="Escolher dia e horário" para={caminho('/agendar/horario')} />
   }
   if (remarcacao && !original) {
     return (
       <AvisoParaVoltar
         texto="Não encontramos o agendamento para remarcar neste aparelho."
         botao="Ver meus agendamentos"
-        para="/meus-agendamentos"
+        para={caminho('/meus-agendamentos')}
       />
     )
   }
   if (!original && (!cliente || erroDoNome(cliente.nome) || erroDoCelular(cliente.celular))) {
-    return <AvisoParaVoltar texto="Falta informar seu nome e celular." botao="Informar meus dados" para="/agendar/dados" />
+    return <AvisoParaVoltar texto="Falta informar seu nome e celular." botao="Informar meus dados" para={caminho('/agendar/dados')} />
   }
 
   const mesmoProfissional = Boolean(original) && original.profissional_id === horario.profissionalId
@@ -410,7 +411,7 @@ function AgendarConfirmacao() {
         <IndicadorDePassos passo={4} />
       )}
 
-      <Bloco titulo="Serviços" para={original ? null : '/servicos'}>
+      <Bloco titulo="Serviços" para={original ? null : caminho('/servicos')}>
         <ul className="divide-y divide-borda">
           {itensParaMostrar.map((item) => (
             <li key={item.chave} className="flex items-start justify-between gap-3 py-2">
@@ -458,11 +459,11 @@ function AgendarConfirmacao() {
         )}
       </Bloco>
 
-      <Bloco titulo="Profissional" para={original || passoDoProfissionalPulado() ? null : '/agendar'}>
+      <Bloco titulo="Profissional" para={original || passoDoProfissionalPulado() ? null : caminho('/agendar')}>
         <p>Com {dados.nomeDoProfissional}</p>
       </Bloco>
 
-      <Bloco titulo="Quando" para="/agendar/horario">
+      <Bloco titulo="Quando" para={caminho('/agendar/horario')}>
         <p className="flex items-start gap-2">
           <CalendarCheck className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
           <span>
@@ -479,7 +480,7 @@ function AgendarConfirmacao() {
         )}
       </Bloco>
 
-      <Bloco titulo="Seus dados" para={original ? null : '/agendar/dados'}>
+      <Bloco titulo="Seus dados" para={original ? null : caminho('/agendar/dados')}>
         {cliente ? (
           <>
             <p>{cliente.nome}</p>
@@ -550,7 +551,7 @@ function AgendarConfirmacao() {
         )}
         {passouDoLimite && (
           <div className="grid grid-cols-2 gap-2">
-            <Botao para="/meus-agendamentos">
+            <Botao para={caminho('/meus-agendamentos')}>
               <CalendarDays className="size-5" aria-hidden="true" />
               Horários
             </Botao>

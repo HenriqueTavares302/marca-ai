@@ -13,6 +13,7 @@ import { apenasDigitosDoCelular, erroDoCelular, erroDoNome, formatarCelular } fr
 import { formatarDiaComData } from '../utils/formatos.js'
 import { inscreverEsteAparelho, lembretesConfigurados, situacaoDoAparelho } from '../utils/lembretes.js'
 import { comLetraMaiuscula, mensagemDaEntrada, periodos } from '../utils/listaDeEspera.js'
+import { caminho } from '../lib/salao.js'
 
 function dadosIniciais() {
   const dados = carregarDadosDoCliente() || carregarDadosLembrados()
@@ -203,7 +204,7 @@ function EntrarNaListaDeEspera({ aberto, data, servicos, nomeDoProfissional, pro
             A lista não segura o horário: quem agendar primeiro fica com ele.
           </p>
           <div className="flex flex-col gap-2">
-            <Botao para="/meus-agendamentos" larguraTotal>
+            <Botao para={caminho('/meus-agendamentos')} larguraTotal>
               <CalendarCheck className="size-5" aria-hidden="true" />
               Ver em Meus agendamentos
             </Botao>

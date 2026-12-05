@@ -45,6 +45,7 @@ import { hojeEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js
 import { destinoDoErro } from '../../utils/errosDoAgendamento.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
 import { mostrarHorarioEscolhido, rolarFaixaParaODia } from '../../utils/rolagem.js'
+import { caminho } from '../../lib/salao.js'
 
 async function carregarFaixa(inicio, limite, profissionalId, servicoIds, itens, ignorarAgendamentoId) {
   const dias = diasDaFaixa(inicio, limite)
@@ -78,7 +79,7 @@ function mandarDeVolta(codigo, navegar) {
   const destino = destinoDoErro(codigo)
   if (!destino.para || destino.para === '/agendar/horario') return false
   if (destino.limparCardapio) limparCacheDaVitrine()
-  navegar(destino.para, { state: { aviso: destino.aviso } })
+  navegar(caminho(destino.para), { state: { aviso: destino.aviso } })
   return true
 }
 
@@ -344,7 +345,7 @@ function AgendarHorario() {
           <p className="text-texto-suave">Volte e tire um dos serviços para ver os horários.</p>
         </Card>
         <RodapeFixo>
-          <Botao para="/servicos" larguraTotal grande>
+          <Botao para={caminho('/servicos')} larguraTotal grande>
             Alterar serviços
           </Botao>
         </RodapeFixo>
@@ -518,7 +519,7 @@ function AgendarHorario() {
                 <span className="block text-texto-suave">O total muda conforme o profissional do horário.</span>
               )}
             </p>
-            <Botao para={dados.remarcacao ? '/agendar/confirmacao' : '/agendar/dados'} larguraTotal grande>
+            <Botao para={dados.remarcacao ? caminho('/agendar/confirmacao') : caminho('/agendar/dados')} larguraTotal grande>
               Continuar
               <ArrowRight className="size-5" aria-hidden="true" />
             </Botao>

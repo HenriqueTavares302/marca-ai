@@ -7,6 +7,7 @@ import FotoAmpliada from './FotoAmpliada.jsx'
 import { listarGaleriaDaVitrine, listarServicosComVariacoes } from '../data/consultas.js'
 import { carregarEscolha, encerrarRemarcacao, salvarEscolha } from '../utils/agendamento.js'
 import { descricaoDaFoto } from '../utils/fotos.js'
+import { caminho } from '../lib/salao.js'
 
 const primeiras = 6
 
@@ -52,7 +53,7 @@ function GaleriaDaVitrine() {
   async function agendar(foto) {
     encerrarRemarcacao()
     await escolherServico(foto.servico_id)
-    navegar('/servicos')
+    navegar(caminho('/servicos'))
   }
 
   return (

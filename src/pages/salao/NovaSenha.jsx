@@ -10,7 +10,7 @@ import { definirNovaSenha, erroDaConfirmacao, erroDaSenha, temSessaoParaNovaSenh
 const mensagensDeErro = {
   senha_igual: 'A senha nova precisa ser diferente da anterior.',
   senha_fraca: 'Essa senha é fácil de adivinhar. Escolha outra, misturando letras e números.',
-  sem_acesso: 'Sua conta foi criada, mas ainda não está ligada a um profissional do salão. Fale com o dono.',
+  sem_acesso: 'Sua conta ainda não está ligada a um salão. Fale com quem te convidou.',
   sem_configuracao: 'O login ainda não está configurado neste endereço.',
 }
 

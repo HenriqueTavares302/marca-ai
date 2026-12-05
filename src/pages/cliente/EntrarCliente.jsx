@@ -16,6 +16,7 @@ import {
 } from '../../utils/contaDoCliente.js'
 import { erroDoEmail, profissionalLogado } from '../../utils/sessao.js'
 import { verificacaoConfigurada } from '../../utils/verificacaoHumana.js'
+import { caminho, caminhoDoLoginDoSalao, slugDoEndereco } from '../../lib/salao.js'
 
 function AreaDoSalaoAberta() {
   return (
@@ -73,7 +74,7 @@ function EntrarCliente() {
   }, [etapa])
 
   if (jaEntrou) {
-    return <Navigate to="/meus-agendamentos" replace />
+    return <Navigate to={caminho('/meus-agendamentos')} replace />
   }
 
   const erroEmail = erroDoEmail(email)
@@ -143,7 +144,7 @@ function EntrarCliente() {
       setErro(mensagemDaConta(resultado.erro))
       return
     }
-    navegar('/meus-agendamentos', { replace: true, state: { aviso: 'Pronto! Seus agendamentos estão na sua conta.' } })
+    navegar(caminho('/meus-agendamentos'), { replace: true, state: { aviso: 'Pronto! Seus agendamentos estão na sua conta.' } })
   }
 
   async function reenviar() {
@@ -165,7 +166,7 @@ function EntrarCliente() {
     <div role="alert" className="flex flex-col gap-3">
       <MensagemErro texto={erro} />
       {daEquipe && (
-        <Botao para="/salao/entrar" variante="secundario" larguraTotal>
+        <Botao para={caminhoDoLoginDoSalao(slugDoEndereco())} variante="secundario" larguraTotal>
           Entrar como profissional
         </Botao>
       )}
@@ -173,7 +174,7 @@ function EntrarCliente() {
   )
 
   return (
-    <TelaDeAcesso titulo="Entrar" voltarPara="/" textoDoVoltar="Voltar para a vitrine">
+    <TelaDeAcesso titulo="Entrar" voltarPara={caminho('/')} textoDoVoltar="Voltar para a vitrine">
       {areaDoSalao ? (
         <AreaDoSalaoAberta />
       ) : conferindo ? (
