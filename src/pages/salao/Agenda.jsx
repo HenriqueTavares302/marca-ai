@@ -32,6 +32,7 @@ import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
 import HoraDeVoltar from '../../components/HoraDeVoltar.jsx'
 import LembretesDeAmanha from '../../components/LembretesDeAmanha.jsx'
+import PrimeirosPassos from '../../components/PrimeirosPassos.jsx'
 import ListaDeEsperaDoDia from '../../components/ListaDeEsperaDoDia.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
@@ -516,6 +517,8 @@ function Agenda() {
           </button>
         </div>
       </div>
+
+      {papelLogado() === 'dono' && <PrimeirosPassos />}
 
       <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">

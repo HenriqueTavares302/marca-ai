@@ -81,6 +81,13 @@ const itensDoSalao = [
     voltarPara: '/salao/configuracoes',
   },
   {
+    caminho: '/salao/configuracoes/salao',
+    titulo: 'Dados do salão',
+    foraDaBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/configuracoes',
+  },
+  {
     caminho: '/salao/configuracoes/pix',
     titulo: 'Pagamento pelo Pix',
     foraDaBarra: true,

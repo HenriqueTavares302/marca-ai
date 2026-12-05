@@ -1,6 +1,9 @@
-<h2>Olá, {{ .Data.nome }}!</h2>
+{{ if .Data.salao }}<h2>Olá, {{ .Data.nome }}!</h2>
 <p>Você recebeu um convite para a equipe do {{ .Data.salao }} no Marca Aí, o app de agendamentos do salão.</p>
-<p>Toque no botão para criar sua senha. O link vale por 1 hora e só pode ser usado uma vez.</p>
+{{ else }}<h2>Olá!</h2>
+<p>Você recebeu um convite para colocar o seu salão no Marca Aí, o app de agendamentos para salões.</p>
+{{ end }}<p>Toque no botão para criar sua senha. O link vale por 1 hora e só pode ser usado uma vez.</p>
 <p><a href="{{ .SiteURL }}/salao/nova-senha?token_hash={{ .TokenHash }}&type=invite" style="display:inline-block;padding:12px 24px;background:#1f4d3a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">Criar minha senha</a></p>
 <p>Se o botão não funcionar, copie este endereço no navegador:<br>{{ .SiteURL }}/salao/nova-senha?token_hash={{ .TokenHash }}&type=invite</p>
-<p>Se você não esperava este convite, pode ignorar este e-mail: ninguém entra sem criar a senha por este link.</p>
+{{ if not .Data.salao }}<p>Depois de entrar, o app mostra os primeiros passos: os dados do salão, os serviços, os horários e a equipe. Quando eles estiverem prontos, o salão já recebe agendamentos pelo próprio link.</p>
+{{ end }}<p>Se você não esperava este convite, pode ignorar este e-mail: ninguém entra sem criar a senha por este link.</p>

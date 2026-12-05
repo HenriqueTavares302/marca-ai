@@ -1,0 +1,74 @@
+import { apenasDigitosDoCelular, erroDoCelular, formatarCelular } from './cliente.js'
+import { limparEspacos } from './pix.js'
+
+export const limiteDoNomeDoSalao = 80
+export const limiteDaDescricao = 300
+export const limiteDoEndereco = 200
+
+function textoDosMinutos(minutos) {
+  if (minutos === 0) return 'Sem prazo'
+  if (minutos < 60) return minutos + ' minutos'
+  if (minutos % 1440 === 0) return minutos === 1440 ? '1 dia' : minutos / 1440 + ' dias'
+  const horas = minutos / 60
+  if (Number.isInteger(horas)) return horas === 1 ? '1 hora' : horas + ' horas'
+  return Math.floor(horas) + ' h ' + (minutos % 60) + ' min'
+}
+
+function montarOpcoes(valores, atual, texto = textoDosMinutos) {
+  const lista = atual !== null && !valores.includes(atual) ? [...valores, atual].sort((a, b) => a - b) : valores
+  return lista.map((valor) => ({ valor, texto: texto(valor) }))
+}
+
+export function opcoesDoIntervalo(atual) {
+  return montarOpcoes([10, 15, 20, 30, 45, 60], atual, (minutos) => 'A cada ' + textoDosMinutos(minutos))
+}
+
+export function opcoesDaAntecedencia(atual) {
+  return montarOpcoes([0, 30, 60, 120, 240, 720, 1440], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
+}
+
+export function opcoesDoCancelamento(atual) {
+  return montarOpcoes([0, 60, 120, 240, 720, 1440, 2880], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
+}
+
+export function whatsappParaOFormulario(whatsapp) {
+  return whatsapp ? formatarCelular(String(whatsapp).replace(/^55/, '')) : ''
+}
+
+export function whatsappParaOBanco(texto) {
+  return '55' + apenasDigitosDoCelular(texto)
+}
+
+export function errosDosDadosDoSalao(dados) {
+  const erros = {}
+  const nome = limparEspacos(dados.nome)
+  if (nome.length < 2 || nome.length > limiteDoNomeDoSalao) erros.nome = 'Escreva o nome do salão, de 2 a ' + limiteDoNomeDoSalao + ' letras.'
+  if (limparEspacos(dados.descricao).length > limiteDaDescricao) erros.descricao = 'Use até ' + limiteDaDescricao + ' letras.'
+  if (limparEspacos(dados.endereco).length > limiteDoEndereco) erros.endereco = 'Use até ' + limiteDoEndereco + ' letras.'
+  const erroDoWhatsapp = erroDoCelular(dados.whatsapp)
+  if (erroDoWhatsapp) erros.whatsapp = erroDoWhatsapp.replace('Digite seu celular', 'Digite o WhatsApp do salão')
+  return erros
+}
+
+export function dadosParaOBanco(dados) {
+  return {
+    nome: limparEspacos(dados.nome),
+    descricao: limparEspacos(dados.descricao) || null,
+    endereco: limparEspacos(dados.endereco) || null,
+    whatsapp: whatsappParaOBanco(dados.whatsapp),
+    intervalo_minutos: Number(dados.intervalo),
+    antecedencia_minima_minutos: Number(dados.antecedencia),
+    cancelamento_minimo_minutos: Number(dados.cancelamento),
+  }
+}
+
+export function situacaoDosPrimeirosPassos({ whatsapp, servicos, horarios, profissionais }) {
+  const passos = [
+    { chave: 'dados', feito: Boolean(whatsapp) },
+    { chave: 'servicos', feito: servicos > 0 },
+    { chave: 'horarios', feito: horarios > 0 },
+    { chave: 'equipe', feito: profissionais > 1, opcional: true },
+  ]
+  const obrigatorios = passos.filter((passo) => !passo.opcional)
+  return { passos, terminou: obrigatorios.every((passo) => passo.feito), feitos: obrigatorios.filter((passo) => passo.feito).length, total: obrigatorios.length }
+}

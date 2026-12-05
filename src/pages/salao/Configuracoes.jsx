@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Smartphone, Store, UsersRound } from 'lucide-react'
+import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Smartphone, SquarePen, Store, UsersRound } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import PainelParaInstalar from '../../components/PainelParaInstalar.jsx'
@@ -9,6 +9,13 @@ import { caminhoDoSalao, slugDaEquipe } from '../../lib/salao.js'
 import { papelLogado, sair } from '../../utils/sessao.js'
 
 const itensDoMenu = [
+  {
+    caminho: '/salao/configuracoes/salao',
+    titulo: 'Dados do salão',
+    explicacao: 'Nome, endereço, WhatsApp e regras do agendamento.',
+    icone: SquarePen,
+    soDono: true,
+  },
   {
     caminho: '/salao/resumo',
     titulo: 'Resumo do salão',

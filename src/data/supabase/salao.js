@@ -330,6 +330,40 @@ export async function salvarPix(dados) {
   return resultado
 }
 
+const colunasDosDadosDoSalao = 'id, nome, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos'
+
+export async function buscarDadosDoSalao() {
+  const salao = await ler((c) => c.from('salao').select(colunasDosDadosDoSalao).single())
+  return {
+    id: salao.id,
+    nome: salao.nome || '',
+    descricao: salao.descricao || '',
+    endereco: salao.endereco || '',
+    whatsapp: salao.whatsapp || '',
+    intervalo: numeroOuNulo(salao.intervalo_minutos),
+    antecedencia: numeroOuNulo(salao.antecedencia_minima_minutos),
+    cancelamento: numeroOuNulo(salao.cancelamento_minimo_minutos),
+  }
+}
+
+export async function salvarDadosDoSalao(id, campos) {
+  const resultado = await executar((c) => c.from('salao').update(campos).eq('id', id).select('id'))
+  if (resultado.erro) return resultado
+  if (!resultado.dados || resultado.dados.length === 0) return { erro: 'sem_permissao' }
+  limparCacheDaVitrine()
+  return resultado
+}
+
+export async function buscarPrimeirosPassos() {
+  const [salao, servicos, horarios, profissionais] = await Promise.all([
+    ler((c) => c.from('salao').select('whatsapp').single()),
+    ler((c) => c.from('servicos').select('id').eq('ativo', true).limit(1)),
+    ler((c) => c.from('horarios_trabalho').select('id').limit(1)),
+    ler((c) => c.from('profissionais').select('id').eq('ativo', true).limit(2)),
+  ])
+  return { whatsapp: salao.whatsapp, servicos: servicos.length, horarios: horarios.length, profissionais: profissionais.length }
+}
+
 export async function marcarPixPago(id, pago) {
   return executar((c) => c.rpc('marcar_pix_pago', { p_agendamento_id: id, p_pago: pago }))
 }
