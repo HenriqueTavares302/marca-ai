@@ -1,0 +1,103 @@
+# Manual do salão
+
+Para o dono do salão e para a equipe. Aqui está o dia a dia no Marca Aí, uma tarefa por vez.
+
+Onde aparece **(só o dono)**, a profissional não vê aquele botão.
+
+## Antes de começar
+
+- **Entrar:** na vitrine do salão, toque em **Entrar como profissional**, no fim da página. Use o seu e-mail e a sua senha.
+- **Esqueceu a senha:** na tela de entrar, toque em **Esqueci minha senha**. O e-mail chega em poucos minutos (olhe também o spam).
+- **Instalar no celular:** em **Ajustes → Instalar o app no celular**. O ícone fica na tela inicial e abre direto na Agenda.
+- A barra de baixo tem quatro partes: **Agenda**, **Serviços**, **Clientes** e **Ajustes**.
+
+## A agenda do dia
+
+<img src="imagens/05-agenda.png" alt="Agenda do dia em lista de horários, com o atendimento de agora e os horários livres" width="240">
+
+- Cada linha é um horário. Os ocupados mostram o cliente e o serviço; os livres têm um **+**.
+- **‹** e **›** trocam o dia. **Hoje** volta para hoje. Tocar na data abre o **calendário do mês**, para ir a qualquer dia.
+- **Só eu / Todos** (só o dono, quando há mais de um profissional): ver só a sua agenda ou a de todos.
+- **Esconder horários livres** deixa na tela só os atendimentos.
+- A agenda **atualiza sozinha** quando um cliente marca ou cancela pelo celular.
+
+## Agendar pelo balcão
+
+1. Na Agenda, toque no **+** do horário livre (ou em **Novo agendamento**).
+2. Escreva o **nome do cliente**. Se ele já existe, o app mostra o cadastro; toque nele.
+3. O **serviço** e o **celular** são opcionais. Sem serviço, escolha quanto tempo reservar.
+4. Toque em **Agendar**.
+
+Com o celular preenchido, aparece **Confirmar pelo WhatsApp**, com a mensagem pronta.
+
+- **Dia fechado ou fora do horário:** use **Marcar fora do horário** ou **Outro horário (encaixe)**. O app avisa e pergunta se é para marcar mesmo assim.
+
+## Durante e depois do atendimento
+
+Toque no atendimento na Agenda para abrir os detalhes:
+
+- **Ligar** e **WhatsApp** falam com o cliente.
+- **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito).
+- **Faltou**: o cliente não veio.
+- **Cancelar atendimento**: o horário fica livre de novo. Depois, **Remover da agenda** tira o cancelado da lista.
+- **Voltar para agendado** desfaz um "Concluído" ou "Faltou" marcado por engano.
+- **Ficha**: anote como foi feito (e a cor, se tiver). Na próxima visita, o app mostra "Última vez".
+- **Adicionar foto à galeria**: só com a autorização do cliente.
+- **Pedir avaliação pelo WhatsApp**: manda o link para o cliente dar a nota.
+- **Pix:** **Mostrar Pix** e **Marcar Pix como pago** (só o dono) quando o cliente escolheu pagar pelo app.
+
+## Avisar os clientes
+
+- **Lembrar os clientes de amanhã** (na Agenda de hoje): lista quem vem amanhã, com um botão de WhatsApp para cada um. O app marca quem já foi avisado.
+- **Hora de voltar (N)**: clientes que já passaram do prazo de retorno do serviço. Toque em **Lembrar pelo WhatsApp**.
+- **Lista de espera (N)**: aparece quando alguém quer um horário num dia lotado. Se abrir uma vaga, avise pelo WhatsApp.
+- Os clientes que ligaram o lembrete no celular recebem a notificação **sozinhos**, 1 dia e 2 horas antes.
+
+## Clientes
+
+<img src="imagens/08-clientes.png" alt="Lista de clientes com o celular e o último atendimento" width="240">
+
+- Busque pelo nome ou pelo celular.
+- A ficha mostra os atendimentos, as fichas e as fotos, e o botão **Novo agendamento**.
+- **Remover dados do cliente** (só o dono): apaga os dados pessoais quando o cliente pedir. Os atendimentos antigos ficam como "Cliente removido".
+
+## Resumo
+
+Na Agenda, toque em **Resumo**. Escolha **Hoje**, **Semana** ou **Mês**: faturamento, ticket médio, faltas, o que ainda está previsto, os serviços mais pedidos e as avaliações.
+
+## Ajustes
+
+<img src="imagens/09-configuracoes.png" alt="Menu de Ajustes do salão" width="240">
+
+| Item | Para quê |
+|---|---|
+| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp e as regras do agendamento (de quanto em quanto tempo, antecedência e prazo para cancelar). |
+| **Resumo do salão** | O mesmo Resumo da Agenda. |
+| **Equipe** (só o dono) | Cadastrar profissionais e mandar o convite por e-mail. |
+| **Horários de trabalho** | Os dias e as horas de cada um. O almoço é o espaço entre dois horários. |
+| **Horários especiais** | Abrir um dia fechado ou mudar o horário de um dia só. |
+| **Folgas e bloqueios** | Férias, folgas e compromissos. Agendamentos que já existem não são cancelados sozinhos: o app avisa quem falar. |
+| **Galeria de trabalhos** | Fotos que aparecem na vitrine. |
+| **Pagamento pelo Pix** (só o dono) | Chave Pix, sinal e um QR Code de teste de R$ 1,00. |
+| **Ver como cliente** | Abre a vitrine do salão. |
+
+## Serviços
+
+<img src="imagens/07-servicos-do-salao.png" alt="Cardápio do salão para editar, com a ordem e o botão Novo serviço" width="240">
+
+Em **Serviços** fica o cardápio que o cliente vê (só o dono altera): preço, tamanhos, quem faz, preço próprio de cada profissional e prazo de retorno. As setas mudam a ordem; **Novo serviço** cadastra outro.
+
+## Salão novo: primeiros passos
+
+Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do salão**, **Serviços** e **Horários de trabalho** (e a **Equipe**, se tiver). Quando os três estiverem prontos, o quadro some, e o salão já recebe agendamentos pelo próprio link.
+
+## Quando algo der errado
+
+| Aconteceu | O que fazer |
+|---|---|
+| "Sem conexão" | Confira a internet e toque em **Tentar de novo**. |
+| O app pede para entrar de novo | A sessão venceu: entre com e-mail e senha. |
+| O cliente não acha horário | Confira os horários de trabalho, as folgas e o prazo de antecedência em Dados do salão. |
+| Marcou no horário errado | Abra o atendimento e cancele; depois agende de novo no horário certo. |
+| A profissional não recebeu o convite | Em **Equipe**, abra a profissional e toque em **Reenviar convite**. O link vale por 1 hora. |
+| O cliente pagou o Pix | Confira no app do banco e toque em **Marcar Pix como pago**. |

@@ -4,6 +4,7 @@ import { ArrowRight, CalendarCheck, CalendarPlus, Clock, Download, Lock, MapPin,
 import Botao from '../../components/Botao.jsx'
 import CapaDoSalao from '../../components/CapaDoSalao.jsx'
 import Card from '../../components/Card.jsx'
+import Creditos from '../../components/Creditos.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import GaleriaDaVitrine from '../../components/GaleriaDaVitrine.jsx'
@@ -100,6 +101,7 @@ function Inicio() {
         Entrar como profissional
       </Link>
       <PainelParaInstalar aberto={instalarAberto} aoFechar={() => setInstalarAberto(false)} />
+      <Creditos classes="basis-full pt-2" />
     </footer>
   )
 

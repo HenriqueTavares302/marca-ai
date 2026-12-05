@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Smartphone, SquarePen, Store, UsersRound } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
+import Creditos from '../../components/Creditos.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import PainelParaInstalar from '../../components/PainelParaInstalar.jsx'
 import { useInstalacao } from '../../hooks/useInstalacao.js'
@@ -127,6 +128,8 @@ function Configuracoes() {
         <LogOut className="size-5" aria-hidden="true" />
         Sair
       </Botao>
+
+      <Creditos />
 
       <Dialogo aberto={confirmandoSaida} titulo="Sair da área do salão?" aoFechar={() => setConfirmandoSaida(false)}>
         <p className="text-texto-suave">Para voltar, você vai precisar entrar de novo.</p>
