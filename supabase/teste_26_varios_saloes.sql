@@ -180,9 +180,10 @@ select pg_temp.confere('as funções trocadas mantêm as permissões de antes',
   and not has_function_privilege('anon', 'privado.agendamento_para_o_cliente(bigint)', 'execute')
   and not has_function_privilege('authenticated', 'privado.espera_para_o_cliente(privado.lista_de_espera)', 'execute'));
 
-select pg_temp.confere('as quatro regras novas existem na tabela do salão',
+select pg_temp.confere('as cinco regras novas existem na tabela do salão',
   (select count(*) from pg_constraint c where c.conrelid = 'public.salao'::regclass
-     and c.conname in ('salao_slug_permitido', 'salao_whatsapp_formato', 'salao_telefone_formato', 'salao_endereco_tamanho')) = 4);
+     and c.conname in ('salao_slug_permitido', 'salao_whatsapp_formato', 'salao_telefone_formato', 'salao_endereco_tamanho',
+       'salao_foto_capa_no_storage')) = 5);
 
 
 select pg_temp.confere('--- CONTA SEM SALÃO (convite aceito e senha criada antes do criar_salao)', true);
@@ -292,6 +293,59 @@ select pg_temp.recusa('endereço com mais de 200 letras é recusado', 'authentic
   format($c$update public.salao set endereco = %L where true$c$, repeat('a', 201)), 'salao_endereco_tamanho');
 select pg_temp.recusa('o dono não troca o link do salão', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
   $c$update public.salao set slug = 'outro-link' where true$c$, 'permission denied');
+
+select pg_temp.confere('--- FOTO DA CAPA', true);
+
+select pg_temp.confere('ninguém da API altera a foto da capa; os outros campos do dono continuam liberados',
+  not has_column_privilege('authenticated', 'public.salao', 'foto_capa_url', 'update')
+  and not has_column_privilege('anon', 'public.salao', 'foto_capa_url', 'update')
+  and has_column_privilege('authenticated', 'public.salao', 'nome', 'update')
+  and has_column_privilege('authenticated', 'public.salao', 'whatsapp', 'update')
+  and has_column_privilege('authenticated', 'public.salao', 'foto_capa_url', 'select'));
+select pg_temp.recusa('o dono não grava a foto da capa nem com um caminho certo', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  $c$update public.salao set foto_capa_url = id::text || '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp' where true$c$, 'permission denied');
+select pg_temp.recusa('o dono não apaga a foto da capa pela API', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  $c$update public.salao set foto_capa_url = null where true$c$, 'permission denied');
+select pg_temp.aceita('pelo SQL Editor, a capa aceita um arquivo do Storage na pasta do próprio salão (webp)', current_user, null,
+  $c$update public.salao set foto_capa_url = id::text || '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp' where slug = 'salao-exemplo'$c$);
+select pg_temp.aceita('pelo SQL Editor, a capa aceita jpg e volta a ficar vazia', current_user, null,
+  $c$update public.salao set foto_capa_url = id::text || '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.jpg' where slug = 'salao-exemplo'$c$);
+select pg_temp.confere('a vitrine devolve só o caminho, sem endereço de site',
+  public.vitrine('salao-exemplo') -> 'salao' ->> 'foto_capa_url'
+    = (select id::text from public.salao where slug = 'salao-exemplo') || '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.jpg');
+select pg_temp.aceita('pelo SQL Editor, a capa pode ficar vazia', current_user, null,
+  $c$update public.salao set foto_capa_url = null where slug = 'salao-exemplo'$c$);
+select pg_temp.recusa('capa "' || u || '" é recusada', current_user, null,
+  format($c$update public.salao set foto_capa_url = %L where slug = 'salao-exemplo'$c$, u), 'salao_foto_capa_no_storage')
+from unnest(array[
+  'https://exemplo.com/capa.jpg',
+  'http://exemplo.com/capa.webp',
+  '//exemplo.com/capa.jpg',
+  'data:image/png;base64,AAAA',
+  'javascript:alert(1)'
+]) u;
+select pg_temp.recusa('capa com o endereço público do Storage, de qualquer projeto, é recusada', current_user, null,
+  $c$update public.salao set foto_capa_url = 'https://exemplo.supabase.co/storage/v1/object/public/galeria/' || id::text
+    || '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp' where slug = 'salao-exemplo'$c$, 'salao_foto_capa_no_storage');
+select pg_temp.recusa('capa na pasta de outro salão é recusada', current_user, null,
+  $c$update public.salao set foto_capa_url = (select id::text from public.salao where slug = 'salao-b-exemplo')
+    || '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp' where slug = 'salao-exemplo'$c$, 'salao_foto_capa_no_storage');
+select pg_temp.recusa('capa "' || c || '" é recusada', current_user, null,
+  format($c$update public.salao set foto_capa_url = id::text || %L where slug = 'salao-exemplo'$c$, c), 'salao_foto_capa_no_storage')
+from unnest(array[
+  '/6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp',
+  '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.png',
+  '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp?x=1',
+  '/../capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp',
+  '/sub/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp',
+  '/capa-6A0E1F2B-3C4D-4E5F-8A9B-0C1D2E3F4A5B.webp',
+  '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp' || chr(10)
+]) c;
+select pg_temp.recusa('caminho sem a pasta do salão é recusado', current_user, null,
+  $c$update public.salao set foto_capa_url = 'capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp' where slug = 'salao-exemplo'$c$, 'salao_foto_capa_no_storage');
+select pg_temp.recusa('salão novo não nasce com capa de fora', current_user, null,
+  $c$insert into public.salao (slug, nome, foto_capa_url) values ('capa-de-fora', 'Salão Capa Exemplo', 'https://exemplo.com/capa.jpg')$c$,
+  'salao_foto_capa_no_storage');
 select pg_temp.recusa('nem o banco aceita um salão com link reservado', current_user, null,
   $c$insert into public.salao (slug, nome) values ('servicos', 'Salão Reservado Exemplo')$c$, 'salao_slug_permitido');
 

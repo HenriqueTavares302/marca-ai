@@ -1,4 +1,5 @@
 import { ehAreaDoSalao, slugDoSalao } from '../../lib/salao.js'
+import { supabase } from '../../lib/supabase.js'
 import { executar } from './executar.js'
 import { quemSouEu } from './salao.js'
 import { traduzirVitrine } from './traducoes.js'
@@ -6,6 +7,10 @@ import { traduzirVitrine } from './traducoes.js'
 const validadeEmMs = 60000
 const guardadas = new Map()
 const emAndamento = new Map()
+
+function enderecoDaCapa(caminho) {
+  return supabase ? supabase.storage.from('galeria').getPublicUrl(caminho).data.publicUrl : null
+}
 
 async function slugDaVitrine() {
   if (!ehAreaDoSalao()) return { slug: slugDoSalao() }
@@ -21,7 +26,7 @@ async function pedirAoBanco(slug) {
   const resultado = await executar((cliente) => cliente.rpc('vitrine', { p_slug: slug }))
   if (resultado.erro) return resultado
 
-  const vitrine = traduzirVitrine(resultado.dados)
+  const vitrine = traduzirVitrine(resultado.dados, enderecoDaCapa)
   if (!vitrine) return { erro: 'erro_inesperado' }
   guardadas.set(slug, { vitrine, em: Date.now() })
   return { dados: vitrine }

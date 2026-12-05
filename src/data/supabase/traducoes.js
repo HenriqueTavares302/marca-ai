@@ -12,7 +12,7 @@ function porOrdem(a, b) {
   return (a.ordem ?? 0) - (b.ordem ?? 0) || a.id - b.id
 }
 
-export function traduzirVitrine(resposta) {
+export function traduzirVitrine(resposta, enderecoDaCapa = () => null) {
   if (!resposta || typeof resposta !== 'object' || !resposta.salao) return null
 
   const categorias = lista(resposta.categorias).slice().sort(porOrdem)
@@ -24,7 +24,7 @@ export function traduzirVitrine(resposta) {
       id: salao.id,
       nome: salao.nome,
       descricao: salao.descricao ?? null,
-      foto_capa_url: salao.foto_capa_url ?? null,
+      foto_capa_url: salao.foto_capa_url ? enderecoDaCapa(salao.foto_capa_url) : null,
       endereco: salao.endereco ?? null,
       telefone: salao.telefone ?? null,
       whatsapp: salao.whatsapp ?? null,

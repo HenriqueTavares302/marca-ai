@@ -22,6 +22,14 @@ begin
   if v_fora is not null then
     raise exception 'recusado_sem_mudar_nada: WhatsApp, telefone ou endereço fora do formato em: %', v_fora;
   end if;
+
+  select string_agg(s.slug, ', ') into v_fora
+  from public.salao s
+  where s.foto_capa_url is not null
+    and s.foto_capa_url !~ ('^' || s.id::text || '/capa-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg)$');
+  if v_fora is not null then
+    raise exception 'recusado_sem_mudar_nada: foto da capa fora do Storage do salão em: %', v_fora;
+  end if;
 end;
 $$;
 
@@ -35,7 +43,13 @@ alter table public.salao
   ),
   add constraint salao_whatsapp_formato check (whatsapp is null or whatsapp ~ '^55[0-9]{10,11}$'),
   add constraint salao_telefone_formato check (telefone is null or telefone ~ '^[0-9]{10,13}$'),
-  add constraint salao_endereco_tamanho check (char_length(endereco) <= 200);
+  add constraint salao_endereco_tamanho check (char_length(endereco) <= 200),
+  add constraint salao_foto_capa_no_storage check (
+    foto_capa_url is null
+    or foto_capa_url ~ ('^' || id::text || '/capa-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg)$')
+  );
+
+revoke update (foto_capa_url) on public.salao from authenticated;
 
 
 create function privado.criar_salao(p_nome text, p_slug text, p_nome_do_dono text, p_email_do_dono text) returns jsonb
