@@ -393,7 +393,7 @@ select pg_temp.igual('o Pix fica salvo arrumado', 'authenticated', 'a0000000-000
     'cidade', s.pix_cidade, 'cobranca', s.pix_cobranca, 'sinal', s.pix_sinal) from public.salao s$c$,
   '{"ativo": true, "tipo": "aleatoria", "chave": "123e4567-e12b-12d1-a456-426655440000", "nome": "Salão Exemplo", "cidade": "Cidade Exemplo", "cobranca": "porcentagem", "sinal": 30}');
 select pg_temp.igual('vitrine traz a forma de cobrança', 'anon', null,
-  $c$select (public.vitrine('salao-exemplo') -> 'salao') - array['id', 'nome', 'descricao', 'foto_capa_url', 'endereco', 'telefone', 'whatsapp', 'intervalo_minutos', 'antecedencia_minima_minutos', 'cancelamento_minimo_minutos', 'fuso_horario']$c$,
+  $c$select (public.vitrine('salao-exemplo') -> 'salao') - array['id', 'nome', 'descricao', 'foto_capa_url', 'endereco', 'telefone', 'whatsapp', 'intervalo_minutos', 'antecedencia_minima_minutos', 'cancelamento_minimo_minutos', 'prazo_para_agendar_dias', 'fuso_horario']$c$,
   '{"pix_ativo": true, "pix_cobranca": "porcentagem", "pix_sinal": 30}');
 select pg_temp.confere('vitrine nunca traz a chave, o nome nem a cidade do Pix',
   (select v::text not like '%123e4567%' and not (v -> 'salao') ?| array['pix_chave', 'pix_tipo_chave', 'pix_nome', 'pix_cidade']

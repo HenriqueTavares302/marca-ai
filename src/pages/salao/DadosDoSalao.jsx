@@ -21,6 +21,7 @@ import {
   opcoesDaAntecedencia,
   opcoesDoCancelamento,
   opcoesDoIntervalo,
+  opcoesDoPrazoParaAgendar,
   whatsappParaOFormulario,
 } from '../../utils/dadosDoSalao.js'
 import { papelLogado } from '../../utils/sessao.js'
@@ -137,6 +138,7 @@ function DadosDoSalao() {
           intervalo: opcoesDoIntervalo(salao.intervalo),
           antecedencia: opcoesDaAntecedencia(salao.antecedencia),
           cancelamento: opcoesDoCancelamento(salao.cancelamento),
+          prazoParaAgendar: opcoesDoPrazoParaAgendar(salao.prazoParaAgendar),
         })
       })
       .catch((problema) => {
@@ -281,6 +283,13 @@ function DadosDoSalao() {
           valor={dados.antecedencia}
           opcoes={opcoes.antecedencia}
           aoMudar={(valor) => mudar('antecedencia', valor)}
+        />
+        <Seletor
+          rotulo="Até quando o cliente pode marcar"
+          ajuda="Vale para a vitrine e a lista de espera. Pelo balcão, o salão marca até 1 ano à frente."
+          valor={dados.prazoParaAgendar}
+          opcoes={opcoes.prazoParaAgendar}
+          aoMudar={(valor) => mudar('prazoParaAgendar', valor)}
         />
         <Seletor
           rotulo="Cancelar ou remarcar pelo app até"

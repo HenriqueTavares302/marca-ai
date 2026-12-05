@@ -20,7 +20,7 @@ export function destinoDoErro(codigo, nomeDoProfissional = '') {
     return { para: '/agendar/horario', aviso: 'Esse horário não está mais disponível. Escolha outro.' }
   }
   if (horarioForaDoPrazo.includes(codigo)) {
-    return { para: '/agendar/horario', aviso: 'Escolha um horário dentro dos próximos 90 dias.' }
+    return { para: '/agendar/horario', aviso: 'Escolha um horário dentro do prazo que o salão aceita.' }
   }
   if (cardapioMudou.includes(codigo)) {
     return {

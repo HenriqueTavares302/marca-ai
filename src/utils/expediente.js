@@ -111,7 +111,7 @@ export function agendamentosForaDoHorario(agendamentos, horarios, profissionalId
 }
 
 export const motivosDeBloqueio = ['Folga', 'Férias', 'Compromisso', 'Outro']
-export const limiteDeDiasDoBloqueio = 90
+export const limiteDeDiasDoBloqueio = 365
 
 const formatoDaData = /^\d{4}-\d{2}-\d{2}$/
 

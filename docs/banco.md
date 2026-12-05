@@ -29,7 +29,7 @@ Regras gerais:
 
 | Tabela | O que guarda |
 |---|---|
-| `salao` | Um por salão: link (`slug`), nome, descrição, endereço, WhatsApp, foto da capa (caminho no Storage), intervalo da agenda, antecedência mínima, prazo para cancelar e os dados do Pix. |
+| `salao` | Um por salão: link (`slug`), nome, descrição, endereço, WhatsApp, foto da capa (caminho no Storage), intervalo da agenda, antecedência mínima, até quando o cliente pode marcar (`prazo_para_agendar_dias`, 90 dias por padrão), prazo para cancelar, se a vitrine mostra a média das avaliações e os dados do Pix. |
 | `profissionais` | Equipe: nome, celular, foto, papel (`dono` ou `profissional`), ativo e o login ligado (`user_id`). |
 | `categorias` | Grupos do cardápio. |
 | `servicos` | Serviços: preço, tipo de preço (fixo, "a partir de", "sob consulta"), duração, ativo, ordem e prazo de retorno. |
@@ -64,6 +64,7 @@ Regras gerais:
 - Preço vazio só em "sob consulta"; forma recebida só em atendimento concluído.
 - O salão nunca fica sem dono ativo.
 - Link do salão de 3 a 60 letras, fora da lista de links reservados; WhatsApp `55` + DDD + número; foto da capa só do Storage do próprio salão.
+- `salao_prazo_para_agendar`: o cliente marca até 7, 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 ou 365 dias à frente. O banco confere esse prazo em todo pedido do cliente (dias e horários livres, agendar, remarcar e lista de espera), também chamando a API direto; o balcão vai até 1 ano.
 
 ## Scripts
 
@@ -97,6 +98,8 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `24_protecao_da_vitrine` | Agendar só pela função com verificação contra robôs e limites por conexão (#44). |
 | `25_login_do_cliente` | Conta opcional do cliente, por código no e-mail (#45). |
 | `26_varios_saloes` | Vários salões: criar salão, link próprio e regras do salão (#48). |
+| `27_avaliacoes_na_vitrine` | Média das avaliações na vitrine, ligada pelo dono (#65). |
+| `28_prazo_para_agendar` | Até quando o cliente pode marcar, de 1 semana a 1 ano, escolhido pelo dono. |
 
 ## Fuso e datas
 

@@ -33,6 +33,7 @@ export function traduzirVitrine(resposta, enderecoDaCapa = () => null) {
       intervalo_minutos: numeroOuNulo(salao.intervalo_minutos),
       antecedencia_minima_minutos: numeroOuNulo(salao.antecedencia_minima_minutos),
       cancelamento_minimo_minutos: numeroOuNulo(salao.cancelamento_minimo_minutos),
+      prazo_para_agendar_dias: numeroOuNulo(salao.prazo_para_agendar_dias),
       pix_ativo: salao.pix_ativo === true,
       pix_cobranca: salao.pix_ativo === true ? salao.pix_cobranca || 'inteiro' : null,
       pix_sinal: numeroOuNulo(salao.pix_sinal),

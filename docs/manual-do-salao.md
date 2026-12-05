@@ -71,12 +71,12 @@ Na Agenda, toque em **Resumo**. Escolha **Hoje**, **Semana** ou **Mês**: fatura
 
 | Item | Para quê |
 |---|---|
-| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp e as regras do agendamento (de quanto em quanto tempo, antecedência e prazo para cancelar). |
+| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp e as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar). |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Equipe** (só o dono) | Cadastrar profissionais e mandar o convite por e-mail. |
 | **Horários de trabalho** | Os dias e as horas de cada um. O almoço é o espaço entre dois horários. |
 | **Horários especiais** | Abrir um dia fechado ou mudar o horário de um dia só. |
-| **Folgas e bloqueios** | Férias, folgas e compromissos. Agendamentos que já existem não são cancelados sozinhos: o app avisa quem falar. |
+| **Folgas e bloqueios** | Férias, folgas e compromissos. Cada bloqueio pode ter até 1 ano. Agendamentos que já existem não são cancelados sozinhos: o app avisa quem falar. |
 | **Galeria de trabalhos** | Fotos que aparecem na vitrine. |
 | **Pagamento pelo Pix** (só o dono) | Chave Pix, sinal e um QR Code de teste de R$ 1,00. |
 | **Ver como cliente** | Abre a vitrine do salão. |
@@ -98,6 +98,7 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 | "Sem conexão" | Confira a internet e toque em **Tentar de novo**. |
 | O app pede para entrar de novo | A sessão venceu: entre com e-mail e senha. |
 | O cliente não acha horário | Confira os horários de trabalho, as folgas e o prazo de antecedência em Dados do salão. |
+| O cliente não consegue marcar um dia mais distante | Em **Dados do salão**, veja **Até quando o cliente pode marcar** (de 1 semana a 1 ano). Pelo balcão, o salão marca até 1 ano à frente. |
 | Marcou no horário errado | Abra o atendimento e cancele; depois agende de novo no horário certo. |
 | A profissional não recebeu o convite | Em **Equipe**, abra a profissional e toque em **Reenviar convite**. O link vale por 1 hora. |
 | O cliente pagou o Pix | Confira no app do banco e toque em **Marcar Pix como pago**. |

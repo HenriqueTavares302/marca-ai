@@ -24,7 +24,18 @@ export function opcoesDoIntervalo(atual) {
 }
 
 export function opcoesDaAntecedencia(atual) {
-  return montarOpcoes([0, 30, 60, 120, 240, 720, 1440], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
+  return montarOpcoes([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 120, 240, 720, 1440], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
+}
+
+function textoDoPrazo(dias) {
+  if (dias === 7) return '1 semana'
+  if (dias === 365) return '1 ano'
+  if (dias % 30 === 0) return dias === 30 ? '1 mês' : dias / 30 + ' meses'
+  return dias + ' dias'
+}
+
+export function opcoesDoPrazoParaAgendar(atual) {
+  return montarOpcoes([7, 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 365], atual, textoDoPrazo)
 }
 
 export function opcoesDoCancelamento(atual) {
@@ -59,6 +70,7 @@ export function dadosParaOBanco(dados) {
     intervalo_minutos: Number(dados.intervalo),
     antecedencia_minima_minutos: Number(dados.antecedencia),
     cancelamento_minimo_minutos: Number(dados.cancelamento),
+    prazo_para_agendar_dias: Number(dados.prazoParaAgendar),
     mostrar_avaliacoes: dados.mostrarAvaliacoes === true,
   }
 }

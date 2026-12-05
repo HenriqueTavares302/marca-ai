@@ -15,6 +15,7 @@ import ResumoDosServicos from '../../components/ResumoDosServicos.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
 import SemServicosEscolhidos from '../../components/SemServicosEscolhidos.jsx'
 import {
+  buscarSalao,
   listarDatasAbertas,
   listarDiasEncerrados,
   listarDiasLotados,
@@ -126,7 +127,7 @@ function AgendarHorario() {
     }
 
     async function montar() {
-      const [servicos, profissionais] = await Promise.all([listarServicosComVariacoes(), listarProfissionaisComServicos()])
+      const [servicos, profissionais, salao] = await Promise.all([listarServicosComVariacoes(), listarProfissionaisComServicos(), buscarSalao()])
       const resumo = resumirEscolha(carregarEscolha(), servicos)
       if (resumo.quantidade === 0) {
         setDados({ resumo })
@@ -139,7 +140,7 @@ function AgendarHorario() {
       if (idSalvo !== null && !profissional) salvarProfissional(null)
 
       const hoje = hojeEmSaoPaulo()
-      const limite = limiteDoCliente(hoje)
+      const limite = limiteDoCliente(hoje, salao.prazo_para_agendar_dias)
       const profissionalId = profissional ? profissional.id : null
       const servicoIds = resumo.itens.map((item) => item.servico.id)
       const itens = itensParaOBanco(resumo)

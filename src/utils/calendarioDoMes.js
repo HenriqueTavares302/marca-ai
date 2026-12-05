@@ -2,10 +2,10 @@ import { formatarDataCurta, formatarDataLonga, nomeDoMes } from './formatos.js'
 import { diaDaSemana, somarDias } from './fuso.js'
 
 export const quantidadeDeDiasDaFaixa = 21
-export const prazoDoClienteEmDias = 90
+export const prazoPadraoDoCliente = 90
 
-export function limiteDoCliente(hoje) {
-  return somarDias(hoje, prazoDoClienteEmDias)
+export function limiteDoCliente(hoje, prazoEmDias) {
+  return somarDias(hoje, Number.isInteger(prazoEmDias) && prazoEmDias > 0 ? prazoEmDias : prazoPadraoDoCliente)
 }
 
 export function limiteDoBalcao(hoje) {
