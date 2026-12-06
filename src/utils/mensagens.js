@@ -49,7 +49,7 @@ export function mensagemDeRemarcacao(agendamento, nomeDoSalao) {
   )
 }
 
-export function mensagemDeConfirmacaoDoBalcao({ nomeDoCliente, salao, inicio, servicos, linkDaVitrine }) {
+export function mensagemDeConfirmacaoDoBalcao({ nomeDoCliente, salao, inicio, servicos, linkDaVitrine, proximos = [] }) {
   const quando = partesEmSaoPaulo(inicio)
   const linhas = [
     'Olá, ' +
@@ -63,6 +63,10 @@ export function mensagemDeConfirmacaoDoBalcao({ nomeDoCliente, salao, inicio, se
       (servicos.length > 0 ? ' (' + servicos.join(' + ') + ')' : '') +
       '.',
   ]
+  if (proximos.length > 0) {
+    linhas.push('Também ficaram marcados:')
+    linhas.push(...linhasDosHorarios(proximos))
+  }
   if (salao.endereco) linhas.push('Endereço: ' + salao.endereco)
   linhas.push('Para agendar das próximas vezes: ' + linkDaVitrine)
   return linhas.join('\n')
@@ -141,4 +145,54 @@ export function mensagemDePedidoDeAvaliacao(nomeDoCliente, nomeDoSalao, link) {
     '. Conte para a gente como foi o seu atendimento, leva menos de um minuto: ' +
     link
   )
+}
+
+function diaEHora(instante) {
+  const quando = partesEmSaoPaulo(instante)
+  return formatarDiaComData(quando.data) + ', às ' + quando.hora
+}
+
+function rodapeDoSalao(salao, convite, linkDaVitrine) {
+  const linhas = []
+  if (salao.endereco) linhas.push('Endereço: ' + salao.endereco)
+  linhas.push(convite + linkDaVitrine)
+  return linhas
+}
+
+export const maximoDeHorariosNaMensagem = 6
+
+function linhasDosHorarios(horarios) {
+  const ordenados = [...horarios].sort((a, b) => new Date(a) - new Date(b))
+  const linhas = ordenados.slice(0, maximoDeHorariosNaMensagem).map((horario) => '- ' + diaEHora(horario))
+  const resto = ordenados.length - maximoDeHorariosNaMensagem
+  if (resto > 0) linhas.push(resto === 1 ? 'e mais 1 horário.' : 'e mais ' + resto + ' horários.')
+  return linhas
+}
+
+export function mensagemDeRemarcacaoPelaEquipe({ nomeDoCliente, salao, horarios, linkDaVitrine }) {
+  const ordenados = [...horarios].sort((a, b) => new Date(a) - new Date(b))
+  const inicio = 'Olá, ' + primeiroNome(nomeDoCliente) + '! '
+  const linhas = []
+  if (ordenados.length === 1) {
+    linhas.push(inicio + 'Seu horário no ' + salao.nome + ' foi remarcado para ' + diaEHora(ordenados[0]) + '.')
+  } else {
+    linhas.push(inicio + 'Seus próximos horários no ' + salao.nome + ' foram remarcados:')
+    linhas.push(...linhasDosHorarios(ordenados))
+  }
+  return linhas.concat(rodapeDoSalao(salao, 'Se precisar de outro horário: ', linkDaVitrine)).join('\n')
+}
+
+export function mensagemDeCancelamentoPelaEquipe({ nomeDoCliente, salao, inicio, quantidade, linkDaVitrine }) {
+  const abertura = 'Olá, ' + primeiroNome(nomeDoCliente) + '! '
+  const primeiraLinha =
+    quantidade > 1
+      ? abertura + 'Seus horários no ' + salao.nome + ' a partir de ' + diaEHora(inicio) + ' foram cancelados (' + quantidade + ' horários).'
+      : abertura + 'Seu horário no ' + salao.nome + ' de ' + diaEHora(inicio) + ' foi cancelado.'
+  return [primeiraLinha].concat(rodapeDoSalao(salao, 'Para marcar outro horário: ', linkDaVitrine)).join('\n')
+}
+
+export function mensagemDosProximosHorarios({ nomeDoCliente, salao, horarios, linkDaVitrine }) {
+  const linhas = ['Olá, ' + primeiroNome(nomeDoCliente) + '! Seus próximos horários no ' + salao.nome + ' ficaram marcados:']
+  linhas.push(...linhasDosHorarios(horarios))
+  return linhas.concat(rodapeDoSalao(salao, 'Para agendar das próximas vezes: ', linkDaVitrine)).join('\n')
 }

@@ -96,4 +96,10 @@ export {
   salvarProfissional,
   salvarServico,
   verificarEncaixe,
+  cancelarEsteEOsProximos,
+  criarAgendamentoRepetido,
+  previaDaRemarcacao,
+  previaDaRepeticao,
+  remarcarNoSalao,
+  repetirAgendamento,
 } from './supabase/consultas.js'

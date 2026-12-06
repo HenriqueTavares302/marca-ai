@@ -19,6 +19,8 @@ function CampoTexto({
   multilinha = false,
   acao,
   idDoErroExterno,
+  minimo,
+  maximo,
 }) {
   const idGerado = useId()
   const idDoCampo = id || idGerado
@@ -39,6 +41,8 @@ function CampoTexto({
     placeholder,
     required: obrigatorio,
     maxLength: limite,
+    min: minimo,
+    max: maximo,
     inputMode: modoDeEntrada,
     autoComplete: autoCompletar,
     'aria-invalid': invalido ? true : undefined,

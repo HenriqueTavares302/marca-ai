@@ -150,7 +150,12 @@ function FichaDoCliente() {
   const mensagem = mensagemDaFicha(primeiroNome, salao ? salao.nome : 'salão')
 
   function aoMudarStatus(resultado) {
-    setAviso({ id: Date.now(), tipo: resultado.erro ? 'erro' : 'sucesso', mensagem: resultado.mensagem })
+    setAviso({
+      id: Date.now(),
+      tipo: resultado.erro ? 'erro' : 'sucesso',
+      mensagem: resultado.mensagem,
+      link: resultado.erro ? null : resultado.link || null,
+    })
     if (!resultado.erro && resultado.status === 'cancelado') setAbertoId(null)
     setVersao((atual) => atual + 1)
   }

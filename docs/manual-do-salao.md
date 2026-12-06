@@ -32,6 +32,30 @@ Com o celular preenchido, aparece **Confirmar pelo WhatsApp**, com a mensagem pr
 
 - **Dia fechado ou fora do horário:** use **Marcar fora do horário** ou **Outro horário (encaixe)**. O app avisa e pergunta se é para marcar mesmo assim.
 
+## Cliente que vem sempre no mesmo dia e horário
+
+Para o cliente que corta toda semana, a cada 15 dias ou todo mês, marque tudo de uma vez.
+
+**No balcão:** no **Novo agendamento**, a parte **6 · Repetir** pergunta:
+
+- **De quanto em quanto tempo:** toda semana, a cada 2, 3 ou 4 semanas, ou todo mês (no mesmo dia do mês; nos dias 29, 30 e 31, os meses mais curtos usam o último dia);
+- **Até quando:** **Quantas vezes**, contando com a de hoje (de 2 a 52), ou **Até o dia**. Vale no máximo 1 ano a partir de hoje.
+
+Ao tocar em **Agendar**, o app mostra **Confira as datas**, com cada data e o que acontece com ela:
+
+- **Livre:** vai ser marcada;
+- **Horário ocupado** ou **Bloqueio:** fica de fora;
+- **Folga** ou **Fora do expediente:** fica de fora, a não ser que você marque **Marcar mesmo assim nas folgas e fora do expediente**.
+
+Toque em **Agendar N vezes**. A Agenda avisa quantos foram marcados e quantas datas ficaram de fora. Com o celular preenchido, **Confirmar pelo WhatsApp** manda também as próximas datas.
+
+**Depois de marcado:** abra o atendimento e toque em **Repetir**. Funciona também num atendimento concluído, para marcar os próximos na hora de pagar. Para continuar uma série que acabou, abra o último dela e toque em **Repetir**.
+
+**Na Agenda**, os agendamentos que repetem têm a marca **Repete**. Nos detalhes aparece, por exemplo, **Repete toda semana**. Cada data é um agendamento normal: dá para concluir, marcar falta, cancelar e remarcar cada um. O lembrete de amanhã e a ficha também funcionam em cada um.
+
+- A profissional só repete na própria agenda. O dono repete em qualquer uma.
+- O cliente não cria repetição pela vitrine. Os agendamentos que repetem não contam no limite de 3 horários que o cliente pode marcar sozinho pelo celular.
+
 ## Durante e depois do atendimento
 
 Toque no atendimento na Agenda para abrir os detalhes:
@@ -39,7 +63,12 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Ligar** e **WhatsApp** falam com o cliente.
 - **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito).
 - **Faltou**: o cliente não veio.
+- **Remarcar**: escolha o novo dia, a nova hora e, se você é o dono, outro profissional. Toque em **Ver como fica** para conferir antes. Se o horário novo estiver ocupado ou bloqueado, o app avisa; se for fora do expediente, pergunta se é para marcar mesmo assim.
+- **Repetir**: marca as próximas vezes (veja "Cliente que vem sempre no mesmo dia e horário").
 - **Cancelar atendimento**: o horário fica livre de novo. Depois, **Remover da agenda** tira o cancelado da lista.
+- **Só este ou Este e os próximos:** num agendamento que repete, **Remarcar** e **Cancelar** perguntam quais mudar. **Este e os próximos** muda todos pela mesma diferença (por exemplo, 1 hora depois ou 1 dia depois). O que não couber no horário novo fica onde estava, e o app avisa. Os que já passaram nunca mudam.
+- **Avisar pelo WhatsApp**: depois de remarcar ou cancelar, o aviso na tela traz a mensagem pronta com o horário novo (ou "foi cancelado") e o link do salão. Só aparece se o cliente tiver celular.
+- O cliente que ligou o lembrete no celular recebe o lembrete no horário novo. Se o atendimento for cancelado, o lembrete não vai mais.
 - **Voltar para agendado** desfaz um "Concluído" ou "Faltou" marcado por engano.
 - **Ficha**: anote como foi feito (e a cor, se tiver). Na próxima visita, o app mostra "Última vez".
 - **Adicionar foto à galeria**: só com a autorização do cliente.
@@ -146,7 +175,9 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 | O app pede para entrar de novo | A sessão venceu: entre com e-mail e senha. |
 | O cliente não acha horário | Confira os horários de trabalho, as folgas e o prazo de antecedência em Dados do salão. |
 | O cliente não consegue marcar um dia mais distante | Em **Dados do salão**, veja **Até quando o cliente pode marcar** (de 1 semana a 1 ano). Pelo balcão, o salão marca até 1 ano à frente. |
-| Marcou no horário errado | Abra o atendimento e cancele; depois agende de novo no horário certo. |
+| Marcou no horário errado | Abra o atendimento e toque em **Remarcar**. |
+| Repetir diz que o agendamento "já repete" | Abra o último agendamento da série e toque em **Repetir**. |
+| Nenhuma data da repetição está livre | Mude o horário ou a frequência. Para folgas e fora do expediente, marque **Marcar mesmo assim**. |
 | A profissional não recebeu o convite | Em **Equipe**, abra a profissional e toque em **Reenviar convite**. O link vale por 1 hora. |
 | O cliente pagou o Pix | Confira no app do banco e toque em **Marcar Pix como pago**. |
 | O aviso no celular não chega | Em **Ajustes → Avisos no celular**, confira se diz **Avisos ligados neste aparelho**. Se disser que as notificações estão bloqueadas, libere nas configurações do celular. No iPhone, o app precisa estar instalado na tela de início. Agendamentos feitos pelo balcão não geram aviso. |

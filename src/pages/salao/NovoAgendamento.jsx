@@ -7,6 +7,7 @@ import CampoTexto from '../../components/CampoTexto.jsx'
 import Chip from '../../components/Chip.jsx'
 import DiaDaFaixa from '../../components/DiaDaFaixa.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
+import EscolhaDaRepeticao from '../../components/EscolhaDaRepeticao.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import FileiraRolavel from '../../components/FileiraRolavel.jsx'
@@ -14,10 +15,12 @@ import GradeDeHorarios from '../../components/GradeDeHorarios.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
 import PainelDeTamanho from '../../components/PainelDeTamanho.jsx'
 import PrecoDoServico from '../../components/PrecoDoServico.jsx'
+import PreviaDasDatas from '../../components/PreviaDasDatas.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
 import {
   buscarSalao,
   criarAgendamento,
+  criarAgendamentoRepetido,
   listarClientes,
   listarDatasAbertas,
   listarHorariosLivres,
@@ -26,9 +29,10 @@ import {
   listarServicosComVariacoes,
   listarSituacaoDosDiasDaAgenda,
   listarSituacaoDosDiasDoSalao,
+  previaDaRepeticao,
   verificarEncaixe,
 } from '../../data/consultas.js'
-import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
 import {
   itensParaOBanco,
   juntarComE,
@@ -55,6 +59,16 @@ import { valorDoPix } from '../../utils/pix.js'
 import { mensagemDeConfirmacaoDoBalcao } from '../../utils/mensagens.js'
 import { linkDaVitrine } from '../../lib/salao.js'
 import { precoParaMostrar } from '../../utils/precos.js'
+import {
+  dataEHora,
+  errosDaRepeticao,
+  mensagemDoErroDaSerie,
+  repeticaoInicial,
+  repeticaoParaOBanco,
+  resumirPrevia,
+  textoDaFrequencia,
+  textoDoResultadoDaSerie,
+} from '../../utils/repeticao.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
 
@@ -136,6 +150,37 @@ function LinhaDeServico({ servico, item, profissionalId, aoTocar }) {
   )
 }
 
+function ConferirSerie({ primeiro, datas, marcarFora, aoMudarMarcarFora, salvando, erro, aoVoltar, aoConfirmar }) {
+  const resumo = resumirPrevia(datas, marcarFora)
+  const total = resumo.marcaveis + 1
+  return (
+    <>
+      <p>
+        {total === 1 ? 'Só este dá para marcar' : 'Vão ser ' + total + ' agendamentos'}
+        {resumo.pulados > 0 && '; ' + resumo.pulados + (resumo.pulados === 1 ? ' data fica' : ' datas ficam') + ' de fora'}.
+      </p>
+      <PreviaDasDatas
+        nome="novo"
+        linhas={[{ chave: 'primeiro', texto: dataEHora(primeiro), situacao: 'livre', fixa: 'Este agendamento' }].concat(
+          datas.map((item) => ({ chave: item.inicio, texto: dataEHora(item.inicio), situacao: item.situacao })),
+        )}
+        marcarFora={marcarFora}
+        aoMudarMarcarFora={aoMudarMarcarFora}
+      />
+      {resumo.marcaveis === 0 && <MensagemErro texto="Nenhuma das próximas datas dá para marcar. Mude o horário ou a repetição." />}
+      {erro && <MensagemErro texto={erro} />}
+      <div className="flex flex-col gap-2">
+        <Botao variante="secundario" larguraTotal aoClicar={aoVoltar}>
+          Voltar
+        </Botao>
+        <Botao larguraTotal carregando={salvando} desabilitado={resumo.marcaveis === 0} aoClicar={aoConfirmar}>
+          {salvando ? 'Agendando...' : total === 1 ? 'Agendar' : 'Agendar ' + total + ' vezes'}
+        </Botao>
+      </div>
+    </>
+  )
+}
+
 function NovoAgendamento() {
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
   const navegar = useNavigate()
@@ -176,6 +221,9 @@ function NovoAgendamento() {
 
   const [observacao, setObservacao] = useState('')
   const [formaPagamento, setFormaPagamento] = useState('salao')
+  const [repeticao, setRepeticao] = useState(repeticaoInicial)
+  const [previaDaSerie, setPreviaDaSerie] = useState(null)
+  const [marcarForaDaSerie, setMarcarForaDaSerie] = useState(false)
 
   const [tentouAgendar, setTentouAgendar] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -278,7 +326,13 @@ function NovoAgendamento() {
   const horarioValido = podeVerHorarios && (horarioNaLista || encaixeValido)
 
   const sujo = Boolean(
-    (cliente && cliente.id !== inicial.clienteId) || busca.trim() || novoCelular || escolha.length > 0 || observacao.trim() || horaDoEncaixe,
+    (cliente && cliente.id !== inicial.clienteId) ||
+      busca.trim() ||
+      novoCelular ||
+      escolha.length > 0 ||
+      observacao.trim() ||
+      horaDoEncaixe ||
+      repeticao.frequencia,
   )
 
   const bloqueio = useBlocker(
@@ -400,13 +454,14 @@ function NovoAgendamento() {
           : '',
     profissional: profissional ? '' : 'Escolha um profissional que faça todos os serviços.',
     horario: horarioValido ? '' : 'Escolha um horário livre ou confira um encaixe.',
+    repeticao: errosDaRepeticao(repeticao, hoje, data),
   }
 
-  async function agendar(confirmouFora = false) {
+  async function agendar(confirmouFora = false, serieConferida = false) {
     if (enviando.current) return
     setTentouAgendar(true)
     setErroGeral('')
-    const primeiroErro = ['cliente', 'profissional', 'horario'].find((chave) => erros[chave])
+    const primeiroErro = ['cliente', 'profissional', 'horario', 'repeticao'].find((chave) => erros[chave])
     if (primeiroErro) {
       irPara('secao-' + primeiroErro)
       return
@@ -426,6 +481,27 @@ function NovoAgendamento() {
     }
     setPerguntarFora(false)
 
+    if (repeticao.frequencia && !serieConferida) {
+      enviando.current = true
+      setSalvando(true)
+      const previa = await previaDaRepeticao(
+        profissionalId,
+        new Date(instanteEmSaoPaulo(data, horario.minutos)).toISOString(),
+        duracao,
+        repeticaoParaOBanco(repeticao),
+      )
+      setSalvando(false)
+      enviando.current = false
+      if (previa.erro) {
+        setErroGeral(mensagemDoErroDaSerie(previa.erro) || mensagemDoErro(previa.erro))
+        return
+      }
+      setMarcarForaDaSerie(false)
+      setPreviaDaSerie(previa.datas)
+      return
+    }
+    setPreviaDaSerie(null)
+
     enviando.current = true
     setSalvando(true)
     let continuaLivre = false
@@ -438,8 +514,9 @@ function NovoAgendamento() {
       continuaLivre = Boolean((await verificarEncaixe(profissionalId, data, horario.minutos, duracao)).livre)
     }
 
+    const criar = repeticao.frequencia ? criarAgendamentoRepetido : criarAgendamento
     const resultado = continuaLivre
-      ? await criarAgendamento({
+      ? await criar({
           clienteId: quem.id || null,
           nome: quem.id ? quem.nome : nomeNovo,
           telefone: quem.id ? null : novoCelular,
@@ -454,6 +531,8 @@ function NovoAgendamento() {
           duracaoMin: duracao,
           observacoes: observacao.trim(),
           formaPagamento: pixDoBalcao === null ? 'salao' : formaPagamento,
+          repeticao: repeticaoParaOBanco(repeticao),
+          marcarFora: marcarForaDaSerie,
         })
       : { erro: 'horario_ocupado' }
 
@@ -469,7 +548,7 @@ function NovoAgendamento() {
                 ? 'Confira o celular do cliente.'
                 : resultado.erro === 'forma_de_pagamento_invalida'
                   ? 'O Pix não está disponível para este agendamento. Ficou "No salão": confira e agende de novo.'
-                  : 'Não conseguimos salvar. Tente de novo.',
+                  : mensagemDoErroDaSerie(resultado.erro) || 'Não conseguimos salvar. Tente de novo.',
       )
       if (resultado.erro === 'forma_de_pagamento_invalida') setFormaPagamento('salao')
       if (resultado.erro === 'horario_ocupado') setHorario(null)
@@ -489,13 +568,19 @@ function NovoAgendamento() {
             inicio: new Date(instanteEmSaoPaulo(data, horario.minutos)).toISOString(),
             servicos: resumo.itens.map((item) => item.nome),
             linkDaVitrine: linkDaVitrine(),
+            proximos: resultado.criados ? resultado.criados.map((item) => item.inicio) : [],
           }),
         )
       : null
     saindoDeProposito.current = true
     navegar('/salao?data=' + data, {
       state: {
-        aviso: 'Agendado para ' + nomeDoCliente.split(' ')[0] + ' às ' + formatarMinutos(horario.minutos),
+        aviso:
+          'Agendado para ' +
+          nomeDoCliente.split(' ')[0] +
+          ' às ' +
+          formatarMinutos(horario.minutos) +
+          (resultado.criados ? '. ' + textoDoResultadoDaSerie(resultado, repeticao.frequencia) : ''),
         whatsapp,
         todos: profissionalId !== idLogado,
       },
@@ -806,6 +891,16 @@ function NovoAgendamento() {
         )}
       </Secao>
 
+      <Secao id="secao-repeticao" numero="6" titulo="Repetir" erro={mostrarErro('repeticao')}>
+        <EscolhaDaRepeticao
+          nome="novo"
+          repeticao={repeticao}
+          aoMudar={setRepeticao}
+          hoje={hoje}
+          primeiraData={data}
+        />
+      </Secao>
+
       <RodapeFixo>
         <p className="text-center">
           <span className="block font-semibold break-words">
@@ -816,7 +911,8 @@ function NovoAgendamento() {
           <span className="block break-words text-texto-suave">
             {(resumo.quantidade > 0 ? resumo.itens.map((item) => item.nome).join(' + ') : 'Sem serviço') +
               ' · ' +
-              formatarDuracao(duracao)}
+              formatarDuracao(duracao) +
+              (repeticao.frequencia ? ' · repete ' + textoDaFrequencia(repeticao.frequencia) : '')}
           </span>
         </p>
         {erroGeral && <MensagemErro texto={erroGeral} />}
@@ -907,6 +1003,21 @@ function NovoAgendamento() {
             Marcar mesmo assim
           </Botao>
         </div>
+      </Dialogo>
+
+      <Dialogo aberto={Boolean(previaDaSerie)} titulo="Confira as datas" aoFechar={() => setPreviaDaSerie(null)}>
+        {previaDaSerie && horario && (
+          <ConferirSerie
+            primeiro={new Date(instanteEmSaoPaulo(data, horario.minutos)).toISOString()}
+            datas={previaDaSerie}
+            marcarFora={marcarForaDaSerie}
+            aoMudarMarcarFora={setMarcarForaDaSerie}
+            salvando={salvando}
+            erro={erroGeral}
+            aoVoltar={() => setPreviaDaSerie(null)}
+            aoConfirmar={() => agendar(true, true)}
+          />
+        )}
       </Dialogo>
 
       <Dialogo

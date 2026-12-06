@@ -18,7 +18,8 @@ import { traduzirDias, traduzirHorariosLivres } from './traducoes.js'
 import { buscarVitrine, limparCacheDaVitrine } from './vitrine.js'
 
 export const colunasDoAgendamento =
-  'id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_pagamento, pago, valor_pix, forma_recebida, observacoes, criado_em, ' +
+  'id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_pagamento, pago, valor_pix, forma_recebida, observacoes, criado_em, serie_id, ' +
+  'serie:series(frequencia), ' +
   'cliente:clientes(id, nome, telefone, removido_em), itens:agendamento_servicos(servico_id, variacao_id, preco, duracao_min)'
 
 const colunasDoCliente = 'id, nome, telefone, email, observacoes, criado_em, removido_em'
@@ -106,6 +107,8 @@ function completarAgendamento(agendamento, catalogo) {
     forma_recebida: agendamento.forma_recebida,
     observacoes: agendamento.observacoes,
     criado_em: agendamento.criado_em,
+    serie_id: agendamento.serie_id || null,
+    frequencia: agendamento.serie ? agendamento.serie.frequencia : null,
     cliente: agendamento.cliente || { id: agendamento.cliente_id, nome: 'Cliente', telefone: null, removido_em: null },
     profissional: catalogo.profissionais.find((profissional) => profissional.id === agendamento.profissional_id) || null,
     servicos: (agendamento.itens || []).map((item) => ({

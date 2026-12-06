@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import {
+  CalendarClock,
   CalendarSearch,
   CircleCheck,
   CircleX,
@@ -9,6 +10,7 @@ import {
   MessageSquareText,
   Phone,
   QrCode,
+  Repeat,
   RotateCcw,
   UserX,
   X,
@@ -25,14 +27,34 @@ import MensagemErro from './MensagemErro.jsx'
 import OpcaoDeEscolha from './OpcaoDeEscolha.jsx'
 import PainelInferior from './PainelInferior.jsx'
 import PrecoDoServico from './PrecoDoServico.jsx'
-import { atualizarStatusAgendamento, buscarPixDoSalao, marcarPixPago } from '../data/consultas.js'
+import RemarcarAtendimento from './RemarcarAtendimento.jsx'
+import RepetirAtendimento from './RepetirAtendimento.jsx'
+import {
+  atualizarStatusAgendamento,
+  buscarPixDoSalao,
+  cancelarEsteEOsProximos,
+  marcarPixPago,
+} from '../data/consultas.js'
+import { linkDaVitrine } from '../lib/salao.js'
 import { textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../utils/agenda.js'
 import { apenasDigitosDoCelular, formatarCelular } from '../utils/cliente.js'
 import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
 import { partesEmSaoPaulo } from '../utils/fuso.js'
-import { mensagemParaOCliente } from '../utils/mensagens.js'
+import {
+  mensagemDeCancelamentoPelaEquipe,
+  mensagemDeRemarcacaoPelaEquipe,
+  mensagemDosProximosHorarios,
+  mensagemParaOCliente,
+} from '../utils/mensagens.js'
 import { formasRecebidas } from '../utils/resumo.js'
 import { detalheDoPix, txidDoAgendamento } from '../utils/pix.js'
+import {
+  podeRemarcar,
+  podeRepetir,
+  textoDaFrequencia,
+  textoDoResultadoDaRemarcacao,
+  textoDoResultadoDaSerie,
+} from '../utils/repeticao.js'
 import { lerPreco, textoDoPreco } from '../utils/servico.js'
 import { papelLogado, profissionalLogado } from '../utils/sessao.js'
 
@@ -56,6 +78,8 @@ function DetalheDoAtendimento({
   aoMudarStatus,
   aoPedirConclusao,
   aoPedirCancelamento,
+  aoPedirRemarcacao,
+  aoPedirRepeticao,
   aoRemoverDaAgenda,
   aoMarcarPix,
   aoMostrarPix,
@@ -71,6 +95,13 @@ function DetalheDoAtendimento({
         <ChipDeStatus valor={agendamento.status} />
         <span className="text-texto-suave">com {agendamento.profissional.nome}</span>
       </div>
+
+      {agendamento.serie_id && (
+        <p className="flex items-center gap-2 font-semibold text-principal">
+          <Repeat className="size-5 shrink-0" aria-hidden="true" />
+          {agendamento.frequencia ? 'Repete ' + textoDaFrequencia(agendamento.frequencia) : 'Faz parte de uma série'}
+        </p>
+      )}
 
       <FichaDoAtendimento key={agendamento.id} agendamento={agendamento} aoMudar={aoMudarFicha} />
 
@@ -192,11 +223,30 @@ function DetalheDoAtendimento({
               Faltou
             </Botao>
           </div>
+          <div className={`grid gap-2 ${podeRemarcar(agendamento) ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {podeRemarcar(agendamento) && (
+              <Botao variante="secundario" aoClicar={aoPedirRemarcacao}>
+                <CalendarClock className="size-5" aria-hidden="true" />
+                Remarcar
+              </Botao>
+            )}
+            <Botao variante="secundario" aoClicar={aoPedirRepeticao}>
+              <Repeat className="size-5" aria-hidden="true" />
+              Repetir
+            </Botao>
+          </div>
           <Botao variante="secundario" larguraTotal aoClicar={aoPedirCancelamento}>
             <CircleX className="size-5" aria-hidden="true" />
             Cancelar atendimento
           </Botao>
         </div>
+      )}
+
+      {agendamento.status === 'concluido' && podeRepetir(agendamento) && (
+        <Botao variante="secundario" larguraTotal aoClicar={aoPedirRepeticao}>
+          <Repeat className="size-5" aria-hidden="true" />
+          Repetir (marcar os próximos)
+        </Botao>
       )}
 
       {(agendamento.status === 'concluido' || agendamento.status === 'faltou') && (
@@ -371,7 +421,79 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
   const [pixParaMostrar, setPixParaMostrar] = useState(null)
+  const [remarcando, setRemarcando] = useState(false)
+  const [repetindo, setRepetindo] = useState(false)
+  const [cancelarProximos, setCancelarProximos] = useState(false)
   const aberto = agendamento && salao ? agendamento : null
+
+  function avisoPeloWhatsapp(mensagem) {
+    const telefone = aberto.cliente.telefone ? apenasDigitosDoCelular(aberto.cliente.telefone) : ''
+    if (!telefone) return null
+    return { texto: 'Avisar pelo WhatsApp', endereco: linkDoWhatsapp('55' + telefone, mensagem) }
+  }
+
+  function aoRemarcar(resultado) {
+    setRemarcando(false)
+    aoMudar({
+      erro: false,
+      mensagem: textoDoResultadoDaRemarcacao(resultado),
+      status: 'remarcado',
+      link: avisoPeloWhatsapp(
+        mensagemDeRemarcacaoPelaEquipe({
+          nomeDoCliente: aberto.cliente.nome,
+          salao,
+          horarios: resultado.movidos.map((item) => item.para),
+          linkDaVitrine: linkDaVitrine(),
+        }),
+      ),
+    })
+  }
+
+  function aoRepetir(resultado, frequencia) {
+    setRepetindo(false)
+    aoMudar({
+      erro: false,
+      mensagem: textoDoResultadoDaSerie(resultado, frequencia),
+      status: 'repetido',
+      link: avisoPeloWhatsapp(
+        mensagemDosProximosHorarios({
+          nomeDoCliente: aberto.cliente.nome,
+          salao,
+          horarios: resultado.criados.map((item) => item.inicio),
+          linkDaVitrine: linkDaVitrine(),
+        }),
+      ),
+    })
+  }
+
+  async function cancelar() {
+    if (!(cancelarProximos && aberto.serie_id)) {
+      await mudarStatus(aberto.id, 'cancelado', 'Atendimento cancelado.')
+      return
+    }
+    setSalvando(true)
+    const resultado = await cancelarEsteEOsProximos(aberto.id)
+    setSalvando(false)
+    setConfirmandoCancelamento(false)
+    if (resultado.erro) {
+      aoMudar({ erro: true, mensagem: 'Não conseguimos cancelar. Tente de novo.' })
+      return
+    }
+    aoMudar({
+      erro: false,
+      mensagem: resultado.quantidade === 1 ? 'Atendimento cancelado.' : resultado.quantidade + ' agendamentos cancelados.',
+      status: 'cancelado',
+      link: avisoPeloWhatsapp(
+        mensagemDeCancelamentoPelaEquipe({
+          nomeDoCliente: aberto.cliente.nome,
+          salao,
+          inicio: aberto.inicio,
+          quantidade: resultado.quantidade,
+          linkDaVitrine: linkDaVitrine(),
+        }),
+      ),
+    })
+  }
 
   async function marcarPix(pago) {
     setSalvando(true)
@@ -406,7 +528,24 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
     if (resultado.erro) {
       aoMudar({ erro: true, mensagem: 'Não conseguimos mudar o status. Tente de novo.' })
     } else {
-      aoMudar({ erro: false, mensagem, status: novoStatus })
+      const doAgendamento = aberto && aberto.id === id ? aberto : null
+      aoMudar({
+        erro: false,
+        mensagem,
+        status: novoStatus,
+        link:
+          novoStatus === 'cancelado' && doAgendamento
+            ? avisoPeloWhatsapp(
+                mensagemDeCancelamentoPelaEquipe({
+                  nomeDoCliente: doAgendamento.cliente.nome,
+                  salao,
+                  inicio: doAgendamento.inicio,
+                  quantidade: 1,
+                  linkDaVitrine: linkDaVitrine(),
+                }),
+              )
+            : null,
+      })
     }
   }
 
@@ -425,7 +564,12 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
       salvando={salvando}
       aoMudarStatus={mudarStatus}
       aoPedirConclusao={() => setConcluindo(true)}
-      aoPedirCancelamento={() => setConfirmandoCancelamento(true)}
+      aoPedirCancelamento={() => {
+        setCancelarProximos(false)
+        setConfirmandoCancelamento(true)
+      }}
+      aoPedirRemarcacao={() => setRemarcando(true)}
+      aoPedirRepeticao={() => setRepetindo(true)}
       aoRemoverDaAgenda={aoRemoverDaAgenda}
       aoMarcarPix={marcarPix}
       aoMostrarPix={mostrarPix}
@@ -487,6 +631,18 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
         )}
       </Dialogo>
 
+      <Dialogo aberto={remarcando && Boolean(aberto)} titulo="Remarcar" aoFechar={() => setRemarcando(false)}>
+        {remarcando && aberto && (
+          <RemarcarAtendimento agendamento={aberto} aoVoltar={() => setRemarcando(false)} aoPronto={aoRemarcar} />
+        )}
+      </Dialogo>
+
+      <Dialogo aberto={repetindo && Boolean(aberto)} titulo="Repetir" aoFechar={() => setRepetindo(false)}>
+        {repetindo && aberto && (
+          <RepetirAtendimento agendamento={aberto} aoVoltar={() => setRepetindo(false)} aoPronto={aoRepetir} />
+        )}
+      </Dialogo>
+
       <Dialogo
         aberto={confirmandoCancelamento && Boolean(aberto)}
         titulo="Cancelar este atendimento?"
@@ -495,8 +651,29 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
         {aberto && (
           <>
             <p>
-              {aberto.cliente.nome}, {partesEmSaoPaulo(aberto.inicio).hora}. O horário volta a ficar livre.
+              {aberto.cliente.nome}, {formatarDataCurta(partesEmSaoPaulo(aberto.inicio).data)}, {partesEmSaoPaulo(aberto.inicio).hora}. O
+              horário volta a ficar livre.
             </p>
+            {aberto.serie_id && (
+              <fieldset className="flex flex-col">
+                <legend className="mb-1 font-medium">Este agendamento repete. Cancelar quais?</legend>
+                <OpcaoDeEscolha
+                  nome="cancelar-quais"
+                  valor="este"
+                  marcado={!cancelarProximos}
+                  aoMarcar={() => setCancelarProximos(false)}
+                  titulo="Só este"
+                />
+                <OpcaoDeEscolha
+                  nome="cancelar-quais"
+                  valor="proximos"
+                  marcado={cancelarProximos}
+                  aoMarcar={() => setCancelarProximos(true)}
+                  titulo="Este e os próximos"
+                  explicacao="Os que já passaram não mudam."
+                />
+              </fieldset>
+            )}
             {aberto.forma_pagamento === 'pix' && aberto.pago && typeof aberto.valor_pix === 'number' && (
               <p className="rounded-2xl border-2 border-perigo p-3 font-semibold">
                 Este cliente pagou {formatarPreco(aberto.valor_pix)} pelo Pix. A devolução é feita por fora do app.
@@ -510,9 +687,9 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
                 variante="perigo"
                 larguraTotal
                 carregando={salvando}
-                aoClicar={() => mudarStatus(aberto.id, 'cancelado', 'Atendimento cancelado.')}
+                aoClicar={cancelar}
               >
-                Sim, cancelar
+                {cancelarProximos && aberto.serie_id ? 'Sim, cancelar este e os próximos' : 'Sim, cancelar'}
               </Botao>
             </div>
           </>

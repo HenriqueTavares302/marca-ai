@@ -105,6 +105,7 @@ language sql as $$
     union all select 'avaliacoes' || to_jsonb(x)::text from public.avaliacoes x where x.salao_id = p_salao
     union all select 'despesas' || to_jsonb(x)::text from public.despesas x where x.salao_id = p_salao
     union all select 'despesas_fixas' || to_jsonb(x)::text from public.despesas_fixas x where x.salao_id = p_salao
+    union all select 'series' || to_jsonb(x)::text from public.series x where x.salao_id = p_salao
     union all select 'lembretes' || to_jsonb(x)::text from privado.lembretes x where x.salao_id = p_salao
     union all select 'espera' || to_jsonb(x)::text from privado.lista_de_espera x where x.salao_id = p_salao
     union all select 'retornos' || to_jsonb(x)::text from privado.retornos_avisados x where x.salao_id = p_salao
@@ -577,7 +578,7 @@ select pg_temp.zero(a.nome || ' lê 0 linhas de ' || t || ' do salão ' || a.vit
 from pg_temp.atacantes a,
   unnest(array['profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
     'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamentos', 'agendamento_servicos',
-    'horarios_especiais', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes', 'despesas', 'despesas_fixas']) t
+    'horarios_especiais', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes', 'despesas', 'despesas_fixas', 'series']) t
 order by a.vitima, a.nome, t;
 select pg_temp.zero(a.nome || ' lê 0 linhas da tabela salao do salão ' || a.vitima, a.papel, a.usuario,
   format('select to_jsonb(count(*)) from (select 1 from public.salao x where x.id = %L) y', pg_temp.montar(a.vitima, '{salao}')))
@@ -604,7 +605,9 @@ from pg_temp.atacantes a, unnest(array[
   $c$delete from public.categorias where salao_id = '{salao}'$c$,
   $c$update public.despesas set valor = 1 where salao_id = '{salao}'$c$,
   $c$update public.despesas_fixas set parada_em = now() where salao_id = '{salao}'$c$,
-  $c$delete from public.despesas where salao_id = '{salao}'$c$
+  $c$delete from public.despesas where salao_id = '{salao}'$c$,
+  $c$update public.series set frequencia = 'mensal' where salao_id = '{salao}'$c$,
+  $c$update public.agendamentos set serie_id = null where salao_id = '{salao}'$c$
 ]) c;
 
 select pg_temp.recusa(a.nome || ' não grava em ' || split_part(c, '|', 1) || ' do salão ' || a.vitima, a.papel, a.usuario,
@@ -620,7 +623,8 @@ from pg_temp.atacantes a, unnest(array[
   $c$horarios_trabalho do próprio salão com profissional de fora|insert into public.horarios_trabalho (salao_id, profissional_id, dia_semana, inicio, fim) values ('{minha_pasta}', {prof}, 1, '08:00', '09:00')$c$,
   $c$clientes|insert into public.clientes (salao_id, nome, telefone) values ('{salao}', 'Cliente Invasor', '00900000966')$c$,
   $c$despesas|insert into public.despesas (salao_id, descricao, valor, forma_pagamento, categoria, data) values ('{salao}', 'Invasora', 1, 'pix', 'outros', current_date)$c$,
-  $c$despesas_fixas|insert into public.despesas_fixas (salao_id, descricao, valor, forma_pagamento, categoria, dia, lancada_ate) values ('{salao}', 'Invasora', 1, 'pix', 'outros', 1, date_trunc('month', current_date)::date)$c$
+  $c$despesas_fixas|insert into public.despesas_fixas (salao_id, descricao, valor, forma_pagamento, categoria, dia, lancada_ate) values ('{salao}', 'Invasora', 1, 'pix', 'outros', 1, date_trunc('month', current_date)::date)$c$,
+  $c$series|insert into public.series (salao_id, frequencia) values ('{salao}', 'semanal')$c$
 ]) c
 where a.papel = 'authenticated' and a.nome not like 'conta%';
 
@@ -680,6 +684,15 @@ insert into pg_temp.ataques values
   ('salvar_despesa', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_despesa({despesa}, jsonb_build_object('descricao', 'Invadido', 'valor', 1, 'data', current_date::text, 'forma_pagamento', 'pix', 'categoria', 'outros'))::text)$c$),
   ('apagar_despesa', 'equipe', 'recusa', $c$select to_jsonb(public.apagar_despesa({despesa})::text)$c$),
   ('parar_despesa_fixa', 'equipe', 'recusa', $c$select to_jsonb(public.parar_despesa_fixa({despesa_fixa})::text)$c$),
+  ('previa_da_repeticao', 'equipe', 'recusa', $c$select to_jsonb(public.previa_da_repeticao({prof}, '{futuro}', 30, '{"frequencia": "semanal", "vezes": 3}')::text)$c$),
+  ('repetir_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.repetir_agendamento({ag}, '{"frequencia": "semanal", "vezes": 3}', true)::text)$c$),
+  ('salao_criar_agendamento_repetido', 'equipe', 'recusa', $c$select to_jsonb(public.salao_criar_agendamento_repetido(jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, '{futuro}', {meu_cliente}, null, null, null, 'salao', null, '{"frequencia": "semanal", "vezes": 3}', true)::text)$c$),
+  ('salao_criar_agendamento_repetido', 'equipe', 'recusa', $c$select to_jsonb(public.salao_criar_agendamento_repetido(jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {meu_prof}, '{futuro}', {cliente}, null, null, null, 'salao', null, '{"frequencia": "semanal", "vezes": 3}', true)::text)$c$),
+  ('cancelar_este_e_os_proximos', 'equipe', 'recusa', $c$select to_jsonb(public.cancelar_este_e_os_proximos({ag})::text)$c$),
+  ('previa_da_remarcacao', 'equipe', 'recusa', $c$select to_jsonb(public.previa_da_remarcacao({ag}, '{futuro}', {meu_prof}, true)::text)$c$),
+  ('previa_da_remarcacao', 'equipe', 'recusa', $c$select to_jsonb(public.previa_da_remarcacao({meu_ag}, '{futuro}', {prof}, false)::text)$c$),
+  ('salao_remarcar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_remarcar_agendamento({ag}, '{futuro}', {meu_prof}, true, true)::text)$c$),
+  ('salao_remarcar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_remarcar_agendamento({meu_ag}, '{futuro}', {prof}, false, true)::text)$c$),
   ('resumo_do_caixa', 'equipe', 'sem_dados', $c$select to_jsonb(public.resumo_do_caixa(current_date - 30, current_date)::text)$c$),
   ('salvar_pix', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_pix(false, null, null, null, null, 'inteiro', null)::text)$c$),
   ('atendi_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.atendi_cliente({cliente}))$c$),

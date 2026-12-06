@@ -725,7 +725,9 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link', 'pedir_avaliacao', 'equipe_do_salao',
          'guardar_codigos_na_conta', 'codigos_da_conta', 'esquecer_codigos_da_conta', 'avaliacoes_para_a_vitrine',
          'ligar_avisos_da_equipe', 'desligar_avisos_da_equipe', 'avisos_da_equipe_do_aparelho',
-         'salvar_despesa', 'apagar_despesa', 'parar_despesa_fixa', 'resumo_do_caixa')
+         'salvar_despesa', 'apagar_despesa', 'parar_despesa_fixa', 'resumo_do_caixa',
+         'previa_da_repeticao', 'repetir_agendamento', 'salao_criar_agendamento_repetido', 'cancelar_este_e_os_proximos',
+         'previa_da_remarcacao', 'salao_remarcar_agendamento')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',

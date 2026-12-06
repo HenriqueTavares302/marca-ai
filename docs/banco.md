@@ -24,6 +24,18 @@ Regras gerais:
 - **Tempo real:** um gatilho manda um aviso sem dados (`{"tipo": "agendamentos"}`, por exemplo) no canal privado do salão; a tela recarrega pelas consultas de sempre. Nenhuma tabela entra na publicação do Realtime.
 - **Avisos no celular da equipe (script 29):** o gatilho `avisar_equipe`, que roda no fim da transação, põe na fila `privado.avisos_da_equipe` um aviso quando o **cliente** agenda, remarca ou cancela (agendamento com código secreto, sem ninguém da equipe logado; o balcão não gera aviso). Recebem o profissional do atendimento, o anterior quando o cliente troca de profissional e o dono com `avisar_dono_de_todos`, só nos aparelhos de profissionais ativos do mesmo salão e da mesma conta. Depois que a gravação termina, o `pg_net` chama a função `lembretes` com `{"avisos": true}`, sem dado nenhum no corpo; ela pega a fila (`avisos_da_equipe_para_enviar`, só a chave secreta), envia e apaga os enviados e os aparelhos que o serviço de push recusar (410/404). Se a chamada falhar, o agendamento continua valendo e a rodada de 10 minutos da `lembretes` manda o que ficou. A equipe liga e desliga pelo próprio aparelho (`ligar_avisos_da_equipe`, `desligar_avisos_da_equipe`, `avisos_da_equipe_do_aparelho`); desativar o profissional ou trocar o login dele apaga os aparelhos. No máximo 300 avisos por salão por hora.
 - **Despesas e caixa (script 30):** só o dono lê `despesas` e `despesas_fixas` (o profissional recebe a lista vazia) e só grava pelas funções `salvar_despesa`, `apagar_despesa` e `parar_despesa_fixa`, que recusam o profissional com `sem_permissao` e ids de outro salão com `nao_encontrado`. O banco confere tudo de novo, também quando a API é chamada direto: descrição de 2 a 80 letras, valor maior que zero e até R$ 100.000,00 com no máximo 2 casas, data de até 5 anos atrás a 1 ano à frente, forma (dinheiro, Pix, débito, crédito, boleto) e categoria (produtos, aluguel, contas, impostos, salários, outros) da lista; as próprias tabelas também recusam valor fora da faixa. Despesa que se repete: só para uma data de até 31 dias antes ou depois de hoje; a despesa salva é o primeiro lançamento, e o `pg_cron` roda `privado.lancar_despesas_fixas()` todo dia às 00:05 de Brasília (`despesas-fixas`, `5 3 * * *`), lançando os meses que chegaram no mesmo dia (29, 30 e 31 caem no último dia dos meses mais curtos; até 24 meses atrasados de uma vez). `lancada_ate` guarda o último mês lançado, então rodar de novo não duplica e uma despesa lançada que o dono apaga não volta. Parar (`parada_em`) não apaga o que já foi lançado; para mudar o valor, para e cria outra. `resumo_do_caixa(de, ate)` (só o dono, até 366 dias) devolve entradas (soma do valor final dos atendimentos concluídos do salão, inclusive de profissionais desativados, no fuso do salão), saídas, saldo e saídas por categoria. Despesas não geram aviso de tempo real.
+- **Agendamento que repete (script 31):** uma série é uma linha em `series` (só o salão e a frequência: `semanal`, `2_semanas`, `3_semanas`, `4_semanas` ou `mensal`), e cada data é um agendamento normal com `serie_id`; a chave composta `(salao_id, serie_id)` impede ligar um agendamento à série de outro salão. A equipe só lê `series`; quem grava são as funções, que valem só para a equipe (nada para o cliente), com o profissional só na própria agenda e o dono em qualquer uma:
+  - `previa_da_repeticao` devolve as datas e a situação de cada uma (`livre`, `ocupado`, `bloqueado`, `folga`, `fora_do_expediente`, `ja_passou`, `muito_distante`);
+  - `repetir_agendamento` copia cliente, profissional, serviços, preços, observação e duração para cada data livre;
+  - `salao_criar_agendamento_repetido` cria o primeiro e as repetições na mesma transação.
+  
+  O pedido de repetição é `{"frequencia", "vezes"}` (2 a 52, contando com o primeiro) ou `{"frequencia", "ate"}`, e vale no máximo até 1 ano a partir de hoje (`repeticao_muito_longa`). `mensal` cai no mesmo dia do mês; 29, 30 e 31 vão para o último dia dos meses mais curtos.
+
+  Horário ocupado e bloqueio sempre ficam de fora; folga e fora do expediente só entram com `p_marcar_fora`. O banco recalcula tudo e não confia na prévia: uma data ocupada no meio do caminho volta em `pulados`, e se nenhuma der certo nada é gravado (`nenhuma_data_livre`). Repetir um agendamento que ainda tem próximos agendados na série é recusado (`ja_repete`); repetir o último começa uma série nova.
+
+  `cancelar_este_e_os_proximos`, `previa_da_remarcacao` e `salao_remarcar_agendamento` mexem no agendamento e, com `p_proximos`, nos seguintes da mesma série que ainda estão agendados e não passaram. "Este e os próximos" move todos pela mesma diferença no horário local; o que não cabe fica onde estava e volta em `pulados`. Os que já passaram nunca mudam. `salao_remarcar_agendamento` também troca o profissional (recalcula os preços pelos dele e o valor do Pix ainda não pago) e vale para qualquer agendamento da equipe, com ou sem série.
+
+  Os lembretes no celular do cliente seguem o gatilho `zerar_lembretes` do script 16: remarcar zera os envios e o lembrete passa a valer para o horário novo; cancelar apaga o lembrete. As cópias da série não têm código secreto, então não aparecem no app do cliente nem têm lembrete; só o agendamento original da vitrine continua lá, e cancelar por lá cancela só ele. O limite de 3 agendamentos futuros por celular da vitrine (`criar_agendamento`) não conta os agendamentos de série.
 
 ## Tabelas
 
@@ -41,7 +53,8 @@ Regras gerais:
 | `horarios_especiais` | Intervalos de um dia específico, no lugar do horário da semana. |
 | `bloqueios` | Folgas, férias e compromissos. |
 | `clientes` | Nome, celular (único por salão, pode ficar vazio), observações (só a equipe vê) e marcas de remoção. |
-| `agendamentos` | Horário, profissional, cliente, status (agendado, concluído, faltou, cancelado), valores, forma de pagamento, Pix e o hash do código secreto. |
+| `agendamentos` | Horário, profissional, cliente, status (agendado, concluído, faltou, cancelado), valores, forma de pagamento, Pix, o hash do código secreto e a série (`serie_id`), quando repete. |
+| `series` | Agendamentos que repetem: o salão e a frequência. As datas são os agendamentos com o mesmo `serie_id`. |
 | `agendamento_servicos` | Os serviços de cada agendamento, com o preço da época. |
 | `fichas_do_atendimento` | Como foi feito, coloração e observações de cada atendimento. |
 | `fotos_da_galeria` | Fotos dos trabalhos (só os caminhos; os arquivos ficam no bucket `galeria`). |
@@ -108,6 +121,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `28_prazo_para_agendar` | Até quando o cliente pode marcar, de 1 semana a 1 ano, escolhido pelo dono. |
 | `29_avisos_para_a_equipe` | Avisos no celular da equipe quando o cliente agenda, remarca ou cancela pelo app. |
 | `30_despesas` | Despesas do salão, despesas que se repetem todo mês (lançadas pelo `pg_cron`) e o caixa do Resumo. |
+| `31_repetir_agendamento` | Agendamento que repete (toda semana, a cada 2, 3 ou 4 semanas ou todo mês), remarcar pela equipe e "só este ou este e os próximos". |
 
 ## Fuso e datas
 

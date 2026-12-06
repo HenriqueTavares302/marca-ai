@@ -18,6 +18,7 @@ import {
   MessageSquareText,
   Phone,
   Plus,
+  Repeat,
 } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
@@ -155,6 +156,11 @@ function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes, se
         <span className="flex flex-wrap items-center gap-2">
           <ChipDeStatus valor={agendamento.status} />
           <ChipDoPix agendamento={agendamento} />
+          {agendamento.serie_id && (
+            <Chip variante="principal" icone={Repeat}>
+              Repete
+            </Chip>
+          )}
           {agendamento.tem_ficha && (
             <Chip variante="principal" icone={ClipboardList}>
               Ficha
@@ -398,12 +404,18 @@ function Agenda() {
         tipo: 'sucesso',
         mensagem: resultado.mensagem + ' ' + textoDaQuantidadeNaEspera(quantosEsperam) + '.',
         acao: { texto: 'Ver lista de espera', aoClicar: () => setVendoEspera(true) },
+        link: resultado.link || null,
       })
       setAbertoId(null)
       setVersao((atual) => atual + 1)
       return
     }
-    setAviso({ id: Date.now(), tipo: resultado.erro ? 'erro' : 'sucesso', mensagem: resultado.mensagem })
+    setAviso({
+      id: Date.now(),
+      tipo: resultado.erro ? 'erro' : 'sucesso',
+      mensagem: resultado.mensagem,
+      link: resultado.erro ? null : resultado.link || null,
+    })
     if (!resultado.erro && resultado.status === 'cancelado') setAbertoId(null)
     setVersao((atual) => atual + 1)
   }
