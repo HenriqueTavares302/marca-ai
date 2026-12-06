@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronRight, CircleCheck, CircleOff, Clock, KeyRound, UserRoundPlus } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleOff, Clock, HandCoins, KeyRound, UserRoundPlus } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
-import { listarEquipe } from '../../data/consultas.js'
+import { listarEquipe, listarRegrasDeComissao } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { textoDaRegra } from '../../utils/comissao.js'
 import { nomeDoPapel, situacaoNaEquipe, textoDaSituacao } from '../../utils/equipe.js'
 import { papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
@@ -22,6 +23,7 @@ function Equipe() {
   const ehDono = papelLogado() === 'dono'
   const location = useLocation()
   const [equipe, setEquipe] = useState(null)
+  const [regras, setRegras] = useState(null)
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
   const [tentativa, setTentativa] = useState(0)
   const [aviso, setAviso] = useState(() =>
@@ -40,10 +42,23 @@ function Equipe() {
       .catch((problema) => {
         if (ativo) setErroAoCarregar(codigoDoProblema(problema))
       })
+    listarRegrasDeComissao()
+      .then((lista) => {
+        if (ativo) setRegras(lista)
+      })
+      .catch(() => {
+        if (ativo) setRegras(null)
+      })
     return () => {
       ativo = false
     }
   }, [ehDono, tentativa])
+
+  function textoDaComissao(profissionalId) {
+    const doProfissional = regras.filter((regra) => regra.profissionalId === profissionalId)
+    const padrao = doProfissional.find((regra) => regra.servicoId === null)
+    return textoDaRegra(padrao ? padrao.percentual : null, doProfissional.filter((regra) => regra.servicoId !== null).length)
+  }
 
   if (!ehDono) {
     return (
@@ -105,6 +120,12 @@ function Equipe() {
                     <Icone className="size-4 shrink-0" aria-hidden="true" />
                     {textoDaSituacao(profissional)}
                   </span>
+                  {regras && (
+                    <span className="flex items-center gap-1.5 text-texto-suave">
+                      <HandCoins className="size-4 shrink-0" aria-hidden="true" />
+                      {textoDaComissao(profissional.id)}
+                    </span>
+                  )}
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden="true" />
               </Link>

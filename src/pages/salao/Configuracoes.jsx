@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Share2, Smartphone, SquarePen, Store, UsersRound, Wallet } from 'lucide-react'
+import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, HandCoins, Images, LogOut, QrCode, Share2, Smartphone, SquarePen, Store, UsersRound, Wallet } from 'lucide-react'
 import AvisosNoCelular from '../../components/AvisosNoCelular.jsx'
 import Botao from '../../components/Botao.jsx'
 import Creditos from '../../components/Creditos.jsx'
@@ -36,6 +36,13 @@ const itensDoMenu = [
     explicacao: 'O que o salão pagou e quanto sobrou.',
     icone: Wallet,
     soDono: true,
+  },
+  {
+    caminho: '/salao/comissoes',
+    titulo: 'Comissões',
+    explicacao: 'Quanto cada profissional ganhou e o que já foi pago.',
+    explicacaoDoProfissional: 'Quanto você ganhou de comissão.',
+    icone: HandCoins,
   },
   {
     caminho: '/salao/configuracoes/equipe',
@@ -109,7 +116,9 @@ function Configuracoes() {
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-semibold">{item.titulo}</span>
-                  <span className="text-texto-suave">{item.explicacao}</span>
+                  <span className="text-texto-suave">
+                    {papelLogado() !== 'dono' && item.explicacaoDoProfissional ? item.explicacaoDoProfissional : item.explicacao}
+                  </span>
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden="true" />
               </Link>

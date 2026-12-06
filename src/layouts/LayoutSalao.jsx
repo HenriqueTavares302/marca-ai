@@ -33,6 +33,13 @@ const itensDoSalao = [
     voltarPara: '/salao/configuracoes',
   },
   {
+    caminho: '/salao/comissoes',
+    titulo: 'Comissões',
+    foraDaBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/configuracoes',
+  },
+  {
     caminho: '/salao/servicos/novo',
     titulo: 'Novo serviço',
     foraDaBarra: true,
@@ -130,6 +137,14 @@ const itensDoSalao = [
     semBarra: true,
     comVoltar: true,
     voltarPara: '/salao/configuracoes/equipe',
+  },
+  {
+    caminho: '/salao/configuracoes/equipe/:id/comissao',
+    titulo: 'Comissão',
+    foraDaBarra: true,
+    semBarra: true,
+    comVoltar: true,
+    voltarPara: () => window.location.pathname.replace(/\/comissao\/?$/, ''),
   },
   {
     caminho: '/salao/configuracoes/bloqueios',

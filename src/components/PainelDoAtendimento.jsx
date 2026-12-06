@@ -526,7 +526,13 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
     setConfirmandoCancelamento(false)
     setConcluindo(false)
     if (resultado.erro) {
-      aoMudar({ erro: true, mensagem: 'Não conseguimos mudar o status. Tente de novo.' })
+      aoMudar({
+        erro: true,
+        mensagem:
+          resultado.erro === 'comissao_paga'
+            ? 'A comissão deste atendimento já foi paga. Para mudar, o dono desfaz o pagamento em Ajustes → Comissões.'
+            : 'Não conseguimos mudar o status. Tente de novo.',
+      })
     } else {
       const doAgendamento = aberto && aberto.id === id ? aberto : null
       aoMudar({

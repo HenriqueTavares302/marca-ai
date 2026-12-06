@@ -34,6 +34,8 @@ import FormularioDeServico from './pages/salao/FormularioDeServico.jsx'
 import HorariosEspeciais from './pages/salao/HorariosEspeciais.jsx'
 import DadosDoSalao from './pages/salao/DadosDoSalao.jsx'
 import Despesas from './pages/salao/Despesas.jsx'
+import Comissoes from './pages/salao/Comissoes.jsx'
+import ComissaoDoProfissional from './pages/salao/ComissaoDoProfissional.jsx'
 import DivulgarSalao from './pages/salao/DivulgarSalao.jsx'
 import PagamentoPix from './pages/salao/PagamentoPix.jsx'
 import HorariosDeTrabalho from './pages/salao/HorariosDeTrabalho.jsx'
@@ -107,6 +109,7 @@ const rotas = createBrowserRouter(
         <Route path="configuracoes/equipe" element={<Equipe />} />
         <Route path="configuracoes/equipe/novo" element={<FormularioDeProfissional />} />
         <Route path="configuracoes/equipe/:id" element={<FormularioDeProfissional key="editar" />} />
+        <Route path="configuracoes/equipe/:id/comissao" element={<ComissaoDoProfissional />} />
         <Route path="configuracoes/bloqueios" element={<Bloqueios />} />
         <Route path="configuracoes/bloqueios/novo" element={<NovoBloqueio />} />
         <Route path="galeria" element={<Galeria />} />
@@ -114,6 +117,7 @@ const rotas = createBrowserRouter(
         <Route path="novo" element={<NovoAgendamento />} />
         <Route path="resumo" element={<Resumo />} />
         <Route path="despesas" element={<Despesas />} />
+        <Route path="comissoes" element={<Comissoes />} />
       </Route>
 
       <Route path="*" element={<NaoEncontrada />} />

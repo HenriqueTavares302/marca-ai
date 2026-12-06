@@ -150,6 +150,26 @@ Só o dono vê e lança despesas. A profissional não vê despesas, o caixa nem 
 
 Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 
+## Comissões
+
+**Configurar (só o dono):** Ajustes → **Equipe** → toque no profissional → **Mudar comissão**.
+
+- **Comissão padrão (%)**: vale para todos os serviços, de 0 a 100, com até 2 números depois da vírgula (por exemplo, **40** ou **12,5**). Vazio é sem comissão.
+- **Percentual diferente por serviço**: preencha só os serviços que têm outro percentual. Vazio usa o padrão.
+- O dono só tem comissão se você configurar para ele também.
+- Na lista da **Equipe**, cada profissional mostra a comissão, como **Comissão 40% · outro percentual em 2 serviços**.
+
+**Como é calculada:** sobre o **valor cobrado** de cada atendimento **concluído**. Com mais de um serviço, o valor cobrado é dividido entre eles pelo preço de cada um. Cancelado e falta não dão comissão. Vale o percentual do dia em que o atendimento foi concluído: mudar a comissão depois não muda o que já foi concluído. Atendimentos concluídos antes de existir a comissão aparecem com **Concluído antes das comissões** e R$ 0,00.
+
+**Ver:** Ajustes → **Comissões**. Escolha **Semana**, **Mês** ou **Escolher datas** (no máximo 1 ano), com ‹ › para mudar o período. Cada profissional mostra os atendimentos concluídos, o total cobrado, a comissão, o que **Já paga** e o que **Falta pagar**. **Ver atendimentos** mostra cada um, com o cliente, os serviços, o valor cobrado e a comissão.
+
+- O dono vê todos. O profissional vê só **Sua comissão**; nunca a dos colegas nem o caixa do salão.
+
+**Pagar (só o dono):** no cartão do profissional, **Marcar como paga**. Deixe marcado **Lançar nas despesas (Salários)** e escolha como pagou, para o caixa do salão contar esse pagamento. Entram todos os atendimentos do período que ainda não foram pagos.
+
+- **Desfazer pagamento:** na seção **Pagamentos**, toque em **Desfazer pagamento**. Marque **Apagar também a despesa lançada** se quiser tirar a despesa junto.
+- Um atendimento de comissão já paga não pode mudar de status (por exemplo, **Voltar para agendado**) até o dono desfazer o pagamento.
+
 ## Ajustes
 
 <img src="imagens/09-configuracoes.png" alt="Menu de Ajustes do salão" width="240">
@@ -160,7 +180,8 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 | **Divulgar o salão** | Compartilhar ou copiar o link do salão e mostrar ou baixar o QR Code. |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Despesas** (só o dono) | Lançar, mudar e apagar o que o salão pagou, e parar as despesas que se repetem. |
-| **Equipe** (só o dono) | Cadastrar profissionais e mandar o convite por e-mail. |
+| **Comissões** | Quanto cada profissional ganhou e o que já foi pago. O profissional vê só a própria. |
+| **Equipe** (só o dono) | Cadastrar profissionais, mandar o convite por e-mail e configurar a comissão de cada um. |
 | **Horários de trabalho** | Os dias e as horas de cada um. O almoço é o espaço entre dois horários. |
 | **Horários especiais** | Abrir um dia fechado ou mudar o horário de um dia só. |
 | **Folgas e bloqueios** | Férias, folgas e compromissos. Cada bloqueio pode ter até 1 ano. Agendamentos que já existem não são cancelados sozinhos: o app avisa quem falar. |
@@ -193,5 +214,7 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 | O cliente não aparece em Aniversariantes | A lista mostra só hoje e os próximos 7 dias. O profissional vê só os clientes que atendeu ou cadastrou. Confira o aniversário na ficha. |
 | Nenhuma data da repetição está livre | Mude o horário ou a frequência. Para folgas e fora do expediente, marque **Marcar mesmo assim**. |
 | A profissional não recebeu o convite | Em **Equipe**, abra a profissional e toque em **Reenviar convite**. O link vale por 1 hora. |
+| "A comissão deste atendimento já foi paga" | Para mudar o status, o dono desfaz o pagamento em **Ajustes → Comissões → Pagamentos**. |
+| A comissão aparece R$ 0,00 | Confira em **Equipe → Mudar comissão** se o profissional tem percentual. "Concluído antes das comissões" não muda. |
 | O cliente pagou o Pix | Confira no app do banco e toque em **Marcar Pix como pago**. |
 | O aviso no celular não chega | Em **Ajustes → Avisos no celular**, confira se diz **Avisos ligados neste aparelho**. Se disser que as notificações estão bloqueadas, libere nas configurações do celular. No iPhone, o app precisa estar instalado na tela de início. Agendamentos feitos pelo balcão não geram aviso. |

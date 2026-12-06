@@ -62,6 +62,9 @@ Regras gerais:
 | `avaliacoes` | Nota de 1 a 5 e comentário de cada atendimento. |
 | `despesas` | O que o salão pagou: descrição, valor, data, forma de pagamento, categoria e, quando veio de uma despesa que se repete, qual. |
 | `despesas_fixas` | Despesas que se repetem todo mês: valor, dia do mês, último mês lançado e quando o dono parou. |
+| `regras_de_comissao` | Percentual de comissão de cada profissional: o padrão (sem serviço) e o de cada serviço que tem outro percentual. |
+| `comissoes` | A comissão de cada atendimento concluído, calculada no dia da conclusão e guardada (percentual, base e valor de cada serviço); não muda quando a regra muda. |
+| `pagamentos_de_comissao` | Comissões marcadas como pagas: profissional, período, valor, quantidade de atendimentos e a despesa lançada, se houver. |
 
 ### `privado` (fora da API)
 
@@ -84,6 +87,7 @@ Regras gerais:
 - Preço vazio só em "sob consulta"; forma recebida só em atendimento concluído.
 - O salão nunca fica sem dono ativo.
 - Link do salão de 3 a 60 letras, fora da lista de links reservados; WhatsApp `55` + DDD + número; foto da capa só do Storage do próprio salão.
+- Comissão: percentual de 0 a 100 com até 2 casas; uma regra por profissional e serviço (o padrão é a regra sem serviço). Só atendimento concluído gera comissão, sobre o valor cobrado, dividido entre os serviços pelo preço guardado. Atendimento de comissão já paga não muda de status, valor ou profissional pela equipe até o dono desfazer o pagamento. O profissional só lê as próprias comissões.
 - `salao_prazo_para_agendar`: o cliente marca até 7, 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 ou 365 dias à frente. O banco confere esse prazo em todo pedido do cliente (dias e horários livres, agendar, remarcar e lista de espera), também chamando a API direto; o balcão vai até 1 ano.
 
 ## Scripts
@@ -124,6 +128,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `30_despesas` | Despesas do salão, despesas que se repetem todo mês (lançadas pelo `pg_cron`) e o caixa do Resumo. |
 | `31_repetir_agendamento` | Agendamento que repete (toda semana, a cada 2, 3 ou 4 semanas ou todo mês), remarcar pela equipe e "só este ou este e os próximos". |
 | `32_aniversario_do_cliente` | Aniversário do cliente (dia e mês), lista de aniversariantes pela leitura comum de `clientes` e remoção do aniversário junto com os dados do cliente. |
+| `33_comissoes` | Comissões por profissional: percentual padrão e por serviço, cálculo ao concluir o atendimento, relatório por período e "Marcar como paga" com despesa em Salários (pode desfazer). |
 
 ## Fuso e datas
 

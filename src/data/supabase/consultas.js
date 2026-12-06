@@ -353,6 +353,14 @@ export { cancelarConvite, convidarProfissional, listarEquipe, salvarProfissional
 export { buscarAvisosDaEquipe, desligarAvisosDaEquipe, ligarAvisosDaEquipe, salvarAvisosDeTodos } from './avisosDaEquipe.js'
 export { apagarDespesa, buscarCaixa, listarDespesas, listarDespesasFixas, pararDespesaFixa, salvarDespesa } from './despesas.js'
 export {
+  buscarComissoes,
+  desfazerPagamentoDeComissao,
+  listarRegrasDeComissao,
+  listarServicosParaComissao,
+  pagarComissao,
+  salvarComissaoDoProfissional,
+} from './comissoes.js'
+export {
   cancelarEsteEOsProximos,
   criarAgendamentoRepetido,
   previaDaRemarcacao,

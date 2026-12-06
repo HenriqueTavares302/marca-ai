@@ -106,6 +106,9 @@ language sql as $$
     union all select 'despesas' || to_jsonb(x)::text from public.despesas x where x.salao_id = p_salao
     union all select 'despesas_fixas' || to_jsonb(x)::text from public.despesas_fixas x where x.salao_id = p_salao
     union all select 'series' || to_jsonb(x)::text from public.series x where x.salao_id = p_salao
+    union all select 'regras_de_comissao' || to_jsonb(x)::text from public.regras_de_comissao x where x.salao_id = p_salao
+    union all select 'comissoes' || to_jsonb(x)::text from public.comissoes x where x.salao_id = p_salao
+    union all select 'pagamentos_de_comissao' || to_jsonb(x)::text from public.pagamentos_de_comissao x where x.salao_id = p_salao
     union all select 'lembretes' || to_jsonb(x)::text from privado.lembretes x where x.salao_id = p_salao
     union all select 'espera' || to_jsonb(x)::text from privado.lista_de_espera x where x.salao_id = p_salao
     union all select 'retornos' || to_jsonb(x)::text from privado.retornos_avisados x where x.salao_id = p_salao
@@ -475,6 +478,20 @@ with x as (insert into public.despesas (salao_id, descricao, valor, forma_pagame
   values ('00000000-0000-4000-8000-000000000001', 'Shampoo Aexemplo', 25, 'pix', 'produtos', current_date) returning id)
 select pg_temp.guarde('a_despesa', id::text) from x;
 
+insert into public.regras_de_comissao (salao_id, profissional_id, servico_id, percentual) values
+  (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, null, 40),
+  (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, pg_temp.id('b_servico')::bigint, 50),
+  ('00000000-0000-4000-8000-000000000001', 2, null, 35);
+with x as (insert into public.pagamentos_de_comissao (salao_id, profissional_id, de, ate, valor, quantidade, despesa_id)
+  values (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, current_date - 30, current_date, 20, 1, pg_temp.id('b_despesa')::bigint) returning id)
+select pg_temp.guarde('b_pagamento', id::text) from x;
+insert into public.comissoes (agendamento_id, salao_id, profissional_id, atendimento_em, valor_cobrado, valor, itens, pagamento_id)
+select a.id, a.salao_id, a.profissional_id, a.inicio, 40, 20, '[]', pg_temp.id('b_pagamento')::bigint
+from public.agendamentos a where a.id = pg_temp.id('b_ag_passado')::bigint;
+with x as (insert into public.pagamentos_de_comissao (salao_id, profissional_id, de, ate, valor, quantidade, despesa_id)
+  values ('00000000-0000-4000-8000-000000000001', 2, current_date - 30, current_date, 15, 1, pg_temp.id('a_despesa')::bigint) returning id)
+select pg_temp.guarde('a_pagamento', id::text) from x;
+
 select pg_temp.confere('os dados do salão B foram montados',
   (select count(*) from public.agendamentos where salao_id = pg_temp.salao_b()) = 3
   and (select count(*) from public.fotos_da_galeria where salao_id = pg_temp.salao_b()) = 1
@@ -494,6 +511,7 @@ insert into pg_temp.alvos values
   ('B', 'espera', pg_temp.id('b_espera')),
   ('B', 'despesa', pg_temp.id('b_despesa')),
   ('B', 'despesa_fixa', pg_temp.id('b_despesa_fixa')),
+  ('B', 'pagamento', pg_temp.id('b_pagamento')),
   ('B', 'arquivo', pg_temp.id('b_arquivo')),
   ('B', 'meu_slug', 'salao-exemplo'),
   ('B', 'meu_ag', pg_temp.id('a_ag')),
@@ -514,6 +532,7 @@ insert into pg_temp.alvos values
   ('A', 'espera', pg_temp.id('a_espera')),
   ('A', 'despesa', pg_temp.id('a_despesa')),
   ('A', 'despesa_fixa', pg_temp.id('a_despesa_fixa')),
+  ('A', 'pagamento', pg_temp.id('a_pagamento')),
   ('A', 'arquivo', pg_temp.id('a_arquivo')),
   ('A', 'meu_slug', 'salao-b-exemplo'),
   ('A', 'meu_ag', pg_temp.id('b_ag')),
@@ -578,7 +597,8 @@ select pg_temp.zero(a.nome || ' lê 0 linhas de ' || t || ' do salão ' || a.vit
 from pg_temp.atacantes a,
   unnest(array['profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
     'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamentos', 'agendamento_servicos',
-    'horarios_especiais', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes', 'despesas', 'despesas_fixas', 'series']) t
+    'horarios_especiais', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes', 'despesas', 'despesas_fixas', 'series',
+    'regras_de_comissao', 'comissoes', 'pagamentos_de_comissao']) t
 order by a.vitima, a.nome, t;
 select pg_temp.zero(a.nome || ' lê 0 linhas da tabela salao do salão ' || a.vitima, a.papel, a.usuario,
   format('select to_jsonb(count(*)) from (select 1 from public.salao x where x.id = %L) y', pg_temp.montar(a.vitima, '{salao}')))
@@ -607,7 +627,13 @@ from pg_temp.atacantes a, unnest(array[
   $c$update public.despesas_fixas set parada_em = now() where salao_id = '{salao}'$c$,
   $c$delete from public.despesas where salao_id = '{salao}'$c$,
   $c$update public.series set frequencia = 'mensal' where salao_id = '{salao}'$c$,
-  $c$update public.agendamentos set serie_id = null where salao_id = '{salao}'$c$
+  $c$update public.agendamentos set serie_id = null where salao_id = '{salao}'$c$,
+  $c$update public.regras_de_comissao set percentual = 100 where salao_id = '{salao}'$c$,
+  $c$delete from public.regras_de_comissao where salao_id = '{salao}'$c$,
+  $c$update public.comissoes set valor = 0, pagamento_id = null where salao_id = '{salao}'$c$,
+  $c$delete from public.comissoes where salao_id = '{salao}'$c$,
+  $c$update public.pagamentos_de_comissao set valor = 1 where salao_id = '{salao}'$c$,
+  $c$delete from public.pagamentos_de_comissao where salao_id = '{salao}'$c$
 ]) c;
 
 select pg_temp.recusa(a.nome || ' não grava em ' || split_part(c, '|', 1) || ' do salão ' || a.vitima, a.papel, a.usuario,
@@ -624,7 +650,9 @@ from pg_temp.atacantes a, unnest(array[
   $c$clientes|insert into public.clientes (salao_id, nome, telefone) values ('{salao}', 'Cliente Invasor', '00900000966')$c$,
   $c$despesas|insert into public.despesas (salao_id, descricao, valor, forma_pagamento, categoria, data) values ('{salao}', 'Invasora', 1, 'pix', 'outros', current_date)$c$,
   $c$despesas_fixas|insert into public.despesas_fixas (salao_id, descricao, valor, forma_pagamento, categoria, dia, lancada_ate) values ('{salao}', 'Invasora', 1, 'pix', 'outros', 1, date_trunc('month', current_date)::date)$c$,
-  $c$series|insert into public.series (salao_id, frequencia) values ('{salao}', 'semanal')$c$
+  $c$series|insert into public.series (salao_id, frequencia) values ('{salao}', 'semanal')$c$,
+  $c$regras_de_comissao|insert into public.regras_de_comissao (salao_id, profissional_id, percentual) values ('{salao}', {prof}, 100)$c$,
+  $c$pagamentos_de_comissao|insert into public.pagamentos_de_comissao (salao_id, profissional_id, de, ate, valor, quantidade) values ('{salao}', {prof}, current_date, current_date, 1, 1)$c$
 ]) c
 where a.papel = 'authenticated' and a.nome not like 'conta%';
 
@@ -693,6 +721,11 @@ insert into pg_temp.ataques values
   ('previa_da_remarcacao', 'equipe', 'recusa', $c$select to_jsonb(public.previa_da_remarcacao({meu_ag}, '{futuro}', {prof}, false)::text)$c$),
   ('salao_remarcar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_remarcar_agendamento({ag}, '{futuro}', {meu_prof}, true, true)::text)$c$),
   ('salao_remarcar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_remarcar_agendamento({meu_ag}, '{futuro}', {prof}, false, true)::text)$c$),
+  ('salvar_comissao_do_profissional', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_comissao_do_profissional({prof}, 100, '[]')::text)$c$),
+  ('salvar_comissao_do_profissional', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_comissao_do_profissional({meu_prof}, 10, jsonb_build_array(jsonb_build_object('servico_id', {servico}, 'percentual', 100)))::text)$c$),
+  ('comissoes_do_periodo', 'equipe', 'sem_dados', $c$select to_jsonb(public.comissoes_do_periodo(current_date - 60, current_date)::text)$c$),
+  ('pagar_comissao', 'equipe', 'recusa', $c$select to_jsonb(public.pagar_comissao({prof}, current_date - 60, current_date, true, 'pix')::text)$c$),
+  ('desfazer_pagamento_de_comissao', 'equipe', 'recusa', $c$select to_jsonb(public.desfazer_pagamento_de_comissao({pagamento}, true)::text)$c$),
   ('resumo_do_caixa', 'equipe', 'sem_dados', $c$select to_jsonb(public.resumo_do_caixa(current_date - 30, current_date)::text)$c$),
   ('salvar_pix', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_pix(false, null, null, null, null, 'inteiro', null)::text)$c$),
   ('atendi_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.atendi_cliente({cliente}))$c$),

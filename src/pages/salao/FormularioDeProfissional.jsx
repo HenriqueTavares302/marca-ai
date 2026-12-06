@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Info } from 'lucide-react'
+import { HandCoins, Info } from 'lucide-react'
 import AcessoDoProfissional from '../../components/AcessoDoProfissional.jsx'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
@@ -12,9 +12,10 @@ import Esqueleto from '../../components/Esqueleto.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
 import OpcaoDeEscolha from '../../components/OpcaoDeEscolha.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
-import { listarEquipe, salvarProfissional } from '../../data/consultas.js'
+import { listarEquipe, listarRegrasDeComissao, salvarProfissional } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { formatarCelular } from '../../utils/cliente.js'
+import { textoDaRegra } from '../../utils/comissao.js'
 import { errosDoProfissional, mensagemDoErroDaEquipe, papeisDaEquipe } from '../../utils/equipe.js'
 import { papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
@@ -30,6 +31,7 @@ function FormularioDeProfissional() {
   const souEu = editando && id === profissionalLogado()
   const [profissional, setProfissional] = useState(editando ? undefined : null)
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
+  const [regras, setRegras] = useState(null)
   const [versao, setVersao] = useState(0)
   const [formulario, setFormulario] = useState(vazio)
   const [inicial, setInicial] = useState(JSON.stringify(vazio))
@@ -66,6 +68,13 @@ function FormularioDeProfissional() {
       })
       .catch((problema) => {
         if (ativo) setErroAoCarregar(codigoDoProblema(problema))
+      })
+    listarRegrasDeComissao(id)
+      .then((lista) => {
+        if (ativo) setRegras(lista)
+      })
+      .catch(() => {
+        if (ativo) setRegras(null)
       })
     return () => {
       ativo = false
@@ -250,6 +259,26 @@ function FormularioDeProfissional() {
           <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           Depois de cadastrar, convide por e-mail e marque os serviços que ele faz.
         </p>
+      )}
+
+      {editando && (
+        <section className="flex flex-col gap-2" aria-labelledby="titulo-comissao-do-profissional">
+          <h2 id="titulo-comissao-do-profissional" className="flex items-center gap-2 text-xl font-semibold">
+            <HandCoins className="size-5 shrink-0 text-destaque" aria-hidden="true" />
+            Comissão
+          </h2>
+          {regras && (
+            <p className="text-texto-suave">
+              {textoDaRegra(
+                (regras.find((regra) => regra.servicoId === null) || { percentual: null }).percentual,
+                regras.filter((regra) => regra.servicoId !== null).length,
+              )}
+            </p>
+          )}
+          <Botao para={'/salao/configuracoes/equipe/' + id + '/comissao'} variante="secundario" larguraTotal>
+            Mudar comissão
+          </Botao>
+        </section>
       )}
 
       {editando && profissional.ativo && (
