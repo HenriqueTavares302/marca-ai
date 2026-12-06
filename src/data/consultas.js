@@ -68,6 +68,7 @@ export {
   listarMinhasAvaliacoes,
   listarProfissionaisAtivos,
   listarProfissionaisComServicos,
+  listarAniversariantes,
   listarRetornos,
   listarServicosComVariacoes,
   listarServicosDoSalao,

@@ -79,6 +79,7 @@ Toque no atendimento na Agenda para abrir os detalhes:
 
 - **Lembrar os clientes de amanhã** (na Agenda de hoje): lista quem vem amanhã, com um botão de WhatsApp para cada um. O app marca quem já foi avisado.
 - **Hora de voltar (N)**: clientes que já passaram do prazo de retorno do serviço. Toque em **Lembrar pelo WhatsApp**.
+- **Aniversariantes (N)**: quem faz aniversário hoje e nos próximos 7 dias. Toque em **Dar parabéns pelo WhatsApp** (veja [Aniversário do cliente](#aniversário-do-cliente)).
 - **Lista de espera (N)**: aparece quando alguém quer um horário num dia lotado. Se abrir uma vaga, avise pelo WhatsApp.
 - Os clientes que ligaram o lembrete no celular recebem a notificação **sozinhos**, 1 dia e 2 horas antes.
 
@@ -111,7 +112,18 @@ O celular avisa quando um cliente **agenda, remarca ou cancela pelo app** (vitri
 
 - Busque pelo nome ou pelo celular.
 - A ficha mostra os atendimentos, as fichas e as fotos, e o botão **Novo agendamento**.
-- **Remover dados do cliente** (só o dono): apaga os dados pessoais quando o cliente pedir. Os atendimentos antigos ficam como "Cliente removido".
+- **Remover dados do cliente** (só o dono): apaga os dados pessoais quando o cliente pedir, inclusive o aniversário. Os atendimentos antigos ficam como "Cliente removido".
+
+## Aniversário do cliente
+
+- **Onde colocar:** no cadastro do cliente (**Novo cliente** ou **Editar**), no campo **Aniversário**. É opcional e vai só o dia e o mês, sem o ano: digite **1503** e o app escreve **15/03**. Pelo balcão não tem esse campo; coloque depois, na ficha, em **Editar**.
+- **Data que não existe** (31/02, 31/04) aparece como **Essa data não existe.** O **29/02** vale; em ano que não é bissexto, a pessoa aparece no dia **28/02**.
+- **Aniversariantes (N):** na **Agenda de hoje** e no topo de **Clientes**. Mostra quem faz aniversário hoje e nos próximos 7 dias, com **Hoje**, **Amanhã** ou o dia da semana. O botão só aparece quando tem alguém.
+- **Dar parabéns pelo WhatsApp:** abre o WhatsApp com a mensagem pronta, com o nome do salão e o link para agendar. Só aparece para quem tem celular.
+- **Na ficha:** aparece **Aniversário: 15 de março**, com **hoje**, **amanhã** ou **em 3 dias** quando estiver perto.
+- **Na Agenda:** no dia do aniversário, o agendamento do cliente ganha o selo **Aniversário hoje**.
+- **Quem vê:** o dono vê todos os clientes; o profissional vê só os clientes que ele atendeu ou cadastrou.
+- **Para tirar:** apague o campo **Aniversário** e toque em **Salvar dados**.
 
 ## Resumo
 
@@ -177,6 +189,8 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 | O cliente não consegue marcar um dia mais distante | Em **Dados do salão**, veja **Até quando o cliente pode marcar** (de 1 semana a 1 ano). Pelo balcão, o salão marca até 1 ano à frente. |
 | Marcou no horário errado | Abra o atendimento e toque em **Remarcar**. |
 | Repetir diz que o agendamento "já repete" | Abra o último agendamento da série e toque em **Repetir**. |
+| O aniversário diz "Essa data não existe" | Confira o dia e o mês (dia/mês, como 15/03). O 29/02 vale. |
+| O cliente não aparece em Aniversariantes | A lista mostra só hoje e os próximos 7 dias. O profissional vê só os clientes que atendeu ou cadastrou. Confira o aniversário na ficha. |
 | Nenhuma data da repetição está livre | Mude o horário ou a frequência. Para folgas e fora do expediente, marque **Marcar mesmo assim**. |
 | A profissional não recebeu o convite | Em **Equipe**, abra a profissional e toque em **Reenviar convite**. O link vale por 1 hora. |
 | O cliente pagou o Pix | Confira no app do banco e toque em **Marcar Pix como pago**. |

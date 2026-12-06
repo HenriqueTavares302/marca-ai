@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { CalendarPlus, ClipboardList, LockKeyhole, MessageCircle, Pencil, Phone, UserX, X } from 'lucide-react'
+import { Cake, CalendarPlus, ClipboardList, LockKeyhole, MessageCircle, Pencil, Phone, UserX, X } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
@@ -17,11 +17,12 @@ import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { useTelaGrande } from '../../hooks/useTelaGrande.js'
 import { papelLogado } from '../../utils/sessao.js'
 import { textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
+import { textoDoAniversarioNaFicha } from '../../utils/aniversario.js'
 import { formatarCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { diaEMes } from '../../utils/fichaDoAtendimento.js'
 import { mensagemDaFicha } from '../../utils/mensagens.js'
-import { partesEmSaoPaulo } from '../../utils/fuso.js'
+import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 
 const estiloDoLink =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal [&>svg]:shrink-0'
@@ -148,6 +149,7 @@ function FichaDoCliente() {
   const todos = [...proximos, ...historico]
   const aberto = todos.find((agendamento) => agendamento.id === abertoId) || null
   const mensagem = mensagemDaFicha(primeiroNome, salao ? salao.nome : 'salão')
+  const aniversario = textoDoAniversarioNaFicha(cliente, hojeEmSaoPaulo())
 
   function aoMudarStatus(resultado) {
     setAviso({
@@ -196,6 +198,12 @@ function FichaDoCliente() {
               {cliente.nome}
             </h2>
             <p className="text-texto-suave">{cliente.telefone ? formatarCelular(cliente.telefone) : 'Sem celular'}</p>
+            {aniversario && (
+              <p className="flex items-start gap-1.5 text-texto-suave">
+                <Cake className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                <span>Aniversário: {aniversario}</span>
+              </p>
+            )}
           </div>
           {telaGrande && (
             <button

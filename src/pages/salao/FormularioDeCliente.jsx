@@ -11,6 +11,7 @@ import MensagemErro from '../../components/MensagemErro.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
 import { buscarFichaDoCliente, conferirCliente, salvarCliente } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { mascararAniversario, textoDoAniversario } from '../../utils/aniversario.js'
 import { formatarCelular } from '../../utils/cliente.js'
 
 function FormularioDeCliente() {
@@ -21,8 +22,8 @@ function FormularioDeCliente() {
   const id = editando ? Number(params.id) : null
   const [carregado, setCarregado] = useState(!editando)
   const [existe, setExiste] = useState(true)
-  const [formulario, setFormulario] = useState({ nome: '', celular: '', observacoes: '' })
-  const [inicial, setInicial] = useState(JSON.stringify({ nome: '', celular: '', observacoes: '' }))
+  const [formulario, setFormulario] = useState({ nome: '', celular: '', aniversario: '', observacoes: '' })
+  const [inicial, setInicial] = useState(JSON.stringify({ nome: '', celular: '', aniversario: '', observacoes: '' }))
   const [erros, setErros] = useState({})
   const [tentouSalvar, setTentouSalvar] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -39,6 +40,7 @@ function FormularioDeCliente() {
         const dados = {
           nome: ficha.cliente.nome,
           celular: formatarCelular(ficha.cliente.telefone),
+          aniversario: textoDoAniversario(ficha.cliente.aniversario_dia, ficha.cliente.aniversario_mes),
           observacoes: ficha.cliente.observacoes || '',
         }
         setFormulario(dados)
@@ -88,7 +90,7 @@ function FormularioDeCliente() {
     setErroGeral('')
     const encontrados = await conferirCliente({ id, ...formulario })
     setErros(encontrados)
-    const campo = ['nome', 'celular', 'observacoes'].find((chave) => encontrados[chave])
+    const campo = ['nome', 'celular', 'aniversario', 'observacoes'].find((chave) => encontrados[chave])
     if (campo) {
       const elemento = document.getElementById('campo-cliente-' + campo)
       elemento.scrollIntoView({ block: 'center' })
@@ -170,6 +172,19 @@ function FormularioDeCliente() {
           opcional
         />
       </div>
+      <CampoTexto
+        id="campo-cliente-aniversario"
+        rotulo="Aniversário"
+        valor={formulario.aniversario}
+        aoMudar={(valor) => mudar('aniversario', mascararAniversario(valor))}
+        erro={mostrar('aniversario')}
+        ajuda="Dia e mês, como 15/03."
+        placeholder="DD/MM"
+        modoDeEntrada="numeric"
+        autoCompletar="off"
+        limite={5}
+        opcional
+      />
       <CampoTexto
         id="campo-cliente-observacoes"
         rotulo="Observações"

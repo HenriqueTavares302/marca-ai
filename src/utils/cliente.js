@@ -1,3 +1,4 @@
+import { erroDoAniversario } from './aniversario.js'
 import { partesEmSaoPaulo } from './fuso.js'
 
 export function apenasDigitosDoCelular(texto) {
@@ -110,5 +111,7 @@ export function errosDoCliente(dados, lista) {
   }
 
   if (String(dados.observacoes || '').length > 500) erros.observacoes = 'Use no máximo 500 caracteres.'
+  const erroDeAniversario = erroDoAniversario(dados.aniversario)
+  if (erroDeAniversario) erros.aniversario = erroDeAniversario
   return erros
 }

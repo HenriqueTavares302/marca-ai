@@ -338,6 +338,7 @@ export {
   marcarAvisadoNaEspera,
   sairDaListaDeEspera,
 } from './listaDeEspera.js'
+export { listarAniversariantes } from './aniversarios.js'
 export { buscarRetornoDoCliente, listarRetornos, marcarRetornoAvisado, mudarLembreteDeRetorno } from './retornos.js'
 export {
   avaliarAtendimento,

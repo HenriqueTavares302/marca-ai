@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useMatch, useOutlet } from 'react-router-dom'
 import { ChevronRight, Search, UserPlus, UserSearch } from 'lucide-react'
+import Aniversariantes from '../../components/Aniversariantes.jsx'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
+import BotaoAniversariantes from '../../components/BotaoAniversariantes.jsx'
 import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
 import Card from '../../components/Card.jsx'
@@ -12,8 +14,10 @@ import Esqueleto from '../../components/Esqueleto.jsx'
 import HoraDeVoltar from '../../components/HoraDeVoltar.jsx'
 import { buscarSalao, listarClientesDoSalao, listarProfissionaisAtivos } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { useAniversariantes } from '../../hooks/useAniversariantes.js'
 import { useRetornos } from '../../hooks/useRetornos.js'
 import { useTelaGrande } from '../../hooks/useTelaGrande.js'
+import { aniversariantes } from '../../utils/aniversario.js'
 import {
   filtrarClientes,
   formatarCelular,
@@ -39,6 +43,8 @@ function ListaDeClientes({ aoLado = false, selecionadoId = null }) {
   const [quantosAtivos, setQuantosAtivos] = useState(0)
   const [vendoRetornos, setVendoRetornos] = useState(false)
   const { retornos, recarregar } = useRetornos(true, 0)
+  const [vendoAniversariantes, setVendoAniversariantes] = useState(false)
+  const listaDeAniversariantes = aniversariantes(useAniversariantes(true, versao), hoje)
   const [aviso, setAviso] = useState(() =>
     location.state && typeof location.state.aviso === 'string'
       ? { id: Date.now(), tipo: 'sucesso', mensagem: location.state.aviso }
@@ -85,6 +91,10 @@ function ListaDeClientes({ aoLado = false, selecionadoId = null }) {
 
   return (
     <>
+      {salao && (
+        <BotaoAniversariantes quantidade={listaDeAniversariantes.length} aoAbrir={() => setVendoAniversariantes(true)} />
+      )}
+
       {salao && (
         <BotaoHoraDeVoltar quantidade={retornosParaAvisar(retornos).length} aoAbrir={() => setVendoRetornos(true)} />
       )}
@@ -185,6 +195,15 @@ function ListaDeClientes({ aoLado = false, selecionadoId = null }) {
           mostrarProfissional={papelLogado() === 'dono' && mostrarEscolhaDeProfissional('dono', quantosAtivos)}
           aoFechar={() => setVendoRetornos(false)}
           aoMudar={recarregar}
+        />
+      )}
+
+      {salao && (
+        <Aniversariantes
+          aberto={vendoAniversariantes}
+          lista={listaDeAniversariantes}
+          nomeDoSalao={salao.nome}
+          aoFechar={() => setVendoAniversariantes(false)}
         />
       )}
 

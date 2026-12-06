@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   BellRing,
+  Cake,
   Hourglass,
   MessageCircle,
   MessageSquareText,
@@ -20,6 +21,7 @@ import {
   Plus,
   Repeat,
 } from 'lucide-react'
+import Aniversariantes from '../../components/Aniversariantes.jsx'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
@@ -30,6 +32,7 @@ import ChipDoPix from '../../components/ChipDoPix.jsx'
 import { ChipDaNota } from '../../components/Estrelas.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
+import BotaoAniversariantes from '../../components/BotaoAniversariantes.jsx'
 import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
 import HoraDeVoltar from '../../components/HoraDeVoltar.jsx'
 import LembretesDeAmanha from '../../components/LembretesDeAmanha.jsx'
@@ -47,10 +50,12 @@ import {
   removerDaAgenda,
 } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { useAniversariantes } from '../../hooks/useAniversariantes.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
 import { useRetornos } from '../../hooks/useRetornos.js'
 import { useTelaGrande } from '../../hooks/useTelaGrande.js'
 import { montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
+import { aniversariantes, fazAniversarioHoje } from '../../utils/aniversario.js'
 import { limiteDoBalcao, limiteParaTras } from '../../utils/calendarioDoMes.js'
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
@@ -80,7 +85,7 @@ function enderecoDoNovo(data, minutos, profissionalId) {
   return '/salao/novo?data=' + data + '&hora=' + formatarMinutos(minutos) + '&profissional=' + profissionalId
 }
 
-function ItemDeAtendimento({ item, mostrarProfissional, nomeDoSalao, aoAbrir, aoRemover, selecionado = false }) {
+function ItemDeAtendimento({ item, dia, ehHoje, mostrarProfissional, nomeDoSalao, aoAbrir, aoRemover, selecionado = false }) {
   const agendamento = item.agendamento
   const cancelado = agendamento.status === 'cancelado'
   const nome = agendamento.cliente.nome
@@ -126,6 +131,8 @@ function ItemDeAtendimento({ item, mostrarProfissional, nomeDoSalao, aoAbrir, ao
     >
       <ConteudoDoAtendimento
         item={item}
+        dia={dia}
+        ehHoje={ehHoje}
         mostrarProfissional={mostrarProfissional}
         aoAbrir={aoAbrir}
         selecionado={selecionado}
@@ -136,8 +143,9 @@ function ItemDeAtendimento({ item, mostrarProfissional, nomeDoSalao, aoAbrir, ao
   )
 }
 
-function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes, selecionado }) {
+function ConteudoDoAtendimento({ item, dia, ehHoje, mostrarProfissional, aoAbrir, classes, selecionado }) {
   const agendamento = item.agendamento
+  const aniversario = agendamento.status !== 'cancelado' && fazAniversarioHoje(agendamento.cliente, dia)
 
   return (
     <button type="button" onClick={aoAbrir} aria-current={selecionado ? 'true' : undefined} className={`flex w-full flex-col gap-1 p-3 text-left ${classes}`}>
@@ -160,6 +168,9 @@ function ConteudoDoAtendimento({ item, mostrarProfissional, aoAbrir, classes, se
             <Chip variante="principal" icone={Repeat}>
               Repete
             </Chip>
+          )}
+          {aniversario && (
+            <Chip icone={Cake}>{ehHoje ? 'Aniversário hoje' : 'Aniversário'}</Chip>
           )}
           {agendamento.tem_ficha && (
             <Chip variante="principal" icone={ClipboardList}>
@@ -310,6 +321,7 @@ function Agenda() {
   const [vendoEspera, setVendoEspera] = useState(false)
   const [versaoDaEspera, setVersaoDaEspera] = useState(0)
   const [vendoRetornos, setVendoRetornos] = useState(false)
+  const [vendoAniversariantes, setVendoAniversariantes] = useState(false)
 
   const agoraEmSaoPaulo = partesEmSaoPaulo(agora)
   const hoje = agoraEmSaoPaulo.data
@@ -317,6 +329,7 @@ function Agenda() {
   const podeVerTodos = papelLogado() === 'dono' && (ativos === null || mostrarEscolhaDeProfissional('dono', ativos.length))
   const filtro = soEu || !podeVerTodos ? idLogado : null
   const { retornos, recarregar: recarregarRetornos } = useRetornos(ehHoje, recarga + '-' + versao)
+  const listaDeAniversariantes = aniversariantes(useAniversariantes(ehHoje, recarga + '-' + versao), hoje)
 
   useAvisosDoSalao((tipos) => {
     if (mudouAEquipe(tipos)) setVersaoDaEquipe((atual) => atual + 1)
@@ -577,6 +590,10 @@ function Agenda() {
             )}
 
             {ehHoje && (
+              <BotaoAniversariantes quantidade={listaDeAniversariantes.length} aoAbrir={() => setVendoAniversariantes(true)} />
+            )}
+
+            {ehHoje && (
               <BotaoHoraDeVoltar quantidade={retornosParaAvisar(retornos).length} aoAbrir={() => setVendoRetornos(true)} />
             )}
 
@@ -661,6 +678,8 @@ function Agenda() {
                     <ItemDeAtendimento
                       key={item.chave}
                       item={item}
+                      dia={data}
+                      ehHoje={ehHoje}
                       mostrarProfissional={filtro === null}
                       nomeDoSalao={dados.salao.nome}
                       aoAbrir={() => setAbertoId(item.agendamento.id)}
@@ -769,6 +788,15 @@ function Agenda() {
           mostrarProfissional={podeVerTodos}
           aoFechar={() => setVendoRetornos(false)}
           aoMudar={recarregarRetornos}
+        />
+      )}
+
+      {carregado && (
+        <Aniversariantes
+          aberto={vendoAniversariantes}
+          lista={listaDeAniversariantes}
+          nomeDoSalao={dados.salao.nome}
+          aoFechar={() => setVendoAniversariantes(false)}
         />
       )}
 

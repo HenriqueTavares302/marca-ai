@@ -136,6 +136,17 @@ export function mensagemDeRetorno(retorno, nomeDoSalao, linkDaVitrine) {
   )
 }
 
+export function mensagemDeAniversario(nomeDoCliente, nomeDoSalao, linkDaVitrine) {
+  return (
+    'Olá, ' +
+    primeiroNome(nomeDoCliente) +
+    '! Feliz aniversário! A equipe do ' +
+    nomeDoSalao +
+    ' deseja um dia muito especial para você. Quando quiser se cuidar, é só agendar: ' +
+    linkDaVitrine
+  )
+}
+
 export function mensagemDePedidoDeAvaliacao(nomeDoCliente, nomeDoSalao, link) {
   return (
     'Olá, ' +

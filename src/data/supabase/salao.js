@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase.js'
 import { horariosQueCabem, montarListaDoDia, situacaoDoDiaNaAgenda } from '../../utils/agenda.js'
 import { resumirAvaliacoes } from '../../utils/avaliacao.js'
+import { lerAniversario } from '../../utils/aniversario.js'
 import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
 import { agendamentosForaDoHorario, errosDosHorarios, horariosDosDias } from '../../utils/expediente.js'
 import { diaDaSemana, hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
@@ -20,9 +21,9 @@ import { buscarVitrine, limparCacheDaVitrine } from './vitrine.js'
 export const colunasDoAgendamento =
   'id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_pagamento, pago, valor_pix, forma_recebida, observacoes, criado_em, serie_id, ' +
   'serie:series(frequencia), ' +
-  'cliente:clientes(id, nome, telefone, removido_em), itens:agendamento_servicos(servico_id, variacao_id, preco, duracao_min)'
+  'cliente:clientes(id, nome, telefone, aniversario_dia, aniversario_mes, removido_em), itens:agendamento_servicos(servico_id, variacao_id, preco, duracao_min)'
 
-const colunasDoCliente = 'id, nome, telefone, email, observacoes, criado_em, removido_em'
+const colunasDoCliente = 'id, nome, telefone, email, observacoes, aniversario_dia, aniversario_mes, criado_em, removido_em'
 
 function numeroOuNulo(valor) {
   if (valor === null || valor === undefined) return null
@@ -785,11 +786,15 @@ export async function salvarCliente(dados) {
   if (dados.id && (!atual || atual.removido_em)) return { erro: 'nao_encontrado' }
   const erros = errosDoCliente(dados, lista)
   if (Object.keys(erros).length > 0) return { erro: 'invalido', erros }
+  const aniversario = lerAniversario(dados.aniversario)
+  if (!aniversario) return { erro: 'invalido', erros: { aniversario: 'Essa data não existe.' } }
 
   const campos = {
     nome: dados.nome.trim().replace(/\s+/g, ' '),
     telefone: apenasDigitosDoCelular(dados.celular) || null,
     observacoes: String(dados.observacoes || '').trim() || null,
+    aniversario_dia: aniversario.dia,
+    aniversario_mes: aniversario.mes,
   }
   const eu = await quemSouEu()
   const resultado = await executar((c) =>
