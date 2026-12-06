@@ -13,6 +13,7 @@ export const tiposDePeriodo = [
   { valor: 'dia', rotulo: 'Hoje' },
   { valor: 'semana', rotulo: 'Semana' },
   { valor: 'mes', rotulo: 'Mês' },
+  { valor: 'datas', rotulo: 'Escolher datas' },
 ]
 
 function ultimoDiaDoMes(ano, mes) {
@@ -23,7 +24,17 @@ function doisDigitos(numero) {
   return String(numero).padStart(2, '0')
 }
 
-export function periodoDoResumo(tipo, data) {
+function dataSemDiaDaSemana(data) {
+  return formatarDataCurta(data).split(', ')[1]
+}
+
+export function periodoDoResumo(tipo, data, ate) {
+  if (tipo === 'datas') {
+    if (data === ate) return { inicio: data, fim: data, titulo: formatarDataLonga(data) }
+    const mesmoAno = data.slice(0, 4) === ate.slice(0, 4)
+    const primeiro = dataSemDiaDaSemana(data) + (mesmoAno ? '' : ' de ' + data.slice(0, 4))
+    return { inicio: data, fim: ate, titulo: primeiro + ' a ' + dataSemDiaDaSemana(ate) + ' de ' + ate.slice(0, 4) }
+  }
   if (tipo === 'semana') {
     const inicio = somarDias(data, -((diaDaSemana(data) + 6) % 7))
     const fim = somarDias(inicio, 6)
@@ -135,15 +146,21 @@ export function montarResumo(agendamentos, profissionais) {
     previstos: previstos.length,
     valorPrevisto: previstos.length > 0 ? textoDoValor(somaPrevista) : '',
     servicos,
-    porProfissional: profissionais.map((profissional) => {
-      const dele = concluidos.filter((agendamento) => agendamento.profissional_id === profissional.id)
-      return {
-        id: profissional.id,
-        nome: profissional.nome,
-        concluidos: dele.length,
-        faturamento: dele.reduce((total, agendamento) => total + valorFinal(agendamento), 0),
-      }
-    }),
+    porProfissional: profissionais
+      .filter(
+        (profissional) =>
+          profissional.ativo !== false || agendamentos.some((agendamento) => agendamento.profissional_id === profissional.id),
+      )
+      .map((profissional) => {
+        const dele = concluidos.filter((agendamento) => agendamento.profissional_id === profissional.id)
+        return {
+          id: profissional.id,
+          nome: profissional.nome,
+          ativo: profissional.ativo !== false,
+          concluidos: dele.length,
+          faturamento: dele.reduce((total, agendamento) => total + valorFinal(agendamento), 0),
+        }
+      }),
     formas,
   }
 }

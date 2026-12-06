@@ -26,6 +26,13 @@ const itensDoSalao = [
     voltarPara: '/salao',
   },
   {
+    caminho: '/salao/despesas',
+    titulo: 'Despesas',
+    foraDaBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/configuracoes',
+  },
+  {
     caminho: '/salao/servicos/novo',
     titulo: 'Novo serviço',
     foraDaBarra: true,

@@ -823,11 +823,11 @@ export async function removerDadosDoCliente(id) {
   return resultado.dados === 'anonimizado' ? { anonimizado: true } : { apagado: true }
 }
 
-export async function buscarResumo(tipo, data, profissionalId) {
+export async function buscarResumo(tipo, data, profissionalId, ate) {
   const filtro = await filtroDoProfissional(profissionalId)
-  const periodo = periodoDoResumo(tipo, data)
+  const periodo = periodoDoResumo(tipo, data, ate)
   const catalogo = await lerCatalogoDoSalao()
-  const doResumo = catalogo.profissionais.filter((profissional) => profissional.ativo && (!filtro || profissional.id === filtro))
+  const doResumo = catalogo.profissionais.filter((profissional) => (filtro ? profissional.ativo && profissional.id === filtro : true))
   const ids = doResumo.map((profissional) => profissional.id)
   const agendamentos = await lerAgendamentos((q) =>
     q.in('profissional_id', ids).gte('inicio', inicioDoDia(periodo.inicio)).lt('inicio', inicioDoDiaSeguinte(periodo.fim)),

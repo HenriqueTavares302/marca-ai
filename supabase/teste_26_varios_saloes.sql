@@ -103,6 +103,8 @@ language sql as $$
     union all select 'fichas' || to_jsonb(x)::text from public.fichas_do_atendimento x where x.salao_id = p_salao
     union all select 'fotos' || to_jsonb(x)::text from public.fotos_da_galeria x where x.salao_id = p_salao
     union all select 'avaliacoes' || to_jsonb(x)::text from public.avaliacoes x where x.salao_id = p_salao
+    union all select 'despesas' || to_jsonb(x)::text from public.despesas x where x.salao_id = p_salao
+    union all select 'despesas_fixas' || to_jsonb(x)::text from public.despesas_fixas x where x.salao_id = p_salao
     union all select 'lembretes' || to_jsonb(x)::text from privado.lembretes x where x.salao_id = p_salao
     union all select 'espera' || to_jsonb(x)::text from privado.lista_de_espera x where x.salao_id = p_salao
     union all select 'retornos' || to_jsonb(x)::text from privado.retornos_avisados x where x.salao_id = p_salao
@@ -459,6 +461,19 @@ with x as (insert into privado.lista_de_espera (salao_id, data, profissional_id,
           '00900000965', extensions.digest(pg_temp.codigo('a-espera'), 'sha256')) returning id)
 select pg_temp.guarde('a_espera', id::text) from x;
 
+with x as (insert into public.despesas_fixas (salao_id, descricao, valor, forma_pagamento, categoria, dia, lancada_ate)
+  values (pg_temp.salao_b(), 'Aluguel Bexemplo', 900, 'boleto', 'aluguel', 5, date_trunc('month', current_date)::date) returning id)
+select pg_temp.guarde('b_despesa_fixa', id::text) from x;
+with x as (insert into public.despesas (salao_id, descricao, valor, forma_pagamento, categoria, data)
+  values (pg_temp.salao_b(), 'Shampoo Bexemplo', 35, 'pix', 'produtos', current_date) returning id)
+select pg_temp.guarde('b_despesa', id::text) from x;
+with x as (insert into public.despesas_fixas (salao_id, descricao, valor, forma_pagamento, categoria, dia, lancada_ate)
+  values ('00000000-0000-4000-8000-000000000001', 'Aluguel Aexemplo', 800, 'boleto', 'aluguel', 5, date_trunc('month', current_date)::date) returning id)
+select pg_temp.guarde('a_despesa_fixa', id::text) from x;
+with x as (insert into public.despesas (salao_id, descricao, valor, forma_pagamento, categoria, data)
+  values ('00000000-0000-4000-8000-000000000001', 'Shampoo Aexemplo', 25, 'pix', 'produtos', current_date) returning id)
+select pg_temp.guarde('a_despesa', id::text) from x;
+
 select pg_temp.confere('os dados do salão B foram montados',
   (select count(*) from public.agendamentos where salao_id = pg_temp.salao_b()) = 3
   and (select count(*) from public.fotos_da_galeria where salao_id = pg_temp.salao_b()) = 1
@@ -476,6 +491,8 @@ insert into pg_temp.alvos values
   ('B', 'prof', pg_temp.id('b_prof')),
   ('B', 'foto', pg_temp.id('b_foto')),
   ('B', 'espera', pg_temp.id('b_espera')),
+  ('B', 'despesa', pg_temp.id('b_despesa')),
+  ('B', 'despesa_fixa', pg_temp.id('b_despesa_fixa')),
   ('B', 'arquivo', pg_temp.id('b_arquivo')),
   ('B', 'meu_slug', 'salao-exemplo'),
   ('B', 'meu_ag', pg_temp.id('a_ag')),
@@ -494,6 +511,8 @@ insert into pg_temp.alvos values
   ('A', 'prof', '1'),
   ('A', 'foto', pg_temp.id('a_foto')),
   ('A', 'espera', pg_temp.id('a_espera')),
+  ('A', 'despesa', pg_temp.id('a_despesa')),
+  ('A', 'despesa_fixa', pg_temp.id('a_despesa_fixa')),
   ('A', 'arquivo', pg_temp.id('a_arquivo')),
   ('A', 'meu_slug', 'salao-b-exemplo'),
   ('A', 'meu_ag', pg_temp.id('b_ag')),
@@ -558,7 +577,7 @@ select pg_temp.zero(a.nome || ' lê 0 linhas de ' || t || ' do salão ' || a.vit
 from pg_temp.atacantes a,
   unnest(array['profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
     'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamentos', 'agendamento_servicos',
-    'horarios_especiais', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes']) t
+    'horarios_especiais', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes', 'despesas', 'despesas_fixas']) t
 order by a.vitima, a.nome, t;
 select pg_temp.zero(a.nome || ' lê 0 linhas da tabela salao do salão ' || a.vitima, a.papel, a.usuario,
   format('select to_jsonb(count(*)) from (select 1 from public.salao x where x.id = %L) y', pg_temp.montar(a.vitima, '{salao}')))
@@ -582,7 +601,10 @@ from pg_temp.atacantes a, unnest(array[
   $c$delete from public.profissional_servicos where salao_id = '{salao}'$c$,
   $c$delete from public.servico_variacoes where salao_id = '{salao}'$c$,
   $c$delete from public.servicos where salao_id = '{salao}'$c$,
-  $c$delete from public.categorias where salao_id = '{salao}'$c$
+  $c$delete from public.categorias where salao_id = '{salao}'$c$,
+  $c$update public.despesas set valor = 1 where salao_id = '{salao}'$c$,
+  $c$update public.despesas_fixas set parada_em = now() where salao_id = '{salao}'$c$,
+  $c$delete from public.despesas where salao_id = '{salao}'$c$
 ]) c;
 
 select pg_temp.recusa(a.nome || ' não grava em ' || split_part(c, '|', 1) || ' do salão ' || a.vitima, a.papel, a.usuario,
@@ -596,7 +618,9 @@ from pg_temp.atacantes a, unnest(array[
   $c$profissional_servicos|insert into public.profissional_servicos (salao_id, profissional_id, servico_id) values ('{salao}', {meu_prof}, {servico})$c$,
   $c$servicos com categoria de fora|insert into public.servicos (salao_id, categoria_id, nome, duracao_min) values ('{minha_pasta}', {categoria}, 'Invasor', 30)$c$,
   $c$horarios_trabalho do próprio salão com profissional de fora|insert into public.horarios_trabalho (salao_id, profissional_id, dia_semana, inicio, fim) values ('{minha_pasta}', {prof}, 1, '08:00', '09:00')$c$,
-  $c$clientes|insert into public.clientes (salao_id, nome, telefone) values ('{salao}', 'Cliente Invasor', '00900000966')$c$
+  $c$clientes|insert into public.clientes (salao_id, nome, telefone) values ('{salao}', 'Cliente Invasor', '00900000966')$c$,
+  $c$despesas|insert into public.despesas (salao_id, descricao, valor, forma_pagamento, categoria, data) values ('{salao}', 'Invasora', 1, 'pix', 'outros', current_date)$c$,
+  $c$despesas_fixas|insert into public.despesas_fixas (salao_id, descricao, valor, forma_pagamento, categoria, dia, lancada_ate) values ('{salao}', 'Invasora', 1, 'pix', 'outros', 1, date_trunc('month', current_date)::date)$c$
 ]) c
 where a.papel = 'authenticated' and a.nome not like 'conta%';
 
@@ -653,6 +677,10 @@ insert into pg_temp.ataques values
   ('ligar_avisos_da_equipe', 'equipe', 'sem_dados', $c$select to_jsonb(public.ligar_avisos_da_equipe('https://fcm.googleapis.com/fcm/send/invasor-avisos', repeat('I', 87), repeat('i', 22))::text)$c$),
   ('desligar_avisos_da_equipe', 'equipe', 'sem_dados', $c$select to_jsonb(public.desligar_avisos_da_equipe('https://fcm.googleapis.com/fcm/send/bexemplo')::text)$c$),
   ('avisos_da_equipe_do_aparelho', 'equipe', 'sem_dados', $c$select to_jsonb(public.avisos_da_equipe_do_aparelho('https://fcm.googleapis.com/fcm/send/bexemplo')::text)$c$),
+  ('salvar_despesa', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_despesa({despesa}, jsonb_build_object('descricao', 'Invadido', 'valor', 1, 'data', current_date::text, 'forma_pagamento', 'pix', 'categoria', 'outros'))::text)$c$),
+  ('apagar_despesa', 'equipe', 'recusa', $c$select to_jsonb(public.apagar_despesa({despesa})::text)$c$),
+  ('parar_despesa_fixa', 'equipe', 'recusa', $c$select to_jsonb(public.parar_despesa_fixa({despesa_fixa})::text)$c$),
+  ('resumo_do_caixa', 'equipe', 'sem_dados', $c$select to_jsonb(public.resumo_do_caixa(current_date - 30, current_date)::text)$c$),
   ('salvar_pix', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_pix(false, null, null, null, null, 'inteiro', null)::text)$c$),
   ('atendi_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.atendi_cliente({cliente}))$c$),
   ('vejo_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.vejo_cliente({cliente}))$c$),

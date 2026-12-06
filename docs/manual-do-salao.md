@@ -86,7 +86,28 @@ O celular avisa quando um cliente **agenda, remarca ou cancela pelo app** (vitri
 
 ## Resumo
 
-Na Agenda, toque em **Resumo**. Escolha **Hoje**, **Semana** ou **Mês**: faturamento, ticket médio, faltas, o que ainda está previsto, os serviços mais pedidos e as avaliações.
+Na Agenda, toque em **Resumo**. Escolha **Hoje**, **Semana**, **Mês** ou **Escolher datas** (de um dia até outro, no máximo 1 ano): faturamento, ticket médio, faltas, o que ainda está previsto, os serviços mais pedidos, as avaliações e as formas recebidas (dinheiro, Pix, débito, crédito).
+
+Em **Todos**, o faturamento conta os atendimentos de todo o salão, inclusive de quem já foi desativado (aparece como "desativado" em "Por profissional"). Em **Só eu**, só os seus.
+
+## Despesas e caixa do salão
+
+Só o dono vê e lança despesas. A profissional não vê despesas, o caixa nem o saldo.
+
+**Lançar uma despesa:** Ajustes → **Despesas** (ou, no Resumo, **Ver e lançar despesas**) → **Nova despesa**. Preencha o que foi pago, o valor, a data (hoje já vem marcado), a forma de pagamento (dinheiro, Pix, débito, crédito ou boleto) e a categoria (produtos, aluguel, contas, impostos, salários ou outros). O valor vai até R$ 100.000,00, e a data pode ser de até 5 anos atrás a 1 ano à frente.
+
+**Aluguel, internet e o que se repete:** marque **Repetir todo mês**. A despesa salva já é a deste mês, e nos próximos meses o app lança sozinho, no mesmo dia, de madrugada. Nos dias 29, 30 e 31, os meses mais curtos usam o último dia. Funciona para uma data de até 31 dias antes ou depois de hoje. Em **Despesas que se repetem**, toque em **Parar de repetir** quando não precisar mais; o que já foi lançado continua na lista. Mudou o valor (o aluguel subiu, por exemplo)? Pare a antiga e lance uma nova com **Repetir todo mês**.
+
+**Mudar ou apagar:** toque na despesa da lista. **Salvar mudanças** ou **Apagar despesa** (pede confirmação). Mudar um lançamento que se repete não muda os próximos meses.
+
+**Caixa do salão:** no Resumo, em **Todos** (ou sempre, se você trabalha sozinho), aparecem:
+
+- **Entradas**: a soma dos atendimentos concluídos do período, igual ao faturamento;
+- **Saídas**: a soma das despesas do período;
+- **Saldo**: o que sobrou. Quando as saídas passam das entradas, aparece com "−" e "faltou", em vermelho;
+- **Saídas por categoria**, em barras.
+
+Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 
 ## Ajustes
 
@@ -97,6 +118,7 @@ Na Agenda, toque em **Resumo**. Escolha **Hoje**, **Semana** ou **Mês**: fatura
 | **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp e as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar). |
 | **Divulgar o salão** | Compartilhar ou copiar o link do salão e mostrar ou baixar o QR Code. |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
+| **Despesas** (só o dono) | Lançar, mudar e apagar o que o salão pagou, e parar as despesas que se repetem. |
 | **Equipe** (só o dono) | Cadastrar profissionais e mandar o convite por e-mail. |
 | **Horários de trabalho** | Os dias e as horas de cada um. O almoço é o espaço entre dois horários. |
 | **Horários especiais** | Abrir um dia fechado ou mudar o horário de um dia só. |

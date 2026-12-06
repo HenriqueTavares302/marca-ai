@@ -14,7 +14,7 @@ Para quem programa no Marca Aí. O banco é o Postgres do Supabase, e **é ele q
 |---|---|
 | Visitante e cliente | Nenhuma tabela. Só funções: a vitrine do salão, horários livres, agendar (pela função `agendar`, com a verificação contra robôs), ver, cancelar e remarcar **com o código secreto** do agendamento, lista de espera, lembretes e avaliação. |
 | Profissional | Os próprios agendamentos, horários e bloqueios; os clientes que atendeu ou cadastrou, com a ficha inteira; catálogo e dados do salão só para ler. |
-| Dono | Tudo do próprio salão: agenda de todos, catálogo e preços, horários, equipe, configurações, Pix, remoção de dados de cliente. |
+| Dono | Tudo do próprio salão: agenda de todos, catálogo e preços, horários, equipe, configurações, Pix, remoção de dados de cliente, despesas e o caixa. |
 
 Regras gerais:
 
@@ -23,6 +23,7 @@ Regras gerais:
 - **Funções `security definer`** sempre com `search_path = ''` e nomes completos; nenhuma função é liberada sem `grant` explícito.
 - **Tempo real:** um gatilho manda um aviso sem dados (`{"tipo": "agendamentos"}`, por exemplo) no canal privado do salão; a tela recarrega pelas consultas de sempre. Nenhuma tabela entra na publicação do Realtime.
 - **Avisos no celular da equipe (script 29):** o gatilho `avisar_equipe`, que roda no fim da transação, põe na fila `privado.avisos_da_equipe` um aviso quando o **cliente** agenda, remarca ou cancela (agendamento com código secreto, sem ninguém da equipe logado; o balcão não gera aviso). Recebem o profissional do atendimento, o anterior quando o cliente troca de profissional e o dono com `avisar_dono_de_todos`, só nos aparelhos de profissionais ativos do mesmo salão e da mesma conta. Depois que a gravação termina, o `pg_net` chama a função `lembretes` com `{"avisos": true}`, sem dado nenhum no corpo; ela pega a fila (`avisos_da_equipe_para_enviar`, só a chave secreta), envia e apaga os enviados e os aparelhos que o serviço de push recusar (410/404). Se a chamada falhar, o agendamento continua valendo e a rodada de 10 minutos da `lembretes` manda o que ficou. A equipe liga e desliga pelo próprio aparelho (`ligar_avisos_da_equipe`, `desligar_avisos_da_equipe`, `avisos_da_equipe_do_aparelho`); desativar o profissional ou trocar o login dele apaga os aparelhos. No máximo 300 avisos por salão por hora.
+- **Despesas e caixa (script 30):** só o dono lê `despesas` e `despesas_fixas` (o profissional recebe a lista vazia) e só grava pelas funções `salvar_despesa`, `apagar_despesa` e `parar_despesa_fixa`, que recusam o profissional com `sem_permissao` e ids de outro salão com `nao_encontrado`. O banco confere tudo de novo, também quando a API é chamada direto: descrição de 2 a 80 letras, valor maior que zero e até R$ 100.000,00 com no máximo 2 casas, data de até 5 anos atrás a 1 ano à frente, forma (dinheiro, Pix, débito, crédito, boleto) e categoria (produtos, aluguel, contas, impostos, salários, outros) da lista; as próprias tabelas também recusam valor fora da faixa. Despesa que se repete: só para uma data de até 31 dias antes ou depois de hoje; a despesa salva é o primeiro lançamento, e o `pg_cron` roda `privado.lancar_despesas_fixas()` todo dia às 00:05 de Brasília (`despesas-fixas`, `5 3 * * *`), lançando os meses que chegaram no mesmo dia (29, 30 e 31 caem no último dia dos meses mais curtos; até 24 meses atrasados de uma vez). `lancada_ate` guarda o último mês lançado, então rodar de novo não duplica e uma despesa lançada que o dono apaga não volta. Parar (`parada_em`) não apaga o que já foi lançado; para mudar o valor, para e cria outra. `resumo_do_caixa(de, ate)` (só o dono, até 366 dias) devolve entradas (soma do valor final dos atendimentos concluídos do salão, inclusive de profissionais desativados, no fuso do salão), saídas, saldo e saídas por categoria. Despesas não geram aviso de tempo real.
 
 ## Tabelas
 
@@ -45,6 +46,8 @@ Regras gerais:
 | `fichas_do_atendimento` | Como foi feito, coloração e observações de cada atendimento. |
 | `fotos_da_galeria` | Fotos dos trabalhos (só os caminhos; os arquivos ficam no bucket `galeria`). |
 | `avaliacoes` | Nota de 1 a 5 e comentário de cada atendimento. |
+| `despesas` | O que o salão pagou: descrição, valor, data, forma de pagamento, categoria e, quando veio de uma despesa que se repete, qual. |
+| `despesas_fixas` | Despesas que se repetem todo mês: valor, dia do mês, último mês lançado e quando o dono parou. |
 
 ### `privado` (fora da API)
 
@@ -104,6 +107,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `27_avaliacoes_na_vitrine` | Média das avaliações na vitrine, ligada pelo dono (#65). |
 | `28_prazo_para_agendar` | Até quando o cliente pode marcar, de 1 semana a 1 ano, escolhido pelo dono. |
 | `29_avisos_para_a_equipe` | Avisos no celular da equipe quando o cliente agenda, remarca ou cancela pelo app. |
+| `30_despesas` | Despesas do salão, despesas que se repetem todo mês (lançadas pelo `pg_cron`) e o caixa do Resumo. |
 
 ## Fuso e datas
 

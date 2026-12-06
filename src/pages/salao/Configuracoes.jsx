@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Share2, Smartphone, SquarePen, Store, UsersRound } from 'lucide-react'
+import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Share2, Smartphone, SquarePen, Store, UsersRound, Wallet } from 'lucide-react'
 import AvisosNoCelular from '../../components/AvisosNoCelular.jsx'
 import Botao from '../../components/Botao.jsx'
 import Creditos from '../../components/Creditos.jsx'
@@ -29,6 +29,13 @@ const itensDoMenu = [
     titulo: 'Resumo do salão',
     explicacao: 'Faturamento, faltas e serviços mais pedidos.',
     icone: ChartColumn,
+  },
+  {
+    caminho: '/salao/despesas',
+    titulo: 'Despesas',
+    explicacao: 'O que o salão pagou e quanto sobrou.',
+    icone: Wallet,
+    soDono: true,
   },
   {
     caminho: '/salao/configuracoes/equipe',
