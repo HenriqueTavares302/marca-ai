@@ -33,6 +33,7 @@ import Resumo from './pages/salao/Resumo.jsx'
 import FormularioDeServico from './pages/salao/FormularioDeServico.jsx'
 import HorariosEspeciais from './pages/salao/HorariosEspeciais.jsx'
 import DadosDoSalao from './pages/salao/DadosDoSalao.jsx'
+import DivulgarSalao from './pages/salao/DivulgarSalao.jsx'
 import PagamentoPix from './pages/salao/PagamentoPix.jsx'
 import HorariosDeTrabalho from './pages/salao/HorariosDeTrabalho.jsx'
 import ServicosDoSalao from './pages/salao/Servicos.jsx'
@@ -100,6 +101,7 @@ const rotas = createBrowserRouter(
         <Route path="configuracoes/horarios" element={<HorariosDeTrabalho />} />
         <Route path="configuracoes/horarios-especiais" element={<HorariosEspeciais />} />
         <Route path="configuracoes/salao" element={<DadosDoSalao />} />
+        <Route path="configuracoes/divulgar" element={<DivulgarSalao />} />
         <Route path="configuracoes/pix" element={<PagamentoPix />} />
         <Route path="configuracoes/equipe" element={<Equipe />} />
         <Route path="configuracoes/equipe/novo" element={<FormularioDeProfissional />} />

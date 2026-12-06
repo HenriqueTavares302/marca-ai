@@ -6,7 +6,7 @@ import Esqueleto from './Esqueleto.jsx'
 import { formatarPreco } from '../utils/formatos.js'
 import { montarBrCode } from '../utils/pix.js'
 
-const QrCodePix = lazy(() => import('./QrCodePix.jsx'))
+const DesenhoDoQrCode = lazy(() => import('./QrCode.jsx'))
 
 function BlocoDoPix({ pix, valor, detalhe, txid, titulo = 'Falta pagar o Pix', rodape }) {
   const [copiado, setCopiado] = useState(false)
@@ -73,7 +73,7 @@ function BlocoDoPix({ pix, valor, detalhe, txid, titulo = 'Falta pagar o Pix', r
       <div className="flex flex-col items-center gap-2 pt-2">
         <p className="text-texto-suave">Ou leia o QR Code com outro aparelho:</p>
         <Suspense fallback={<Esqueleto classes="size-56" />}>
-          <QrCodePix texto={codigo} />
+          <DesenhoDoQrCode texto={codigo} rotulo="QR Code do Pix" />
         </Suspense>
       </div>
 

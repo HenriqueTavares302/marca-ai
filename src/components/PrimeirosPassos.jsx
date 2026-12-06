@@ -62,6 +62,13 @@ function PrimeirosPassos() {
           )
         })}
       </ol>
+      <p className="text-texto-suave">
+        Pronto? Divulgue o link para os clientes em{' '}
+        <Link to="/salao/configuracoes/divulgar" className="inline-flex min-h-12 items-center font-semibold text-principal underline underline-offset-4">
+          Ajustes → Divulgar o salão
+        </Link>
+        .
+      </p>
     </section>
   )
 }

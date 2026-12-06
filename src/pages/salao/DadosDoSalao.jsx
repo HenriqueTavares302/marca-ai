@@ -5,6 +5,7 @@ import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
 import Card from '../../components/Card.jsx'
+import DivulgarOSalao from '../../components/DivulgarOSalao.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import { buscarAvaliacoesParaAVitrine, buscarDadosDoSalao, salvarDadosDoSalao } from '../../data/consultas.js'
@@ -133,7 +134,7 @@ function DadosDoSalao() {
     buscarDadosDoSalao()
       .then((salao) => {
         if (!ativo) return
-        setDados({ ...salao, whatsapp: whatsappParaOFormulario(salao.whatsapp), mostrarAvaliacoesSalva: salao.mostrarAvaliacoes })
+        setDados({ ...salao, nomeSalvo: salao.nome, whatsapp: whatsappParaOFormulario(salao.whatsapp), mostrarAvaliacoesSalva: salao.mostrarAvaliacoes })
         setOpcoes({
           intervalo: opcoesDoIntervalo(salao.intervalo),
           antecedencia: opcoesDaAntecedencia(salao.antecedencia),
@@ -204,6 +205,7 @@ function DadosDoSalao() {
     setDados({
       ...dados,
       nome: campos.nome,
+      nomeSalvo: campos.nome,
       descricao: campos.descricao || '',
       endereco: campos.endereco || '',
       whatsapp: whatsappParaOFormulario(campos.whatsapp),
@@ -308,6 +310,7 @@ function DadosDoSalao() {
         <Card>
           <p className="font-medium">Link do salão</p>
           <p className="break-all text-texto-suave">{vitrine}</p>
+          <DivulgarOSalao nome={dados.nomeSalvo} link={vitrine} slug={slugDaEquipe()} />
           <Link
             to={caminhoDoSalao(slugDaEquipe())}
             className="inline-flex min-h-12 items-center gap-2 font-semibold text-principal underline underline-offset-4"

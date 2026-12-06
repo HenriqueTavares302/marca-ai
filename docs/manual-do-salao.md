@@ -53,6 +53,16 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Lista de espera (N)**: aparece quando alguém quer um horário num dia lotado. Se abrir uma vaga, avise pelo WhatsApp.
 - Os clientes que ligaram o lembrete no celular recebem a notificação **sozinhos**, 1 dia e 2 horas antes.
 
+## Divulgar o link do salão
+
+O link do salão leva o cliente direto para a vitrine, onde ele marca sozinho.
+
+- **Onde:** em **Ajustes → Divulgar o salão** (toda a equipe) ou em **Ajustes → Dados do salão**, no quadro **Link do salão** (só o dono).
+- **Compartilhar link** (no celular): abre a lista do celular para mandar pelo WhatsApp, Instagram e outros, com a mensagem **Agende seu horário no (nome do salão) pelo link:** e o link.
+- **Copiar link** (no computador): copia a mesma mensagem com o link e mostra **Link copiado**. Depois é só colar onde quiser.
+- **Mostrar QR Code:** mostra o QR Code grande, com o nome do salão embaixo. O cliente aponta a câmera do celular e abre a vitrine.
+- **Baixar imagem para imprimir:** guarda a imagem do QR Code com o nome e o link do salão, para imprimir e deixar no balcão ou no espelho. No celular, escolha **Salvar imagem** ou **Imprimir**.
+
 ## Avisos no celular para a equipe
 
 O celular avisa quando um cliente **agenda, remarca ou cancela pelo app** (vitrine, Meus agendamentos ou link), mesmo com o app fechado.
@@ -85,6 +95,7 @@ Na Agenda, toque em **Resumo**. Escolha **Hoje**, **Semana** ou **Mês**: fatura
 | Item | Para quê |
 |---|---|
 | **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp e as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar). |
+| **Divulgar o salão** | Compartilhar ou copiar o link do salão e mostrar ou baixar o QR Code. |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Equipe** (só o dono) | Cadastrar profissionais e mandar o convite por e-mail. |
 | **Horários de trabalho** | Os dias e as horas de cada um. O almoço é o espaço entre dois horários. |
@@ -103,7 +114,7 @@ Em **Serviços** fica o cardápio que o cliente vê (só o dono altera): preço,
 
 ## Salão novo: primeiros passos
 
-Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do salão**, **Serviços** e **Horários de trabalho** (e a **Equipe**, se tiver). Quando os três estiverem prontos, o quadro some, e o salão já recebe agendamentos pelo próprio link.
+Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do salão**, **Serviços** e **Horários de trabalho** (e a **Equipe**, se tiver). Quando os três estiverem prontos, o quadro some, e o salão já recebe agendamentos pelo próprio link. Para mandar o link aos clientes, use **Ajustes → Divulgar o salão**.
 
 ## Quando algo der errado
 
