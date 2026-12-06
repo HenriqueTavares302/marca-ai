@@ -271,7 +271,7 @@ function Agenda() {
     const pedida = params.get('data')
     return /^\d{4}-\d{2}-\d{2}$/.test(pedida || '') ? pedida : partesEmSaoPaulo(Date.now()).data
   })
-  const [soEu, setSoEu] = useState(() => !(location.state && location.state.todos))
+  const [soEu, setSoEu] = useState(() => !((location.state && location.state.todos) || params.get('todos') === '1'))
   const [versao, setVersao] = useState(0)
   const [recarga, setRecarga] = useState(0)
   const [versaoDaEquipe, setVersaoDaEquipe] = useState(0)

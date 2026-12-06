@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase.js'
+import { inscricaoDoAparelho } from './lembretes.js'
 
 const chave = 'marca-ai:sessao'
 const papeis = ['dono', 'profissional']
@@ -162,9 +163,24 @@ export function aoSairDaConta(funcao) {
   return () => data.subscription.unsubscribe()
 }
 
+async function desligarAvisosDesteAparelho() {
+  try {
+    const inscricao = await inscricaoDoAparelho()
+    if (!inscricao) return
+    await Promise.race([
+      supabase.rpc('desligar_avisos_da_equipe', { p_endpoint: inscricao.endpoint }),
+      new Promise((resolver) => setTimeout(resolver, 3000)),
+    ])
+  } catch {
+    return
+  }
+}
+
 export async function sair() {
   apagarCopia()
-  if (supabase) await encerrarNoSupabase()
+  if (!supabase) return
+  await desligarAvisosDesteAparelho()
+  await encerrarNoSupabase()
 }
 
 export async function pedirLinkDeSenha(email, token) {

@@ -53,6 +53,19 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Lista de espera (N)**: aparece quando alguém quer um horário num dia lotado. Se abrir uma vaga, avise pelo WhatsApp.
 - Os clientes que ligaram o lembrete no celular recebem a notificação **sozinhos**, 1 dia e 2 horas antes.
 
+## Avisos no celular para a equipe
+
+O celular avisa quando um cliente **agenda, remarca ou cancela pelo app** (vitrine, Meus agendamentos ou link), mesmo com o app fechado.
+
+- **Ligar:** em **Ajustes → Avisos no celular**, toque em **Receber avisos no celular** e depois em **Permitir**. Vale para o aparelho em que você ligou; dá para ligar em mais de um (até 5 por pessoa).
+- **Desligar:** no mesmo lugar, **Parar de receber neste aparelho**. Ao tocar em **Sair**, o aparelho também para de receber.
+- **Quem recebe:** o profissional do atendimento. Se o cliente remarcar para outro profissional, o anterior recebe **Saiu da sua agenda**.
+- **Avisos de todos os profissionais** (só o dono): ligado, o dono recebe também os avisos da equipe, com o nome de quem atende.
+- **O que o aviso diz:** só o tipo, o serviço, o dia e a hora, por exemplo **Novo agendamento: Corte masculino · sáb 12/12 10:00** ou **Cancelado: Corte masculino · sáb 12/12 10:00**. O nome e o celular do cliente nunca aparecem, porque o aviso fica na tela bloqueada. Tocar no aviso abre a Agenda naquele dia.
+- O que a equipe faz pelo balcão (agendar, cancelar, concluir) **não** gera aviso.
+- Profissional desativado ou que perdeu o acesso para de receber na hora.
+- **No iPhone:** os avisos só chegam com o app **instalado na tela de início** (iOS 16.4 ou mais novo). Abra o app pelo Safari, toque em **Compartilhar → Adicionar à Tela de Início**, abra pelo ícone novo, entre e só então ligue os avisos. No Android, funciona pelo Chrome ou pelo app instalado.
+
 ## Clientes
 
 <img src="imagens/08-clientes.png" alt="Lista de clientes com o celular e o último atendimento" width="240">
@@ -80,6 +93,7 @@ Na Agenda, toque em **Resumo**. Escolha **Hoje**, **Semana** ou **Mês**: fatura
 | **Galeria de trabalhos** | Fotos que aparecem na vitrine. |
 | **Pagamento pelo Pix** (só o dono) | Chave Pix, sinal e um QR Code de teste de R$ 1,00. |
 | **Ver como cliente** | Abre a vitrine do salão. |
+| **Avisos no celular** | Notificação quando um cliente agenda, remarca ou cancela pelo app. |
 
 ## Serviços
 
@@ -102,3 +116,4 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 | Marcou no horário errado | Abra o atendimento e cancele; depois agende de novo no horário certo. |
 | A profissional não recebeu o convite | Em **Equipe**, abra a profissional e toque em **Reenviar convite**. O link vale por 1 hora. |
 | O cliente pagou o Pix | Confira no app do banco e toque em **Marcar Pix como pago**. |
+| O aviso no celular não chega | Em **Ajustes → Avisos no celular**, confira se diz **Avisos ligados neste aparelho**. Se disser que as notificações estão bloqueadas, libere nas configurações do celular. No iPhone, o app precisa estar instalado na tela de início. Agendamentos feitos pelo balcão não geram aviso. |

@@ -22,6 +22,7 @@ Regras gerais:
 - **Código secreto:** ao agendar, o cliente recebe um código aleatório uma vez; o banco guarda só o hash SHA-256. Sem o código, ninguém vê nem mexe no agendamento pela vitrine.
 - **Funções `security definer`** sempre com `search_path = ''` e nomes completos; nenhuma função é liberada sem `grant` explícito.
 - **Tempo real:** um gatilho manda um aviso sem dados (`{"tipo": "agendamentos"}`, por exemplo) no canal privado do salão; a tela recarrega pelas consultas de sempre. Nenhuma tabela entra na publicação do Realtime.
+- **Avisos no celular da equipe (script 29):** o gatilho `avisar_equipe`, que roda no fim da transação, põe na fila `privado.avisos_da_equipe` um aviso quando o **cliente** agenda, remarca ou cancela (agendamento com código secreto, sem ninguém da equipe logado; o balcão não gera aviso). Recebem o profissional do atendimento, o anterior quando o cliente troca de profissional e o dono com `avisar_dono_de_todos`, só nos aparelhos de profissionais ativos do mesmo salão e da mesma conta. Depois que a gravação termina, o `pg_net` chama a função `lembretes` com `{"avisos": true}`, sem dado nenhum no corpo; ela pega a fila (`avisos_da_equipe_para_enviar`, só a chave secreta), envia e apaga os enviados e os aparelhos que o serviço de push recusar (410/404). Se a chamada falhar, o agendamento continua valendo e a rodada de 10 minutos da `lembretes` manda o que ficou. A equipe liga e desliga pelo próprio aparelho (`ligar_avisos_da_equipe`, `desligar_avisos_da_equipe`, `avisos_da_equipe_do_aparelho`); desativar o profissional ou trocar o login dele apaga os aparelhos. No máximo 300 avisos por salão por hora.
 
 ## Tabelas
 
@@ -29,7 +30,7 @@ Regras gerais:
 
 | Tabela | O que guarda |
 |---|---|
-| `salao` | Um por salão: link (`slug`), nome, descrição, endereço, WhatsApp, foto da capa (caminho no Storage), intervalo da agenda, antecedência mínima, até quando o cliente pode marcar (`prazo_para_agendar_dias`, 90 dias por padrão), prazo para cancelar, se a vitrine mostra a média das avaliações e os dados do Pix. |
+| `salao` | Um por salão: link (`slug`), nome, descrição, endereço, WhatsApp, foto da capa (caminho no Storage), intervalo da agenda, antecedência mínima, até quando o cliente pode marcar (`prazo_para_agendar_dias`, 90 dias por padrão), prazo para cancelar, se a vitrine mostra a média das avaliações, se o dono recebe os avisos de todos os profissionais (`avisar_dono_de_todos`) e os dados do Pix. |
 | `profissionais` | Equipe: nome, celular, foto, papel (`dono` ou `profissional`), ativo e o login ligado (`user_id`). |
 | `categorias` | Grupos do cardápio. |
 | `servicos` | Serviços: preço, tipo de preço (fixo, "a partir de", "sob consulta"), duração, ativo, ordem e prazo de retorno. |
@@ -56,6 +57,8 @@ Regras gerais:
 | `convites` | Convites da equipe. |
 | `envios_da_vitrine` | Controle contra agendamentos falsos (resumo da conexão, apagado depois de 1 dia). |
 | `codigos_da_conta` | Códigos dos agendamentos guardados na conta opcional do cliente. |
+| `aparelhos_da_equipe` | Celulares da equipe que recebem avisos (até 5 por pessoa), ligados ao profissional e à conta. |
+| `avisos_da_equipe` | Fila dos avisos para a equipe: título, texto e link da Agenda, sem nome nem celular do cliente; sai depois de enviado, de 3 tentativas ou de 1 dia. |
 
 ## Restrições importantes
 
@@ -100,6 +103,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `26_varios_saloes` | Vários salões: criar salão, link próprio e regras do salão (#48). |
 | `27_avaliacoes_na_vitrine` | Média das avaliações na vitrine, ligada pelo dono (#65). |
 | `28_prazo_para_agendar` | Até quando o cliente pode marcar, de 1 semana a 1 ano, escolhido pelo dono. |
+| `29_avisos_para_a_equipe` | Avisos no celular da equipe quando o cliente agenda, remarca ou cancela pelo app. |
 
 ## Fuso e datas
 

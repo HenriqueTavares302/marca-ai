@@ -349,3 +349,4 @@ export {
   pedirAvaliacao,
 } from './avaliacoes.js'
 export { cancelarConvite, convidarProfissional, listarEquipe, salvarProfissional } from './equipe.js'
+export { buscarAvisosDaEquipe, desligarAvisosDaEquipe, ligarAvisosDaEquipe, salvarAvisosDeTodos } from './avisosDaEquipe.js'

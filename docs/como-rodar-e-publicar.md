@@ -31,7 +31,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `17_agendar_lembretes.sql` | Depois de publicar a função `lembretes` (item 4), ligar as extensões `pg_cron` e `pg_net` (**Database → Extensions**) e criar no **Vault** os segredos `lembretes_url` (endereço da função) e `lembretes_segredo` (32 letras ou mais, o mesmo valor do secret `LEMBRETES_SEGREDO`). |
 | `18` | Sempre. |
 | `19_galeria.sql` | Antes, crie em **Storage** o bucket `galeria`: público, até 1 MB por arquivo, só `image/webp` e `image/jpeg`. |
-| `20` a `26` | Sempre. |
+| `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17`; sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
 
@@ -53,7 +53,7 @@ São quatro, em `supabase/functions/`:
 | `agendar` | Agendamento e lista de espera da vitrine, com a verificação contra robôs. |
 | `convidar` | Convite da equipe pelo app. |
 | `conta` | Apagar a conta do cliente. |
-| `lembretes` | Notificações de lembrete e de vaga na lista de espera, e limpeza de fotos soltas. Chamada a cada 10 minutos pelo `pg_cron`. |
+| `lembretes` | Notificações de lembrete e de vaga na lista de espera, avisos para a equipe e limpeza de fotos soltas. Chamada a cada 10 minutos pelo `pg_cron` e, desde o script 29, pelo banco logo depois que um cliente agenda, remarca ou cancela (com os mesmos `lembretes_url` e `lembretes_segredo` do Vault). |
 
 Publique cada uma com:
 

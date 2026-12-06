@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, Images, LogOut, QrCode, Smartphone, SquarePen, Store, UsersRound } from 'lucide-react'
+import AvisosNoCelular from '../../components/AvisosNoCelular.jsx'
 import Botao from '../../components/Botao.jsx'
 import Creditos from '../../components/Creditos.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
@@ -121,6 +122,8 @@ function Configuracoes() {
           )}
         </ul>
       </nav>
+
+      <AvisosNoCelular dono={papelLogado() === 'dono'} />
 
       <PainelParaInstalar aberto={instalarAberto} aoFechar={() => setInstalarAberto(false)} area="salao" />
 

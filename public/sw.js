@@ -102,9 +102,11 @@ self.addEventListener('fetch', (evento) => {
 })
 
 const formatoDoEndereco = /^\/[a-z0-9]+(-[a-z0-9]+)*\/meus-agendamentos$/
+const formatoDaAgenda = /^\/salao\?data=\d{4}-\d{2}-\d{2}(&todos=1)?$/
 
 function enderecoDaNotificacao(url) {
-  return typeof url === 'string' && url.length <= 80 && formatoDoEndereco.test(url) ? url : '/meus-agendamentos'
+  if (typeof url !== 'string' || url.length > 80) return '/meus-agendamentos'
+  return formatoDoEndereco.test(url) || formatoDaAgenda.test(url) ? url : '/meus-agendamentos'
 }
 
 self.addEventListener('push', (evento) => {

@@ -650,6 +650,9 @@ insert into pg_temp.ataques values
   ('retornos_para_avisar', 'equipe', 'sem_dados', $c$select to_jsonb(public.retornos_para_avisar()::text)$c$),
   ('equipe_do_salao', 'equipe', 'sem_dados', $c$select to_jsonb(public.equipe_do_salao()::text)$c$),
   ('avaliacoes_para_a_vitrine', 'equipe', 'sem_dados', $c$select to_jsonb(public.avaliacoes_para_a_vitrine()::text)$c$),
+  ('ligar_avisos_da_equipe', 'equipe', 'sem_dados', $c$select to_jsonb(public.ligar_avisos_da_equipe('https://fcm.googleapis.com/fcm/send/invasor-avisos', repeat('I', 87), repeat('i', 22))::text)$c$),
+  ('desligar_avisos_da_equipe', 'equipe', 'sem_dados', $c$select to_jsonb(public.desligar_avisos_da_equipe('https://fcm.googleapis.com/fcm/send/bexemplo')::text)$c$),
+  ('avisos_da_equipe_do_aparelho', 'equipe', 'sem_dados', $c$select to_jsonb(public.avisos_da_equipe_do_aparelho('https://fcm.googleapis.com/fcm/send/bexemplo')::text)$c$),
   ('salvar_pix', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_pix(false, null, null, null, null, 'inteiro', null)::text)$c$),
   ('atendi_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.atendi_cliente({cliente}))$c$),
   ('vejo_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.vejo_cliente({cliente}))$c$),
@@ -745,7 +748,8 @@ select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica
       and not has_function_privilege('authenticated', p.oid, 'execute')
       and p.proname not in (select funcao from pg_temp.ataques)
       and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
-        'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes')
+        'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes',
+        'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe')
   ),
   (select string_agg(p.proname, ', ') from pg_proc p
    where p.pronamespace = 'public'::regnamespace
@@ -753,7 +757,8 @@ select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica
      and not has_function_privilege('authenticated', p.oid, 'execute')
      and p.proname not in (select funcao from pg_temp.ataques)
      and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
-       'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes')));
+       'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes',
+       'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe')));
 
 
 select pg_temp.confere('--- CADA SALÃO NO PRÓPRIO SALÃO', true);
