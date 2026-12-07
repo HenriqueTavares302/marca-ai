@@ -36,6 +36,12 @@ O cliente abre o link do salão, vê os serviços com preço e marca o horário 
   <img src="docs/imagens/07-servicos-do-salao.png" alt="Cardápio do salão para editar, com a ordem e o botão Novo serviço" width="200">
   <img src="docs/imagens/08-clientes.png" alt="Lista de clientes com o celular e o último atendimento" width="200">
   <img src="docs/imagens/09-configuracoes.png" alt="Menu de Ajustes do salão" width="200">
+  <img src="docs/imagens/10-despesas.png" alt="Despesas do mês com o total, a lista e as despesas que se repetem" width="200">
+  <img src="docs/imagens/11-caixa.png" alt="Resumo da semana com o Caixa do salão: entradas, saídas e saldo" width="200">
+  <img src="docs/imagens/12-comissoes.png" alt="Comissões do mês por profissional, com atendimentos, total cobrado e comissão" width="200">
+  <img src="docs/imagens/13-editar.png" alt="Editar atendimento com o valor, Preço da tabela, Cortesia e A combinar, e os serviços" width="200">
+  <img src="docs/imagens/14-qrcode.png" alt="QR Code do salão com o nome, o link e o botão para baixar a imagem" width="200">
+  <img src="docs/imagens/15-regras.png" alt="Regras do agendamento: intervalo dos horários, antecedência, até quando o cliente marca e prazo para cancelar" width="200">
 </p>
 
 ## Tecnologias
