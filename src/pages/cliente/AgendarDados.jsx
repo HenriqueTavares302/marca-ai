@@ -215,7 +215,7 @@ function AgendarDados() {
           valor={observacao}
           aoMudar={setObservacao}
           ajuda={observacao.length + ' de ' + limiteDaObservacao + ' caracteres'}
-          placeholder="Ex.: alergia, cabelo com química, preferência de corte"
+          placeholder="Se necessário, escreva uma observação aqui."
           opcional
           multilinha
           limite={limiteDaObservacao}
