@@ -55,7 +55,7 @@ import {
   preencherEscolhaComAgendamento,
   profissionaisQueFazemTudo,
 } from '../../utils/agendamento.js'
-import { formatarDataLonga, formatarDuracao, linkDoWhatsapp } from '../../utils/formatos.js'
+import { formatarDataLonga, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { mensagemParaOSalao } from '../../utils/mensagens.js'
 import { mensagemDoErroDaAvaliacao, nomeDaNota, podeSerAvaliado } from '../../utils/avaliacao.js'
@@ -159,6 +159,17 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
           {quando.horas} · {formatarDuracao(agendamento.servicos.reduce((total, item) => total + item.duracao_min, 0))}
         </span>
       </p>
+      {agendamento.valor_a_combinar ? (
+        <p>
+          Valor: <span className="font-semibold">a combinar</span>
+        </p>
+      ) : (
+        typeof agendamento.valor_combinado === 'number' && (
+          <p>
+            Valor: <span className="font-semibold">{formatarPreco(agendamento.valor_combinado)}</span>
+          </p>
+        )
+      )}
 
       <VerPix agendamento={agendamento} />
 

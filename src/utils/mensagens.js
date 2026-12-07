@@ -207,3 +207,12 @@ export function mensagemDosProximosHorarios({ nomeDoCliente, salao, horarios, li
   linhas.push(...linhasDosHorarios(horarios))
   return linhas.concat(rodapeDoSalao(salao, 'Para agendar das próximas vezes: ', linkDaVitrine)).join('\n')
 }
+
+export function mensagemDaEdicaoPelaEquipe({ nomeDoCliente, salao, inicio, fim, servicos, valor, mudou, linkDaVitrine }) {
+  const linhas = ['Olá, ' + primeiroNome(nomeDoCliente) + '! Seu horário no ' + salao.nome + ' de ' + diaEHora(inicio) + ' foi atualizado:']
+  if (mudou.includes('servicos') && servicos.length > 0) linhas.push('- Serviços: ' + servicos.join(' + '))
+  if (mudou.includes('duracao')) linhas.push('- Termina às ' + partesEmSaoPaulo(fim).hora)
+  if (mudou.includes('valor') || mudou.includes('servicos')) linhas.push('- Valor: ' + valor)
+  if (mudou.includes('pix_removido')) linhas.push('- Pagamento: no salão')
+  return linhas.concat(rodapeDoSalao(salao, 'Se precisar de outro horário: ', linkDaVitrine)).join('\n')
+}

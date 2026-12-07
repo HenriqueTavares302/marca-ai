@@ -61,7 +61,9 @@ Toque em **Agendar N vezes**. A Agenda avisa quantos foram marcados e quantas da
 Toque no atendimento na Agenda para abrir os detalhes:
 
 - **Ligar** e **WhatsApp** falam com o cliente.
-- **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito).
+- **Confirmar pelo WhatsApp**: manda a confirmação do horário, com o endereço e o link do salão. Num agendamento que repete, a mensagem traz os próximos horários. Aparece nos agendamentos que ainda vão acontecer, se o cliente tiver celular.
+- **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito). Se o valor estava "a combinar", o campo vem vazio para você digitar.
+- **Editar**: veja [Editar um agendamento](#editar-um-agendamento).
 - **Faltou**: o cliente não veio.
 - **Remarcar**: escolha o novo dia, a nova hora e, se você é o dono, outro profissional. Toque em **Ver como fica** para conferir antes. Se o horário novo estiver ocupado ou bloqueado, o app avisa; se for fora do expediente, pergunta se é para marcar mesmo assim.
 - **Repetir**: marca as próximas vezes (veja "Cliente que vem sempre no mesmo dia e horário").
@@ -74,6 +76,37 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Adicionar foto à galeria**: só com a autorização do cliente.
 - **Pedir avaliação pelo WhatsApp**: manda o link para o cliente dar a nota.
 - **Pix:** **Mostrar Pix** e **Marcar Pix como pago** (só o dono) quando o cliente escolheu pagar pelo app.
+
+## Editar um agendamento
+
+Abra o atendimento e toque em **Editar**. Dá para editar agendados e concluídos. O dono edita qualquer agendamento; o profissional, só os da própria agenda.
+
+**Mudar o preço (o mais rápido):** toque no **Total**. O campo do valor já abre com o cursor e o teclado de números, e mostra o preço da tabela embaixo. Digite o valor e toque em **Salvar**.
+
+- **Desconto ou valor a mais:** digite o valor. O valor digitado continua valendo se você remarcar, mudar os serviços ou repetir.
+- **Cortesia (R$ 0,00):** conta como atendimento, mas não entra no caixa e não dá comissão.
+- **A combinar:** deixe o valor em branco. A Agenda e o cliente veem "a combinar"; ao **Concluir**, o app pede o valor.
+- **Preço da tabela:** volta a seguir o preço dos serviços.
+- O valor vai de R$ 0,00 a R$ 100.000. Valor negativo não é aceito.
+
+**Serviços:** **Acrescentar serviço** mostra só os serviços do profissional; o **X** tira um serviço (pelo menos um fica). Para trocar, tire um e acrescente outro. O app mostra a duração e a hora em que termina:
+
+- Se passar por cima de outro horário ou de um bloqueio, avisa e não deixa salvar.
+- Se passar do horário de trabalho, pergunta se é para salvar mesmo assim.
+- Os serviços que já estavam ficam com o preço que foi marcado; o novo entra com o preço de hoje.
+- Num concluído, o horário não muda.
+
+**Cliente:** **Trocar o cliente** busca entre os clientes cadastrados. **Corrigir nome ou celular** muda a ficha do cliente (e todos os agendamentos dele). O atendimento que o cliente já avaliou não troca de cliente.
+
+**Observação:** até 200 letras.
+
+**Dia, hora ou profissional:** toque em **Mudar dia, hora ou profissional**, que abre o **Remarcar**.
+
+**Concluído:** mudar o valor acerta o Faturamento, o Caixa e a comissão, com o percentual do dia em que foi concluído. Se a comissão já foi paga, o dono desfaz o pagamento antes.
+
+**Pix:** se o cliente já pagou pelo Pix, o app avisa e pergunta antes de mudar o valor; a diferença é acertada no salão. Se o Pix não foi pago e o valor vira cortesia ou "a combinar", o Pix deixa de ser cobrado e o pagamento passa para "no salão".
+
+**Avisar o cliente:** depois de salvar um agendamento que ainda vai acontecer, o aviso traz **Avisar pelo WhatsApp** com o que mudou (serviços, hora em que termina e valor). Se você trocou o cliente, a mensagem é a confirmação para o cliente novo. Quem agendou pelo link vê a mudança em **Meus agendamentos**, com a linha **Valor** quando o valor foi combinado.
 
 ## Avisar os clientes
 
@@ -214,7 +247,8 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 | O cliente não aparece em Aniversariantes | A lista mostra só hoje e os próximos 7 dias. O profissional vê só os clientes que atendeu ou cadastrou. Confira o aniversário na ficha. |
 | Nenhuma data da repetição está livre | Mude o horário ou a frequência. Para folgas e fora do expediente, marque **Marcar mesmo assim**. |
 | A profissional não recebeu o convite | Em **Equipe**, abra a profissional e toque em **Reenviar convite**. O link vale por 1 hora. |
-| "A comissão deste atendimento já foi paga" | Para mudar o status, o dono desfaz o pagamento em **Ajustes → Comissões → Pagamentos**. |
+| "A comissão deste atendimento já foi paga" | Para mudar o status, o valor ou os serviços, o dono desfaz o pagamento em **Ajustes → Comissões → Pagamentos**. |
+| "Não cabe" ao acrescentar um serviço | O atendimento passaria por cima de outro horário ou de um bloqueio. Tire um serviço ou toque em **Mudar dia, hora ou profissional**. |
 | A comissão aparece R$ 0,00 | Confira em **Equipe → Mudar comissão** se o profissional tem percentual. "Concluído antes das comissões" não muda. |
 | O cliente pagou o Pix | Confira no app do banco e toque em **Marcar Pix como pago**. |
 | O aviso no celular não chega | Em **Ajustes → Avisos no celular**, confira se diz **Avisos ligados neste aparelho**. Se disser que as notificações estão bloqueadas, libere nas configurações do celular. No iPhone, o app precisa estar instalado na tela de início. Agendamentos feitos pelo balcão não geram aviso. |

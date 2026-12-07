@@ -8,7 +8,9 @@ import {
   ImagePlus,
   MessageCircle,
   MessageSquareText,
+  Pencil,
   Phone,
+  Send,
   QrCode,
   Repeat,
   RotateCcw,
@@ -22,6 +24,7 @@ import CampoTexto from './CampoTexto.jsx'
 import ChipDeStatus from './ChipDeStatus.jsx'
 import ChipDoPix from './ChipDoPix.jsx'
 import Dialogo from './Dialogo.jsx'
+import EditarAgendamento from './EditarAgendamento.jsx'
 import FichaDoAtendimento from './FichaDoAtendimento.jsx'
 import MensagemErro from './MensagemErro.jsx'
 import OpcaoDeEscolha from './OpcaoDeEscolha.jsx'
@@ -33,6 +36,7 @@ import {
   atualizarStatusAgendamento,
   buscarPixDoSalao,
   cancelarEsteEOsProximos,
+  listarProximosDaSerie,
   marcarPixPago,
 } from '../data/consultas.js'
 import { linkDaVitrine } from '../lib/salao.js'
@@ -40,8 +44,11 @@ import { textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../utils/
 import { apenasDigitosDoCelular, formatarCelular } from '../utils/cliente.js'
 import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
 import { partesEmSaoPaulo } from '../utils/fuso.js'
+import { nomeDoItem, textoDoResultadoDaEdicao } from '../utils/edicao.js'
 import {
+  mensagemDaEdicaoPelaEquipe,
   mensagemDeCancelamentoPelaEquipe,
+  mensagemDeConfirmacaoDoBalcao,
   mensagemDeRemarcacaoPelaEquipe,
   mensagemDosProximosHorarios,
   mensagemParaOCliente,
@@ -64,6 +71,46 @@ function recebeFoto(agendamento) {
   return papelLogado() === 'dono' || agendamento.profissional_id === profissionalLogado()
 }
 
+function podeEditar(agendamento) {
+  if (agendamento.status !== 'agendado' && agendamento.status !== 'concluido') return false
+  return papelLogado() === 'dono' || agendamento.profissional_id === profissionalLogado()
+}
+
+function mensagemDeConfirmacao(agendamento, salao, proximos) {
+  return mensagemDeConfirmacaoDoBalcao({
+    nomeDoCliente: agendamento.cliente.nome,
+    salao,
+    inicio: agendamento.inicio,
+    servicos: agendamento.servicos.map(nomeDoItem),
+    linkDaVitrine: linkDaVitrine(),
+    proximos,
+  })
+}
+
+function useProximosDaSerie(agendamento, ativo) {
+  const [lidos, setLidos] = useState({ id: null, lista: [] })
+  const serieId = agendamento.serie_id
+  const inicio = agendamento.inicio
+  const chave = ativo && serieId ? agendamento.id + ':' + inicio : null
+
+  useEffect(() => {
+    if (!chave) return
+    let valido = true
+    listarProximosDaSerie({ serie_id: serieId, inicio })
+      .then((lista) => {
+        if (valido) setLidos({ id: chave, lista })
+      })
+      .catch(() => {
+        if (valido) setLidos({ id: chave, lista: [] })
+      })
+    return () => {
+      valido = false
+    }
+  }, [chave, serieId, inicio])
+
+  return chave && lidos.id === chave ? lidos.lista : []
+}
+
 function formatarDuracaoDoAtendimento(agendamento) {
   return formatarDuracao(Math.round((new Date(agendamento.fim) - new Date(agendamento.inicio)) / 60000))
 }
@@ -80,6 +127,7 @@ function DetalheDoAtendimento({
   aoPedirCancelamento,
   aoPedirRemarcacao,
   aoPedirRepeticao,
+  aoPedirEdicao,
   aoRemoverDaAgenda,
   aoMarcarPix,
   aoMostrarPix,
@@ -88,6 +136,9 @@ function DetalheDoAtendimento({
   const telefone = agendamento.cliente.telefone ? apenasDigitosDoCelular(agendamento.cliente.telefone) : ''
   const mensagem = mensagemParaOCliente(agendamento, salao.nome)
   const valor = valorDoAgendamento(agendamento)
+  const editavel = podeEditar(agendamento)
+  const confirmavel = Boolean(telefone) && podeRemarcar(agendamento)
+  const proximos = useProximosDaSerie(agendamento, confirmavel)
 
   return (
     <div className="flex flex-col gap-4">
@@ -127,6 +178,16 @@ function DetalheDoAtendimento({
             </Botao>
           </div>
           <p className="text-center text-texto-suave">{formatarCelular(telefone)}</p>
+          {confirmavel && (
+            <Botao
+              variante="secundario"
+              larguraTotal
+              linkExterno={linkDoWhatsapp('55' + telefone, mensagemDeConfirmacao(agendamento, salao, proximos))}
+            >
+              <Send className="size-5" aria-hidden="true" />
+              Confirmar pelo WhatsApp
+            </Botao>
+          )}
         </>
       ) : (
         <p className="text-texto-suave">
@@ -149,9 +210,26 @@ function DetalheDoAtendimento({
             <PrecoDoServico tipoPreco={tipoDoPrecoGuardado(item)} preco={item.preco} />
           </li>
         ))}
-        <li className="flex items-start justify-between gap-3 py-2">
-          <span className="font-semibold">Total</span>
-          <span className="text-right font-semibold">{textoDoValor(valor)}</span>
+        <li>
+          {editavel ? (
+            <button
+              type="button"
+              onClick={() => aoPedirEdicao(true)}
+              aria-label={'Total: ' + textoDoValor(valor) + '. Mudar o valor'}
+              className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left"
+            >
+              <span className="font-semibold">Total</span>
+              <span className="flex items-center gap-2 text-right font-semibold text-principal">
+                {textoDoValor(valor)}
+                <Pencil className="size-5 shrink-0" aria-hidden="true" />
+              </span>
+            </button>
+          ) : (
+            <div className="flex items-start justify-between gap-3 py-2">
+              <span className="font-semibold">Total</span>
+              <span className="text-right font-semibold">{textoDoValor(valor)}</span>
+            </div>
+          )}
         </li>
       </ul>
 
@@ -205,6 +283,13 @@ function DetalheDoAtendimento({
             <span className="font-semibold">Observação:</span> {agendamento.observacoes}
           </span>
         </p>
+      )}
+
+      {editavel && (
+        <Botao variante="secundario" larguraTotal aoClicar={() => aoPedirEdicao(false)}>
+          <Pencil className="size-5" aria-hidden="true" />
+          Editar
+        </Botao>
       )}
 
       {agendamento.status === 'agendado' && (
@@ -274,6 +359,8 @@ function DetalheDoAtendimento({
 }
 
 function avisoDoValor(agendamento) {
+  if (agendamento.valor_a_combinar) return 'Valor a combinar: digite o valor cobrado.'
+  if (typeof agendamento.valor_combinado === 'number') return ''
   if (agendamento.servicos.length === 0) return 'Agendamento sem serviço: digite o valor cobrado.'
   if (agendamento.servicos.some((item) => item.preco === null)) {
     return 'Tem serviço sob consulta: digite o valor combinado.'
@@ -424,12 +511,43 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
   const [remarcando, setRemarcando] = useState(false)
   const [repetindo, setRepetindo] = useState(false)
   const [cancelarProximos, setCancelarProximos] = useState(false)
+  const [editando, setEditando] = useState(null)
   const aberto = agendamento && salao ? agendamento : null
 
-  function avisoPeloWhatsapp(mensagem) {
-    const telefone = aberto.cliente.telefone ? apenasDigitosDoCelular(aberto.cliente.telefone) : ''
+  function avisoPeloWhatsapp(mensagem, cliente = aberto.cliente) {
+    const telefone = cliente.telefone ? apenasDigitosDoCelular(cliente.telefone) : ''
     if (!telefone) return null
     return { texto: 'Avisar pelo WhatsApp', endereco: linkDoWhatsapp('55' + telefone, mensagem) }
+  }
+
+  function avisoDaEdicao(mudou, novo) {
+    if (!novo || !podeRemarcar(novo)) return null
+    if (mudou.includes('cliente')) return avisoPeloWhatsapp(mensagemDeConfirmacao(novo, salao, []), novo.cliente)
+    if (!['servicos', 'duracao', 'valor', 'pix_removido'].some((item) => mudou.includes(item))) return null
+    return avisoPeloWhatsapp(
+      mensagemDaEdicaoPelaEquipe({
+        nomeDoCliente: novo.cliente.nome,
+        salao,
+        inicio: novo.inicio,
+        fim: novo.fim,
+        servicos: novo.servicos.map(nomeDoItem),
+        valor: textoDoValor(valorDoAgendamento(novo)),
+        mudou,
+        linkDaVitrine: linkDaVitrine(),
+      }),
+      novo.cliente,
+    )
+  }
+
+  function aoEditar({ mudou, agendamento: novo }) {
+    setEditando(null)
+    const soCorrigiu = mudou.length === 1 && mudou[0] === 'cliente_corrigido'
+    aoMudar({
+      erro: false,
+      mensagem: soCorrigiu ? 'Cliente corrigido.' : textoDoResultadoDaEdicao(mudou.filter((item) => item !== 'cliente_corrigido')),
+      status: 'editado',
+      link: avisoDaEdicao(mudou, novo),
+    })
   }
 
   function aoRemarcar(resultado) {
@@ -576,6 +694,7 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
       }}
       aoPedirRemarcacao={() => setRemarcando(true)}
       aoPedirRepeticao={() => setRepetindo(true)}
+      aoPedirEdicao={(focarValor) => setEditando({ focarValor })}
       aoRemoverDaAgenda={aoRemoverDaAgenda}
       aoMarcarPix={marcarPix}
       aoMostrarPix={mostrarPix}
@@ -633,6 +752,21 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
                 recebimento,
               )
             }
+          />
+        )}
+      </Dialogo>
+
+      <Dialogo aberto={Boolean(editando) && Boolean(aberto)} titulo="Editar atendimento" aoFechar={() => setEditando(null)}>
+        {editando && aberto && (
+          <EditarAgendamento
+            agendamento={aberto}
+            focarValor={editando.focarValor}
+            aoVoltar={() => setEditando(null)}
+            aoRemarcar={() => {
+              setEditando(null)
+              setRemarcando(true)
+            }}
+            aoPronto={aoEditar}
           />
         )}
       </Dialogo>

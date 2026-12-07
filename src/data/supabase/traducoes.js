@@ -154,6 +154,8 @@ export function traduzirAgendamento(resposta, vitrine) {
     fim: resposta.fim,
     status: resposta.status,
     valor_total: numeroOuNulo(resposta.valor_total),
+    valor_combinado: numeroOuNulo(resposta.valor_combinado),
+    valor_a_combinar: resposta.valor_a_combinar === true,
     forma_pagamento: resposta.forma_pagamento,
     pago: resposta.pago === true,
     valor_pix: numeroOuNulo(resposta.valor_pix),

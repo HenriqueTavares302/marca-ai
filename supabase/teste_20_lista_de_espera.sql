@@ -446,7 +446,7 @@ select pg_temp.guarde('aviso', (select a from jsonb_array_elements(pg_temp.aviso
 select pg_temp.confere('quando abre vaga, avisa', pg_temp.lido('aviso') is not null);
 select pg_temp.confere('o aviso traz o dia escrito e o salão, sem nome nem celular',
   (select valor from pg_temp.guardado where chave = 'aviso') ->> 'dia' ~ '^(domingo|segunda|terça|quarta|quinta|sexta|sábado), [0-9]{2}/[0-9]{2}$'
-  and (select valor from pg_temp.guardado where chave = 'aviso') ->> 'salao' = (select nome from public.salao)
+  and (select valor from pg_temp.guardado where chave = 'aviso') ->> 'salao' = (select nome from public.salao where id = '00000000-0000-4000-8000-000000000001')
   and (select array_agg(k order by k) from jsonb_object_keys((select valor from pg_temp.guardado where chave = 'aviso')) k)
     = array['auth', 'dia', 'endpoint', 'id', 'p256dh', 'salao', 'slug']);
 select pg_temp.confere('na rodada seguinte não repete', not pg_temp.avisa(pg_temp.id_da('push')));

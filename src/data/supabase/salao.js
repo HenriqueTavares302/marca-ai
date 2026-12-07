@@ -19,7 +19,7 @@ import { traduzirDias, traduzirHorariosLivres } from './traducoes.js'
 import { buscarVitrine, limparCacheDaVitrine } from './vitrine.js'
 
 export const colunasDoAgendamento =
-  'id, cliente_id, profissional_id, inicio, fim, status, valor_total, forma_pagamento, pago, valor_pix, forma_recebida, observacoes, criado_em, serie_id, ' +
+  'id, cliente_id, profissional_id, inicio, fim, status, valor_total, valor_combinado, valor_a_combinar, forma_pagamento, pago, valor_pix, forma_recebida, observacoes, criado_em, serie_id, ' +
   'serie:series(frequencia), ' +
   'cliente:clientes(id, nome, telefone, aniversario_dia, aniversario_mes, removido_em), itens:agendamento_servicos(servico_id, variacao_id, preco, duracao_min)'
 
@@ -102,6 +102,8 @@ function completarAgendamento(agendamento, catalogo) {
     fim: agendamento.fim,
     status: agendamento.status,
     valor_total: numeroOuNulo(agendamento.valor_total),
+    valor_combinado: numeroOuNulo(agendamento.valor_combinado),
+    valor_a_combinar: agendamento.valor_a_combinar === true,
     forma_pagamento: agendamento.forma_pagamento,
     pago: agendamento.pago,
     valor_pix: numeroOuNulo(agendamento.valor_pix),
@@ -265,6 +267,56 @@ export async function atualizarStatusAgendamento(id, novoStatus, recebimento = n
   const catalogo = await lerCatalogoDoSalao()
   const [agendamento] = await lerAgendamentos((q) => q.eq('id', id))
   return { agendamento: agendamento ? completarAgendamento(agendamento, catalogo) : null }
+}
+
+function itensParaOBanco(itens) {
+  return itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id || null }))
+}
+
+export async function previaDaEdicao(agendamentoId, itens) {
+  const resultado = await executar((c) =>
+    c.rpc('previa_da_edicao', { p_agendamento_id: agendamentoId, p_itens: itens ? itensParaOBanco(itens) : null }),
+  )
+  if (resultado.erro) return { erro: resultado.erro }
+  const dados = resultado.dados || {}
+  return {
+    itens: (Array.isArray(dados.itens) ? dados.itens : []).map((item) => ({ ...item, preco: numeroOuNulo(item.preco) })),
+    duracaoMin: Number(dados.duracao_min) || 0,
+    fim: dados.fim,
+    precoDaTabela: numeroOuNulo(dados.preco_da_tabela),
+    temConsulta: dados.tem_consulta === true,
+    situacao: dados.situacao || 'livre',
+  }
+}
+
+export async function editarAgendamento(agendamentoId, dados, marcarFora = false) {
+  const pedido = {}
+  if (dados.itens) pedido.itens = itensParaOBanco(dados.itens)
+  if ('valor' in dados) pedido.valor = dados.valor === 'tabela' ? 'tabela' : dados.valor === null ? null : Number(dados.valor)
+  if ('clienteId' in dados) pedido.cliente_id = dados.clienteId
+  if ('observacoes' in dados) pedido.observacoes = dados.observacoes
+  const resultado = await executar((c) =>
+    c.rpc('editar_agendamento', { p_agendamento_id: agendamentoId, p_dados: pedido, p_marcar_fora: Boolean(marcarFora) }),
+  )
+  if (resultado.erro) return { erro: resultado.erro }
+  const mudou = Array.isArray(resultado.dados && resultado.dados.mudou) ? resultado.dados.mudou : []
+  const catalogo = await lerCatalogoDoSalao()
+  const [agendamento] = await lerAgendamentos((q) => q.eq('id', agendamentoId))
+  return { mudou, agendamento: agendamento ? completarAgendamento(agendamento, catalogo) : null }
+}
+
+export async function listarProximosDaSerie(agendamento) {
+  if (!agendamento.serie_id) return []
+  const linhas = await ler((c) =>
+    c
+      .from('agendamentos')
+      .select('inicio')
+      .eq('serie_id', agendamento.serie_id)
+      .eq('status', 'agendado')
+      .gt('inicio', agendamento.inicio)
+      .order('inicio'),
+  )
+  return linhas.map((linha) => linha.inicio)
 }
 
 const colunasDaFicha =

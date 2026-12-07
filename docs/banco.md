@@ -54,7 +54,7 @@ Regras gerais:
 | `horarios_especiais` | Intervalos de um dia específico, no lugar do horário da semana. |
 | `bloqueios` | Folgas, férias e compromissos. |
 | `clientes` | Nome, celular (único por salão, pode ficar vazio), observações (só a equipe vê), aniversário (dia e mês, opcional) e marcas de remoção. |
-| `agendamentos` | Horário, profissional, cliente, status (agendado, concluído, faltou, cancelado), valores, forma de pagamento, Pix, o hash do código secreto e a série (`serie_id`), quando repete. |
+| `agendamentos` | Horário, profissional, cliente, status (agendado, concluído, faltou, cancelado), valores, o valor combinado à mão (`valor_combinado`) ou "a combinar" (`valor_a_combinar`), forma de pagamento, Pix, o hash do código secreto e a série (`serie_id`), quando repete. |
 | `series` | Agendamentos que repetem: o salão e a frequência. As datas são os agendamentos com o mesmo `serie_id`. |
 | `agendamento_servicos` | Os serviços de cada agendamento, com o preço da época. |
 | `fichas_do_atendimento` | Como foi feito, coloração e observações de cada atendimento. |
@@ -88,6 +88,7 @@ Regras gerais:
 - O salão nunca fica sem dono ativo.
 - Link do salão de 3 a 60 letras, fora da lista de links reservados; WhatsApp `55` + DDD + número; foto da capa só do Storage do próprio salão.
 - Comissão: percentual de 0 a 100 com até 2 casas; uma regra por profissional e serviço (o padrão é a regra sem serviço). Só atendimento concluído gera comissão, sobre o valor cobrado, dividido entre os serviços pelo preço guardado. Atendimento de comissão já paga não muda de status, valor ou profissional pela equipe até o dono desfazer o pagamento. O profissional só lê as próprias comissões.
+- Valor combinado: de R$ 0,00 (cortesia) a R$ 100.000, com até 2 casas; nunca junto com "a combinar". Enquanto o atendimento está agendado, um gatilho mantém o `valor_total` igual ao combinado (vazio quando é "a combinar"), também ao remarcar, voltar para agendado e repetir. Editar um concluído muda o `valor_total` (Faturamento e Caixa) e recalcula a comissão com os percentuais do dia em que foi concluído.
 - `salao_prazo_para_agendar`: o cliente marca até 7, 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 ou 365 dias à frente. O banco confere esse prazo em todo pedido do cliente (dias e horários livres, agendar, remarcar e lista de espera), também chamando a API direto; o balcão vai até 1 ano.
 
 ## Scripts
@@ -129,6 +130,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `31_repetir_agendamento` | Agendamento que repete (toda semana, a cada 2, 3 ou 4 semanas ou todo mês), remarcar pela equipe e "só este ou este e os próximos". |
 | `32_aniversario_do_cliente` | Aniversário do cliente (dia e mês), lista de aniversariantes pela leitura comum de `clientes` e remoção do aniversário junto com os dados do cliente. |
 | `33_comissoes` | Comissões por profissional: percentual padrão e por serviço, cálculo ao concluir o atendimento, relatório por período e "Marcar como paga" com despesa em Salários (pode desfazer). |
+| `34_editar_agendamento` | Editar o agendamento depois de marcado: valor (desconto, cortesia ou a combinar), serviços, cliente e observação, com a comissão do concluído recalculada. |
 
 ## Fuso e datas
 

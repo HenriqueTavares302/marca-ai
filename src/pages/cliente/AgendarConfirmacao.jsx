@@ -295,7 +295,7 @@ function AgendarConfirmacao() {
 
   function valorFinal(agendamento) {
     const { resumo, original } = dados
-    if (original && original.profissional_id === agendamento.profissional_id) {
+    if (original && (original.profissional_id === agendamento.profissional_id || original.valor_a_combinar || typeof original.valor_combinado === 'number')) {
       return textoDoValor(valorDoAgendamento(original))
     }
     const doBanco = agendamento.valor_total
@@ -390,15 +390,17 @@ function AgendarConfirmacao() {
         preco: item.preco,
       }))
   const valorDoOriginal = original ? valorDoAgendamento(original) : null
-  const valorACombinar = mesmoProfissional
+  const valorCombinado = Boolean(original) && (original.valor_a_combinar || typeof original.valor_combinado === 'number')
+  const valorDoOriginalVale = mesmoProfissional || valorCombinado
+  const valorACombinar = valorDoOriginalVale
     ? valorDoOriginal.aPartir || valorDoOriginal.aCombinar
     : resumo.aPartir || resumo.aCombinar
-  const valorPrincipal = mesmoProfissional
+  const valorPrincipal = valorDoOriginalVale
     ? textoDoValor(valorDoOriginal)
     : resumo.temValor
       ? (resumo.aPartir ? 'a partir de ' : '') + formatarPreco(resumo.valorTotal)
       : 'Valor a combinar'
-  const valorExtra = !mesmoProfissional && resumo.temValor && resumo.aCombinar ? '+ valor a combinar' : ''
+  const valorExtra = !valorDoOriginalVale && resumo.temValor && resumo.aCombinar ? '+ valor a combinar' : ''
 
   return (
     <>
@@ -440,7 +442,7 @@ function AgendarConfirmacao() {
             )}
           </p>
         </div>
-        {trocouDeProfissional && (
+        {trocouDeProfissional && !valorCombinado && (
           <p className="flex items-start gap-2 rounded-2xl border-2 border-principal p-3" role="status">
             <Info className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
             <span>
@@ -449,9 +451,10 @@ function AgendarConfirmacao() {
             </span>
           </p>
         )}
-        {mesmoProfissional && (
+        {mesmoProfissional && !valorCombinado && (
           <p className="text-texto-suave">Mesmo profissional: o valor da primeira marcação continua valendo.</p>
         )}
+        {valorCombinado && <p className="text-texto-suave">O valor combinado com o salão continua valendo.</p>}
         {valorACombinar && (
           <p className="flex items-start gap-2 text-texto-suave">
             <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />O valor final é confirmado no salão.

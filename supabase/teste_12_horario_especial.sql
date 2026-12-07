@@ -391,7 +391,7 @@ select pg_temp.confere('dias abertos iguais à regra antiga (cada profissional e
     where (d ->> 'aberto')::boolean is distinct from (
       (d ->> 'data')::date <= (now() at time zone 'America/Sao_Paulo')::date + 90 and exists (
         select 1 from public.profissionais x
-        where x.ativo and (p.id is null or x.id = p.id)
+        where x.salao_id = '00000000-0000-4000-8000-000000000001' and x.ativo and (p.id is null or x.id = p.id)
           and exists (select 1 from public.horarios_trabalho h where h.profissional_id = x.id and h.dia_semana = extract(dow from (d ->> 'data')::date))
           and not privado.dia_inteiro_bloqueado('00000000-0000-4000-8000-000000000001', x.id, (d ->> 'data')::date)
       )

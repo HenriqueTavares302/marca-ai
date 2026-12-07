@@ -151,6 +151,12 @@ export function valorDoAgendamento(agendamento) {
   if (agendamento.status === 'concluido' && agendamento.valor_total !== null && agendamento.valor_total !== undefined) {
     return { total: agendamento.valor_total, temValor: true, aPartir: false, aCombinar: false }
   }
+  if (agendamento.status !== 'concluido' && agendamento.valor_a_combinar) {
+    return { total: 0, temValor: false, aPartir: false, aCombinar: true }
+  }
+  if (agendamento.status !== 'concluido' && typeof agendamento.valor_combinado === 'number') {
+    return { total: agendamento.valor_combinado, temValor: true, aPartir: false, aCombinar: false }
+  }
   if (agendamento.servicos.length === 0) return { total: 0, temValor: false, aPartir: false, aCombinar: true }
   let total = 0
   let temValor = false
