@@ -44,6 +44,18 @@ export function opcoesDoCancelamento(atual) {
 
 export const faixaPadraoDaAgenda = { desde: 6 * 60, ate: 23 * 60 }
 
+export const opcoesDoConcluirSozinho = [
+  { valor: '1h', texto: '1 hora depois do fim' },
+  { valor: '3h', texto: '3 horas depois do fim' },
+  { valor: 'fim_do_dia', texto: 'No fim do dia (23:59)' },
+]
+
+export const concluirSozinhoPadrao = '1h'
+
+export function concluirSozinhoValido(valor) {
+  return opcoesDoConcluirSozinho.some((opcao) => opcao.valor === valor) ? valor : null
+}
+
 function textoDaHora(minutos) {
   return String(Math.floor(minutos / 60)).padStart(2, '0') + ':' + String(minutos % 60).padStart(2, '0')
 }
@@ -97,6 +109,7 @@ export function dadosParaOBanco(dados) {
     mostrar_avaliacoes: dados.mostrarAvaliacoes === true,
     agenda_desde: dados.agendaDesde === null ? null : textoDaHora(dados.agendaDesde),
     agenda_ate: dados.agendaDesde === null ? null : textoDaHora(dados.agendaAte),
+    concluir_sozinho: concluirSozinhoValido(dados.concluirSozinho),
   }
 }
 

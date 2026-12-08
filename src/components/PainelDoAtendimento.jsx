@@ -233,13 +233,19 @@ function DetalheDoAtendimento({
         </li>
       </ul>
 
-      {agendamento.status === 'concluido' && agendamento.forma_recebida ? (
+      {agendamento.status === 'concluido' ? (
         <p>
-          Recebido: <span className="font-semibold">{formatarPreco(agendamento.valor_total || 0)}</span> em{' '}
-          {formasRecebidas.find((forma) => forma.valor === agendamento.forma_recebida).curto}
+          Recebido: <span className="font-semibold">{formatarPreco(agendamento.valor_total || 0)}</span>
+          {formasRecebidas.some((forma) => forma.valor === agendamento.forma_recebida)
+            ? ' em ' + formasRecebidas.find((forma) => forma.valor === agendamento.forma_recebida).curto
+            : ' · forma não informada'}
         </p>
       ) : agendamento.forma_pagamento === 'pix' ? null : (
         <p>Pagamento: no salão · {agendamento.pago ? 'pago' : 'a pagar'}</p>
+      )}
+
+      {agendamento.status === 'concluido' && agendamento.concluido_sozinho_em && (
+        <p className="text-texto-suave">Concluído automaticamente.</p>
       )}
 
       {agendamento.forma_pagamento === 'pix' && (
@@ -334,6 +340,18 @@ function DetalheDoAtendimento({
         </Botao>
       )}
 
+      {agendamento.status === 'concluido' && (
+        <Botao
+          variante="secundario"
+          larguraTotal
+          carregando={salvando}
+          aoClicar={() => aoMudarStatus(agendamento.id, 'faltou', 'Marcado como falta.')}
+        >
+          {!salvando && <UserX className="size-5" aria-hidden="true" />}
+          Faltou
+        </Botao>
+      )}
+
       {(agendamento.status === 'concluido' || agendamento.status === 'faltou') && (
         <Botao
           variante="secundario"
@@ -371,7 +389,7 @@ function avisoDoValor(agendamento) {
   return ''
 }
 
-function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar }) {
+export function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar }) {
   const [valor, setValor] = useState(textoDoPreco(agendamento.valor_total))
   const [forma, setForma] = useState('')
   const [tentou, setTentou] = useState(false)

@@ -29,9 +29,9 @@ function horariosLivresDoProfissional({ data, profissionalId, agendamentos, bloq
   return livres
 }
 
-function horariosFechadosDoProfissional({ data, profissionalId, agendamentos, bloqueios, turnos, intervalo, faixa, hoje, agoraMinutos }) {
+function horariosFechadosDoProfissional({ data, profissionalId, agendamentos, bloqueios, turnos, intervalo, faixa }) {
   const turnosDoProfissional = turnos.filter((turno) => turno.profissional_id === profissionalId)
-  if (turnosDoProfissional.length === 0 || data < hoje) return []
+  if (turnosDoProfissional.length === 0) return []
   const expediente = turnosDoProfissional.map((turno) => ({ inicio: minutosDaHora(turno.inicio), fim: minutosDaHora(turno.fim) }))
   const ocupados = [
     ...agendamentos.filter((agendamento) => agendamento.profissional_id === profissionalId && agendamento.status !== 'cancelado'),
@@ -41,7 +41,6 @@ function horariosFechadosDoProfissional({ data, profissionalId, agendamentos, bl
   const fechados = []
   for (let inicio = faixa.desde; inicio + intervalo <= faixa.ate; inicio += intervalo) {
     const fim = inicio + intervalo
-    if (data === hoje && inicio < agoraMinutos) continue
     if (expediente.some((turno) => turno.inicio < fim && turno.fim > inicio)) continue
     if (ocupados.some((ocupado) => ocupado.inicio < fim && ocupado.fim > inicio)) continue
     fechados.push(inicio)
@@ -140,8 +139,6 @@ export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profis
         turnos,
         intervalo,
         faixa,
-        hoje,
-        agoraMinutos,
       })
       for (const inicio of fechados) {
         if (!fechadosPorHorario.has(inicio)) fechadosPorHorario.set(inicio, [])
@@ -150,9 +147,11 @@ export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profis
     }
     for (const [inicio, profissionalIds] of fechadosPorHorario) {
       if (livresPorHorario.has(inicio)) continue
+      const passou = data < hoje || (data === hoje && inicio < agoraMinutos)
       itens.push({
-        tipo: 'fechado',
-        chave: 'fechado-' + inicio,
+        tipo: passou ? 'passou' : 'fechado',
+        chave: (passou ? 'passou-fechado-' : 'fechado-') + inicio,
+        fechado: true,
         inicio,
         fim: inicio + intervalo,
         profissionalId: profissionalIds[0],

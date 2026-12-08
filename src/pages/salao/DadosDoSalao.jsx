@@ -15,6 +15,7 @@ import { caminhoDoSalao, linkDaVitrine, slugDaEquipe } from '../../lib/salao.js'
 import { textoDaMedia, textoDoTotalDeAvaliacoes } from '../../utils/avaliacao.js'
 import { formatarCelular } from '../../utils/cliente.js'
 import {
+  concluirSozinhoPadrao,
   dadosParaOBanco,
   errosDosDadosDoSalao,
   faixaPadraoDaAgenda,
@@ -23,6 +24,7 @@ import {
   limiteDoNomeDoSalao,
   opcoesDaAntecedencia,
   opcoesDoCancelamento,
+  opcoesDoConcluirSozinho,
   opcoesDoFimDaAgenda,
   opcoesDoInicioDaAgenda,
   opcoesDoIntervalo,
@@ -106,6 +108,48 @@ function AgendaDaEquipe({ desde, ate, erro, aoMudar, aoMudarDesde, aoMudarAte })
           ? 'Fora do expediente, os horários aparecem como "Fechado para clientes" e a equipe pode marcar um encaixe. '
           : ''}
         Só a equipe vê. Para o cliente, nada muda.
+      </p>
+    </section>
+  )
+}
+
+function ConcluirAtendimentos({ valor, aoMudar }) {
+  const nome = useId()
+  const ligado = valor !== null
+  const classeDaOpcao = 'flex min-h-12 cursor-pointer items-center gap-3'
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold">Concluir atendimentos</h2>
+      <label className={classeDaOpcao}>
+        <input
+          type="checkbox"
+          checked={ligado}
+          onChange={() => aoMudar(ligado ? null : concluirSozinhoPadrao)}
+          className="size-6 shrink-0 accent-principal"
+        />
+        Concluir sozinho os atendimentos que ninguém cancelou nem marcou falta
+      </label>
+      {ligado && (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="font-medium">Quando concluir</legend>
+          {opcoesDoConcluirSozinho.map((opcao) => (
+            <label key={opcao.valor} className={classeDaOpcao}>
+              <input
+                type="radio"
+                name={nome}
+                checked={valor === opcao.valor}
+                onChange={() => aoMudar(opcao.valor)}
+                className="size-6 shrink-0 accent-principal"
+              />
+              {opcao.texto}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <p className="text-texto-suave">
+        {ligado
+          ? 'Vale para os atendimentos que terminarem depois de ligar. Conclui com o valor combinado ou o da tabela, sem a forma de pagamento. Os que estão a combinar ou sob consulta ficam para alguém concluir.'
+          : 'Desligado: cada atendimento precisa ser concluído por alguém da equipe.'}
       </p>
     </section>
   )
@@ -364,6 +408,11 @@ function DadosDoSalao() {
         aoMudar={(desde, ate) => setDados((atual) => ({ ...atual, agendaDesde: desde, agendaAte: ate }))}
         aoMudarDesde={(valor) => setDados((atual) => ({ ...atual, agendaDesde: valor }))}
         aoMudarAte={(valor) => setDados((atual) => ({ ...atual, agendaAte: valor }))}
+      />
+
+      <ConcluirAtendimentos
+        valor={dados.concluirSozinho}
+        aoMudar={(valor) => setDados((atual) => ({ ...atual, concluirSozinho: valor }))}
       />
 
       <section className="flex flex-col gap-3">

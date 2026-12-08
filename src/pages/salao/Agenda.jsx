@@ -42,10 +42,12 @@ import ListaDeEsperaDoDia from '../../components/ListaDeEsperaDoDia.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
 import PainelInferior from '../../components/PainelInferior.jsx'
+import ParaConcluir, { BotaoParaConcluir } from '../../components/ParaConcluir.jsx'
 import {
   buscarSalao,
   listarAgendaDoDia,
   listarListaDeEsperaDoDia,
+  listarParaConcluir,
   listarProfissionaisAtivos,
   listarSituacaoDosDiasDaAgenda,
   removerDaAgenda,
@@ -161,6 +163,9 @@ function ConteudoDoAtendimento({ item, dia, ehHoje, mostrarProfissional, aoAbrir
       </span>
       <span className="text-texto-suave">{nomeDosServicos(agendamento)}</span>
       {mostrarProfissional && <span className="text-texto-suave">com {primeiroNome(agendamento.profissional.nome)}</span>}
+      {agendamento.status === 'concluido' && agendamento.concluido_sozinho_em && (
+        <span className="text-texto-suave">concluído automaticamente</span>
+      )}
       <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
         <span className="flex flex-wrap items-center gap-2">
           <ChipDeStatus valor={agendamento.status} />
@@ -272,7 +277,8 @@ function LinhaQuePassou({ item }) {
     <p className="flex min-h-14 items-center gap-4 rounded-2xl border-2 border-dashed border-borda bg-fundo px-4 text-texto-suave">
       <span className="text-2xl font-semibold">{formatarMinutos(item.inicio)}</span>
       <span className="sr-only">,</span>
-      <span className="text-lg">passou</span>
+      <span className="min-w-0 flex-1 text-lg">{item.fechado ? 'passou · fechado para clientes' : 'passou'}</span>
+      {item.fechado && <Lock className="size-5 shrink-0" aria-hidden="true" />}
     </p>
   )
 }
@@ -364,6 +370,9 @@ function Agenda() {
   const [versaoDaEspera, setVersaoDaEspera] = useState(0)
   const [vendoRetornos, setVendoRetornos] = useState(false)
   const [vendoAniversariantes, setVendoAniversariantes] = useState(false)
+  const [pendentes, setPendentes] = useState({ total: 0, lista: [] })
+  const [vendoPendentes, setVendoPendentes] = useState(false)
+  const [versaoDosPendentes, setVersaoDosPendentes] = useState(0)
 
   const agoraEmSaoPaulo = partesEmSaoPaulo(agora)
   const hoje = agoraEmSaoPaulo.data
@@ -409,6 +418,18 @@ function Agenda() {
       atual = false
     }
   }, [data, filtro, versao, recarga])
+
+  useEffect(() => {
+    let atual = true
+    async function carregarPendentes() {
+      const resultado = await listarParaConcluir()
+      if (atual && !resultado.erro) setPendentes(resultado)
+    }
+    carregarPendentes()
+    return () => {
+      atual = false
+    }
+  }, [versao, recarga, versaoDosPendentes])
 
   useEffect(() => {
     let atual = true
@@ -629,6 +650,8 @@ function Agenda() {
               {esconderLivres ? 'Mostrar horários livres' : 'Esconder horários livres'}
             </button>
 
+            <BotaoParaConcluir quantidade={pendentes.total} aoAbrir={() => setVendoPendentes(true)} />
+
             {ehHoje && (
               <button
                 type="button"
@@ -842,6 +865,17 @@ function Agenda() {
           aoMarcar={() => setVersaoDaEspera((atual) => atual + 1)}
         />
       )}
+
+      <ParaConcluir
+        aberto={vendoPendentes}
+        pendentes={pendentes}
+        mostrarProfissional={podeVerTodos}
+        aoFechar={() => setVendoPendentes(false)}
+        aoMudar={() => {
+          setVersaoDosPendentes((atual) => atual + 1)
+          setVersao((atual) => atual + 1)
+        }}
+      />
 
       {carregado && (
         <HoraDeVoltar

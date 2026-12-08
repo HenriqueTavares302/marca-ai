@@ -20,7 +20,7 @@ import { traduzirDias, traduzirHorariosLivres } from './traducoes.js'
 import { buscarVitrine, limparCacheDaVitrine } from './vitrine.js'
 
 export const colunasDoAgendamento =
-  'id, cliente_id, profissional_id, inicio, fim, status, valor_total, valor_combinado, valor_a_combinar, forma_pagamento, pago, valor_pix, forma_recebida, observacoes, criado_em, serie_id, ' +
+  'id, cliente_id, profissional_id, inicio, fim, status, valor_total, valor_combinado, valor_a_combinar, forma_pagamento, pago, valor_pix, forma_recebida, concluido_sozinho_em, observacoes, criado_em, serie_id, ' +
   'serie:series(frequencia), ' +
   'cliente:clientes(id, nome, telefone, aniversario_dia, aniversario_mes, removido_em), itens:agendamento_servicos(servico_id, variacao_id, preco, duracao_min)'
 
@@ -115,6 +115,7 @@ function completarAgendamento(agendamento, catalogo) {
     pago: agendamento.pago,
     valor_pix: numeroOuNulo(agendamento.valor_pix),
     forma_recebida: agendamento.forma_recebida,
+    concluido_sozinho_em: agendamento.concluido_sozinho_em || null,
     observacoes: agendamento.observacoes,
     criado_em: agendamento.criado_em,
     serie_id: agendamento.serie_id || null,
@@ -283,6 +284,31 @@ export async function atualizarStatusAgendamento(id, novoStatus, recebimento = n
   return { agendamento: agendamento ? completarAgendamento(agendamento, catalogo) : null }
 }
 
+export async function buscarAgendamentoDoSalao(id) {
+  const catalogo = await lerCatalogoDoSalao()
+  const [agendamento] = await lerAgendamentos((q) => q.eq('id', id))
+  return agendamento ? completarAgendamento(agendamento, catalogo) : null
+}
+
+export async function listarParaConcluir() {
+  const resultado = await executar((c) => c.rpc('atendimentos_para_concluir'))
+  if (resultado.erro) return { erro: resultado.erro }
+  const dados = resultado.dados || {}
+  const lista = Array.isArray(dados.lista) ? dados.lista : []
+  return {
+    total: Number(dados.total) || 0,
+    lista: lista.map((item) => ({
+      id: item.id,
+      inicio: item.inicio,
+      fim: item.fim,
+      cliente: item.cliente || 'Cliente',
+      profissional: item.profissional || '',
+      servicos: item.servicos || '',
+      valor: numeroOuNulo(item.valor),
+    })),
+  }
+}
+
 function itensParaOBanco(itens) {
   return itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id || null }))
 }
@@ -401,7 +427,7 @@ export async function salvarPix(dados) {
 }
 
 const colunasDosDadosDoSalao =
-  'id, nome, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, prazo_para_agendar_dias, mostrar_avaliacoes, agenda_desde, agenda_ate'
+  'id, nome, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, prazo_para_agendar_dias, mostrar_avaliacoes, agenda_desde, agenda_ate, concluir_sozinho'
 
 export async function buscarDadosDoSalao() {
   const salao = await ler((c) => c.from('salao').select(colunasDosDadosDoSalao).single())
@@ -418,6 +444,7 @@ export async function buscarDadosDoSalao() {
     mostrarAvaliacoes: salao.mostrar_avaliacoes === true,
     agendaDesde: salao.agenda_desde ? minutosDaHora(salao.agenda_desde) : null,
     agendaAte: salao.agenda_ate ? minutosDaHora(salao.agenda_ate) : null,
+    concluirSozinho: salao.concluir_sozinho || null,
   }
 }
 

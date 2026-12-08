@@ -20,6 +20,8 @@ Onde aparece **(só o dono)**, a profissional não vê aquele botão.
 - **Só eu / Todos** (só o dono, quando há mais de um profissional): ver só a sua agenda ou a de todos.
 - **Esconder horários livres** deixa na tela só os atendimentos.
 - **Fechado para clientes** (cinza, com um cadeado): horário fora do expediente, antes, depois ou no almoço. Só aparece quando o dono liga **Agenda da equipe** em Dados do salão. O cliente não vê esses horários; a equipe toca para marcar um encaixe.
+- Horários que já passaram ficam apagados, escritos **passou** (ou **passou · fechado para clientes**, com o cadeado) e não podem ser tocados. **Esconder horários livres** esconde também esses.
+- **3 atendimentos para concluir**: aparece quando algum atendimento dos últimos 30 dias já terminou e ninguém concluiu nem marcou falta. Toque para ver a lista e, em cada um, **Concluir** (o valor vem preenchido; sem valor, você digita) ou **Faltou**. O dono vê os de todos; o profissional, só os seus.
 - A agenda **atualiza sozinha** quando um cliente marca ou cancela pelo celular.
 
 ## Agendar pelo balcão
@@ -66,7 +68,7 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Confirmar pelo WhatsApp**: manda a confirmação do horário, com o endereço e o link do salão. Num agendamento que repete, a mensagem traz os próximos horários. Aparece nos agendamentos que ainda vão acontecer, se o cliente tiver celular.
 - **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito). Se o valor estava "a combinar", o campo vem vazio para você digitar.
 - **Editar**: veja [Editar um agendamento](#editar-um-agendamento).
-- **Faltou**: o cliente não veio.
+- **Faltou**: o cliente não veio. Também vale para um atendimento já concluído, como um que o app concluiu sozinho.
 - **Remarcar**: escolha o novo dia, a nova hora e, se você é o dono, outro profissional. Toque em **Ver como fica** para conferir antes. Se o horário novo estiver ocupado ou bloqueado, o app avisa; se for fora do expediente, pergunta se é para marcar mesmo assim.
 - **Repetir**: marca as próximas vezes (veja "Cliente que vem sempre no mesmo dia e horário").
 - **Cancelar atendimento**: o horário fica livre de novo. Depois, **Remover da agenda** tira o cancelado da lista.
@@ -78,6 +80,16 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Adicionar foto à galeria**: só com a autorização do cliente.
 - **Pedir avaliação pelo WhatsApp**: manda o link para o cliente dar a nota.
 - **Pix:** **Mostrar Pix** e **Marcar Pix como pago** (só o dono) quando o cliente escolheu pagar pelo app.
+
+## Concluir sozinho
+
+Em **Dados do salão**, o dono pode ligar **Concluir sozinho os atendimentos que ninguém cancelou nem marcou falta** e escolher quando: **1 hora depois do fim**, **3 horas depois do fim** ou **No fim do dia (23:59)**. Vem desligado.
+
+- Vale só para os atendimentos que terminarem depois de ligar. O app confere a cada 10 minutos.
+- Conclui com o valor combinado ou o da tabela, sem a forma de pagamento (aparece **forma não informada**). O Pix não é marcado como pago.
+- A combinar, sob consulta e sem serviço não são concluídos sozinhos: ficam em **atendimentos para concluir**, na Agenda.
+- Conta como um concluído normal no Resumo, no Caixa e nas Comissões. O cliente não recebe aviso.
+- Nos detalhes aparece **Concluído automaticamente.** Se o cliente não veio, toque em **Faltou**. Se a comissão já foi paga, o dono desfaz o pagamento antes.
 
 ## Editar um agendamento
 
@@ -212,7 +224,7 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 
 | Item | Para quê |
 |---|---|
-| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. |
+| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. Também **Concluir atendimentos** (veja [Concluir sozinho](#concluir-sozinho)). |
 | **Divulgar o salão** | Compartilhar ou copiar o link do salão e mostrar ou baixar o QR Code. |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Despesas** (só o dono) | Lançar, mudar e apagar o que o salão pagou, e parar as despesas que se repetem. |
