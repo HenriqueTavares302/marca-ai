@@ -206,11 +206,7 @@ function Inicio() {
                       </Botao>
                     )}
                     {salao.whatsapp && (
-                      <Botao
-                        linkExterno={linkDoWhatsapp(salao.whatsapp, 'Olá! Vim pelo app do ' + salao.nome + '.')}
-                        variante="secundario"
-                        larguraTotal
-                      >
+                      <Botao linkExterno={linkDoWhatsapp(salao.whatsapp)} variante="secundario" larguraTotal>
                         <MessageCircle className="size-5" aria-hidden="true" />
                         Chamar no WhatsApp
                       </Botao>
