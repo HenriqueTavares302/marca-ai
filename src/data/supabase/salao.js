@@ -14,7 +14,7 @@ import {
 import { montarResumo, periodoDoResumo } from '../../utils/resumo.js'
 import { errosDoServico, temErros } from '../../utils/servico.js'
 import { ErroDosDados } from './erros.js'
-import { executar } from './executar.js'
+import { executar, executarTodas } from './executar.js'
 import { traduzirDias, traduzirHorariosLivres } from './traducoes.js'
 import { buscarVitrine, limparCacheDaVitrine } from './vitrine.js'
 
@@ -33,6 +33,12 @@ function numeroOuNulo(valor) {
 
 async function ler(pedido) {
   const resultado = await executar(pedido)
+  if (resultado.erro) throw new ErroDosDados(resultado.erro)
+  return resultado.dados
+}
+
+async function lerTodas(pedido) {
+  const resultado = await executarTodas(pedido)
   if (resultado.erro) throw new ErroDosDados(resultado.erro)
   return resultado.dados
 }
@@ -135,7 +141,7 @@ function inicioDoDiaSeguinte(data) {
 }
 
 async function lerAgendamentos(filtrar) {
-  return ler((c) => filtrar(c.from('agendamentos').select(colunasDoAgendamento)).order('inicio'))
+  return lerTodas((c) => filtrar(c.from('agendamentos').select(colunasDoAgendamento)).order('inicio').order('id'))
 }
 
 export async function listarProfissionaisAtivos() {
@@ -227,9 +233,9 @@ export async function listarSituacaoDosDiasDaAgenda(datas, profissionalId) {
   const de = inicioDoDia(primeira)
   const ate = inicioDoDiaSeguinte(ultima)
   const [agendamentos, bloqueios, semana, especiais] = await Promise.all([
-    ler((c) =>
+    lerTodas((c) =>
       c.from('agendamentos').select('id, profissional_id, inicio, fim, status').in('profissional_id', ids)
-        .gte('inicio', de).lt('inicio', ate).neq('status', 'cancelado'),
+        .gte('inicio', de).lt('inicio', ate).neq('status', 'cancelado').order('inicio').order('id'),
     ),
     ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim').in('profissional_id', ids).lt('inicio', ate).gt('fim', de)),
     ler((c) => c.from('horarios_trabalho').select('profissional_id, dia_semana, inicio, fim').in('profissional_id', ids)),
@@ -428,7 +434,7 @@ export async function marcarPixPago(id, pago) {
 }
 
 export async function listarClientes() {
-  const lista = await ler((c) => c.from('clientes').select(colunasDoCliente).is('removido_em', null))
+  const lista = await lerTodas((c) => c.from('clientes').select(colunasDoCliente).is('removido_em', null).order('id'))
   return lista.sort((a, b) => a.nome.localeCompare(b.nome))
 }
 
@@ -570,8 +576,8 @@ function servicoDoSalao(catalogo, servico, usados) {
 async function servicosUsados() {
   const eu = await quemSouEu()
   if (eu.papel !== 'dono') return []
-  const itens = await ler((c) => c.from('agendamento_servicos').select('servico_id'))
-  return [...new Set(itens.map((item) => item.servico_id))]
+  const usados = await ler((c) => c.rpc('servicos_usados'))
+  return Array.isArray(usados) ? usados : []
 }
 
 export async function listarServicosDoSalao() {
@@ -774,20 +780,16 @@ export async function removerBloqueio(id) {
   return { removido: true }
 }
 
-function resumoDoCliente(cliente, agendamentos) {
-  const concluidos = agendamentos
-    .filter((agendamento) => agendamento.cliente_id === cliente.id && agendamento.status === 'concluido')
-    .sort((a, b) => new Date(a.inicio) - new Date(b.inicio))
-  const ultimo = concluidos[concluidos.length - 1]
-  return { ...cliente, atendimentos: concluidos.length, ultimo_atendimento: ultimo ? ultimo.inicio : null }
-}
-
 export async function listarClientesDoSalao() {
-  const [clientes, agendamentos] = await Promise.all([
-    ler((c) => c.from('clientes').select(colunasDoCliente).is('removido_em', null)),
-    ler((c) => c.from('agendamentos').select('cliente_id, status, inicio')),
+  const [clientes, resumo] = await Promise.all([
+    lerTodas((c) => c.from('clientes').select(colunasDoCliente).is('removido_em', null).order('id')),
+    ler((c) => c.rpc('resumo_dos_clientes')),
   ])
-  return clientes.map((cliente) => resumoDoCliente(cliente, agendamentos))
+  const porCliente = new Map((Array.isArray(resumo) ? resumo : []).map((linha) => [linha.cliente_id, linha]))
+  return clientes.map((cliente) => {
+    const linha = porCliente.get(cliente.id)
+    return { ...cliente, atendimentos: linha ? linha.atendimentos : 0, ultimo_atendimento: linha ? linha.ultimo_atendimento : null }
+  })
 }
 
 export async function buscarFichaDoCliente(id) {
@@ -892,14 +894,15 @@ export async function buscarResumo(tipo, data, profissionalId, ate) {
   const agendamentos = await lerAgendamentos((q) =>
     q.in('profissional_id', ids).gte('inicio', inicioDoDia(periodo.inicio)).lt('inicio', inicioDoDiaSeguinte(periodo.fim)),
   )
-  const avaliacoes = await ler((c) =>
+  const avaliacoes = await lerTodas((c) =>
     c
       .from('avaliacoes')
       .select('agendamento_id, profissional_id, nota, comentario, atendimento_em')
       .in('profissional_id', ids)
       .gte('atendimento_em', inicioDoDia(periodo.inicio))
       .lt('atendimento_em', inicioDoDiaSeguinte(periodo.fim))
-      .order('atendimento_em', { ascending: false }),
+      .order('atendimento_em', { ascending: false })
+      .order('agendamento_id', { ascending: false }),
   )
   const completos = agendamentos.map((agendamento) => completarAgendamento(agendamento, catalogo))
   return {

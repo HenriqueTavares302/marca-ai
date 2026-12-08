@@ -729,7 +729,7 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'previa_da_repeticao', 'repetir_agendamento', 'salao_criar_agendamento_repetido', 'cancelar_este_e_os_proximos',
          'previa_da_remarcacao', 'salao_remarcar_agendamento',
          'salvar_comissao_do_profissional', 'comissoes_do_periodo', 'pagar_comissao', 'desfazer_pagamento_de_comissao',
-         'previa_da_edicao', 'editar_agendamento')
+         'previa_da_edicao', 'editar_agendamento', 'resumo_dos_clientes', 'servicos_usados')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -745,7 +745,7 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
        'conferir_limites_da_vitrine', 'conta_do_salao', 'cliente_logado', 'arrumar_codigos_da_conta',
        'criar_salao', 'apagar_salao_novo', 'contar_avaliacoes_da_vitrine',
        'quando_do_aviso', 'chamar_avisos_da_equipe', 'avisar_equipe', 'parar_avisos_do_profissional',
-       'despesa_dos_dados', 'lancar_despesas_fixas', 'registrar_comissao', 'gravar_comissao', 'itens_da_edicao'))
+       'despesa_dos_dados', 'lancar_despesas_fixas', 'registrar_comissao', 'gravar_comissao', 'itens_da_edicao', 'clientes_que_vejo'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

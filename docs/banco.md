@@ -131,6 +131,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `32_aniversario_do_cliente` | Aniversário do cliente (dia e mês), lista de aniversariantes pela leitura comum de `clientes` e remoção do aniversário junto com os dados do cliente. |
 | `33_comissoes` | Comissões por profissional: percentual padrão e por serviço, cálculo ao concluir o atendimento, relatório por período e "Marcar como paga" com despesa em Salários (pode desfazer). |
 | `34_editar_agendamento` | Editar o agendamento depois de marcado: valor (desconto, cortesia ou a combinar), serviços, cliente e observação, com a comissão do concluído recalculada. |
+| `35_resumos_no_banco` | Atendimentos e último atendimento de cada cliente e serviços já usados, calculados no banco, para a lista de Clientes e o cardápio do salão não pararem nas 1000 linhas que a API devolve por vez. |
 
 ## Fuso e datas
 

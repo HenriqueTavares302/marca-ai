@@ -16,3 +16,18 @@ export async function executar(pedido) {
     return { erro: traduzirErro(problema) }
   }
 }
+
+export const linhasPorPagina = 1000
+
+export async function executarTodas(pedido) {
+  const linhas = []
+  let pagina = []
+  do {
+    const inicio = linhas.length
+    const resultado = await executar((cliente) => pedido(cliente).range(inicio, inicio + linhasPorPagina - 1))
+    if (resultado.erro) return resultado
+    pagina = Array.isArray(resultado.dados) ? resultado.dados : []
+    linhas.push(...pagina)
+  } while (pagina.length === linhasPorPagina)
+  return { dados: linhas }
+}

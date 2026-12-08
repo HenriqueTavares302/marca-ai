@@ -727,6 +727,8 @@ insert into pg_temp.ataques values
   ('editar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.editar_agendamento({ag}, '{"observacoes": "Invasor"}', true)::text)$c$),
   ('editar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.editar_agendamento({meu_ag}, jsonb_build_object('cliente_id', {cliente}), true)::text)$c$),
   ('editar_agendamento', 'equipe', 'recusa', $c$select to_jsonb(public.editar_agendamento({meu_ag}, jsonb_build_object('itens', jsonb_build_array(jsonb_build_object('servico_id', {servico}))), true)::text)$c$),
+  ('resumo_dos_clientes', 'equipe', 'falso', $c$select to_jsonb(exists (select 1 from jsonb_array_elements(public.resumo_dos_clientes()) r where (r ->> 'cliente_id')::bigint = {cliente}))$c$),
+  ('servicos_usados', 'equipe', 'falso', $c$select to_jsonb(public.servicos_usados() @> jsonb_build_array({servico}))$c$),
   ('salvar_comissao_do_profissional', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_comissao_do_profissional({prof}, 100, '[]')::text)$c$),
   ('salvar_comissao_do_profissional', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_comissao_do_profissional({meu_prof}, 10, jsonb_build_array(jsonb_build_object('servico_id', {servico}, 'percentual', 100)))::text)$c$),
   ('comissoes_do_periodo', 'equipe', 'sem_dados', $c$select to_jsonb(public.comissoes_do_periodo(current_date - 60, current_date)::text)$c$),
