@@ -15,6 +15,7 @@ import {
   BellRing,
   Cake,
   Hourglass,
+  Lock,
   MessageCircle,
   MessageSquareText,
   Phone,
@@ -81,8 +82,8 @@ function primeiroNome(nome) {
   return nome.split(' ')[0]
 }
 
-function enderecoDoNovo(data, minutos, profissionalId) {
-  return '/salao/novo?data=' + data + '&hora=' + formatarMinutos(minutos) + '&profissional=' + profissionalId
+function enderecoDoNovo(data, minutos, profissionalId, encaixe = false) {
+  return '/salao/novo?data=' + data + '&hora=' + formatarMinutos(minutos) + '&profissional=' + profissionalId + (encaixe ? '&encaixe=1' : '')
 }
 
 function ItemDeAtendimento({ item, dia, ehHoje, mostrarProfissional, nomeDoSalao, aoAbrir, aoRemover, selecionado = false }) {
@@ -219,6 +220,46 @@ function LinhaLivre({ item, data, nomes, mostrarNomes, aoEscolherProfissional })
     <Link
       to={enderecoDoNovo(data, item.inicio, item.profissionalIds[0])}
       aria-label={'Agendar às ' + hora + (mostrarNomes ? ' com ' + quem : '')}
+      className={classes}
+    >
+      {conteudo}
+    </Link>
+  )
+}
+
+function LinhaFechada({ item, data, nomes, mostrarNomes, aoEscolherProfissional }) {
+  const hora = formatarMinutos(item.inicio)
+  const quem = item.profissionalIds.map((id) => nomes[id]).join(', ')
+  const varios = item.profissionalIds.length > 1
+  const classes =
+    'flex min-h-12 w-full items-center gap-4 rounded-2xl border-2 border-borda bg-fundo px-4 text-left text-texto-suave'
+  const conteudo = (
+    <>
+      <span className="text-xl font-semibold text-texto">{hora}</span>
+      <span className="min-w-0 flex-1">Fechado para clientes</span>
+      <Lock className="size-5 shrink-0" aria-hidden="true" />
+    </>
+  )
+  const rotulo = 'Encaixar às ' + hora + ', fechado para clientes'
+
+  if (varios) {
+    return (
+      <button
+        type="button"
+        onClick={() => aoEscolherProfissional(item)}
+        aria-haspopup="dialog"
+        aria-label={rotulo + '. Fora do horário de: ' + quem}
+        className={classes}
+      >
+        {conteudo}
+      </button>
+    )
+  }
+
+  return (
+    <Link
+      to={enderecoDoNovo(data, item.inicio, item.profissionalIds[0], true)}
+      aria-label={rotulo + (mostrarNomes ? ', com ' + quem : '')}
       className={classes}
     >
       {conteudo}
@@ -466,10 +507,13 @@ function Agenda() {
         intervalo: dados.salao.intervalo_minutos,
         hoje,
         agoraMinutos: agoraEmSaoPaulo.minutosDoDia,
+        faixa: dados.faixa,
       })
     : []
 
-  const itensComAgora = listaDoDia.filter((item) => !(esconderLivres && (item.tipo === 'livre' || item.tipo === 'passou')))
+  const itensComAgora = listaDoDia.filter(
+    (item) => !(esconderLivres && (item.tipo === 'livre' || item.tipo === 'passou' || item.tipo === 'fechado')),
+  )
   if (carregado && ehHoje) {
     const posicao = itensComAgora.findIndex((item) => item.inicio > agoraEmSaoPaulo.minutosDoDia)
     const marca = { tipo: 'agora', chave: 'agora' }
@@ -689,6 +733,18 @@ function Agenda() {
                   )
                 }
                 if (item.tipo === 'passou') return <LinhaQuePassou key={item.chave} item={item} />
+                if (item.tipo === 'fechado') {
+                  return (
+                    <LinhaFechada
+                      key={item.chave}
+                      item={item}
+                      data={data}
+                      nomes={nomes}
+                      mostrarNomes={filtro === null}
+                      aoEscolherProfissional={setEscolhendo}
+                    />
+                  )
+                }
                 if (item.tipo === 'livre') {
                   return (
                     <LinhaLivre
@@ -813,13 +869,17 @@ function Agenda() {
 
       <PainelInferior
         aberto={Boolean(escolhendo)}
-        titulo={escolhendo ? 'Agendar às ' + formatarMinutos(escolhendo.inicio) + ' com…' : ''}
+        titulo={
+          escolhendo
+            ? (escolhendo.tipo === 'fechado' ? 'Encaixar às ' : 'Agendar às ') + formatarMinutos(escolhendo.inicio) + ' com…'
+            : ''
+        }
         aoFechar={() => setEscolhendo(null)}
       >
         {escolhendo && (
           <div className="flex flex-col gap-2">
             {escolhendo.profissionalIds.map((id) => (
-              <Botao key={id} variante="secundario" larguraTotal grande para={enderecoDoNovo(data, escolhendo.inicio, id)}>
+              <Botao key={id} variante="secundario" larguraTotal grande para={enderecoDoNovo(data, escolhendo.inicio, id, escolhendo.tipo === 'fechado')}>
                 {nomes[id]}
                 {id === idLogado ? ' (você)' : ''}
               </Botao>

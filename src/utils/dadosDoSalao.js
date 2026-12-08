@@ -42,6 +42,26 @@ export function opcoesDoCancelamento(atual) {
   return montarOpcoes([0, 60, 120, 240, 720, 1440, 2880], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
 }
 
+export const faixaPadraoDaAgenda = { desde: 6 * 60, ate: 23 * 60 }
+
+function textoDaHora(minutos) {
+  return String(Math.floor(minutos / 60)).padStart(2, '0') + ':' + String(minutos % 60).padStart(2, '0')
+}
+
+function horasDeMeiaEmMeiaHora(primeira, ultima) {
+  const lista = []
+  for (let minutos = primeira; minutos <= ultima; minutos += 30) lista.push({ valor: minutos, texto: textoDaHora(minutos) })
+  return lista
+}
+
+export function opcoesDoInicioDaAgenda() {
+  return horasDeMeiaEmMeiaHora(0, 23 * 60 + 30)
+}
+
+export function opcoesDoFimDaAgenda() {
+  return horasDeMeiaEmMeiaHora(30, 24 * 60)
+}
+
 export function whatsappParaOFormulario(whatsapp) {
   return whatsapp ? formatarCelular(String(whatsapp).replace(/^55/, '')) : ''
 }
@@ -58,6 +78,9 @@ export function errosDosDadosDoSalao(dados) {
   if (limparEspacos(dados.endereco).length > limiteDoEndereco) erros.endereco = 'Use até ' + limiteDoEndereco + ' letras.'
   const erroDoWhatsapp = erroDoCelular(dados.whatsapp)
   if (erroDoWhatsapp) erros.whatsapp = erroDoWhatsapp.replace('Digite seu celular', 'Digite o WhatsApp do salão')
+  if (dados.agendaDesde !== null && dados.agendaAte !== null && dados.agendaAte <= dados.agendaDesde) {
+    erros.agendaAte = 'Escolha um horário depois de ' + textoDaHora(dados.agendaDesde) + '.'
+  }
   return erros
 }
 
@@ -72,6 +95,8 @@ export function dadosParaOBanco(dados) {
     cancelamento_minimo_minutos: Number(dados.cancelamento),
     prazo_para_agendar_dias: Number(dados.prazoParaAgendar),
     mostrar_avaliacoes: dados.mostrarAvaliacoes === true,
+    agenda_desde: dados.agendaDesde === null ? null : textoDaHora(dados.agendaDesde),
+    agenda_ate: dados.agendaDesde === null ? null : textoDaHora(dados.agendaAte),
   }
 }
 

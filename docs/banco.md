@@ -44,7 +44,7 @@ Regras gerais:
 
 | Tabela | O que guarda |
 |---|---|
-| `salao` | Um por salão: link (`slug`), nome, descrição, endereço, WhatsApp, foto da capa (caminho no Storage), intervalo da agenda, antecedência mínima, até quando o cliente pode marcar (`prazo_para_agendar_dias`, 90 dias por padrão), prazo para cancelar, se a vitrine mostra a média das avaliações, se o dono recebe os avisos de todos os profissionais (`avisar_dono_de_todos`) e os dados do Pix. |
+| `salao` | Um por salão: link (`slug`), nome, descrição, endereço, WhatsApp, foto da capa (caminho no Storage), intervalo da agenda, antecedência mínima, até quando o cliente pode marcar (`prazo_para_agendar_dias`, 90 dias por padrão), prazo para cancelar, se a vitrine mostra a média das avaliações, se o dono recebe os avisos de todos os profissionais (`avisar_dono_de_todos`), as horas que a Agenda da equipe mostra (`agenda_desde` e `agenda_ate`, vazias = só o expediente) e os dados do Pix. |
 | `profissionais` | Equipe: nome, celular, foto, papel (`dono` ou `profissional`), ativo e o login ligado (`user_id`). |
 | `categorias` | Grupos do cardápio. |
 | `servicos` | Serviços: preço, tipo de preço (fixo, "a partir de", "sob consulta"), duração, ativo, ordem e prazo de retorno. |
@@ -132,6 +132,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `33_comissoes` | Comissões por profissional: percentual padrão e por serviço, cálculo ao concluir o atendimento, relatório por período e "Marcar como paga" com despesa em Salários (pode desfazer). |
 | `34_editar_agendamento` | Editar o agendamento depois de marcado: valor (desconto, cortesia ou a combinar), serviços, cliente e observação, com a comissão do concluído recalculada. |
 | `35_resumos_no_banco` | Atendimentos e último atendimento de cada cliente e serviços já usados, calculados no banco, para a lista de Clientes e o cardápio do salão não pararem nas 1000 linhas que a API devolve por vez. |
+| `36_agenda_fora_do_expediente` | Horas que a Agenda da equipe mostra (`agenda_desde` e `agenda_ate`, de meia em meia hora, as duas vazias ou as duas preenchidas), gravadas só pelo dono. A vitrine e as regras do cliente não mudam. |
 
 ## Fuso e datas
 

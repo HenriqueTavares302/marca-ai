@@ -2,7 +2,7 @@ import { formatarPreco } from './formatos.js'
 import { partesEmSaoPaulo } from './fuso.js'
 import { minutosDaHora } from './horariosLivres.js'
 
-const ordemDosTipos = { bloqueio: 0, intervalo: 0, atendimento: 1, livre: 2, passou: 2 }
+const ordemDosTipos = { bloqueio: 0, intervalo: 0, atendimento: 1, livre: 2, passou: 2, fechado: 2 }
 
 function minutosNoDia(dataIso, data) {
   const partes = partesEmSaoPaulo(dataIso)
@@ -29,7 +29,27 @@ function horariosLivresDoProfissional({ data, profissionalId, agendamentos, bloq
   return livres
 }
 
-export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profissionais, intervalo, hoje, agoraMinutos }) {
+function horariosFechadosDoProfissional({ data, profissionalId, agendamentos, bloqueios, turnos, intervalo, faixa, hoje, agoraMinutos }) {
+  const turnosDoProfissional = turnos.filter((turno) => turno.profissional_id === profissionalId)
+  if (turnosDoProfissional.length === 0 || data < hoje) return []
+  const expediente = turnosDoProfissional.map((turno) => ({ inicio: minutosDaHora(turno.inicio), fim: minutosDaHora(turno.fim) }))
+  const ocupados = [
+    ...agendamentos.filter((agendamento) => agendamento.profissional_id === profissionalId && agendamento.status !== 'cancelado'),
+    ...bloqueios.filter((bloqueio) => bloqueio.profissional_id === profissionalId),
+  ].map((item) => ({ inicio: minutosNoDia(item.inicio, data), fim: minutosNoDia(item.fim, data) }))
+
+  const fechados = []
+  for (let inicio = faixa.desde; inicio + intervalo <= faixa.ate; inicio += intervalo) {
+    const fim = inicio + intervalo
+    if (data === hoje && inicio < agoraMinutos) continue
+    if (expediente.some((turno) => turno.inicio < fim && turno.fim > inicio)) continue
+    if (ocupados.some((ocupado) => ocupado.inicio < fim && ocupado.fim > inicio)) continue
+    fechados.push(inicio)
+  }
+  return fechados
+}
+
+export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profissionais, intervalo, hoje, agoraMinutos, faixa = null }) {
   const itens = []
 
   for (const agendamento of agendamentos) {
@@ -106,6 +126,39 @@ export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profis
       profissionalId: profissionalIds[0],
       profissionalIds,
     })
+  }
+
+  if (faixa) {
+    const fechadosPorHorario = new Map()
+    for (const profissional of profissionais) {
+      if (diaInteiroBloqueado(bloqueios, profissional.id, data)) continue
+      const fechados = horariosFechadosDoProfissional({
+        data,
+        profissionalId: profissional.id,
+        agendamentos,
+        bloqueios,
+        turnos,
+        intervalo,
+        faixa,
+        hoje,
+        agoraMinutos,
+      })
+      for (const inicio of fechados) {
+        if (!fechadosPorHorario.has(inicio)) fechadosPorHorario.set(inicio, [])
+        fechadosPorHorario.get(inicio).push(profissional.id)
+      }
+    }
+    for (const [inicio, profissionalIds] of fechadosPorHorario) {
+      if (livresPorHorario.has(inicio)) continue
+      itens.push({
+        tipo: 'fechado',
+        chave: 'fechado-' + inicio,
+        inicio,
+        fim: inicio + intervalo,
+        profissionalId: profissionalIds[0],
+        profissionalIds,
+      })
+    }
   }
 
   return itens.sort(

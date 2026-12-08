@@ -19,6 +19,7 @@ Onde aparece **(só o dono)**, a profissional não vê aquele botão.
 - **‹** e **›** trocam o dia. **Hoje** volta para hoje. Tocar na data abre o **calendário do mês**, para ir a qualquer dia.
 - **Só eu / Todos** (só o dono, quando há mais de um profissional): ver só a sua agenda ou a de todos.
 - **Esconder horários livres** deixa na tela só os atendimentos.
+- **Fechado para clientes** (cinza, com um cadeado): horário fora do expediente, antes, depois ou no almoço. Só aparece quando o dono liga **Agenda da equipe** em Dados do salão. O cliente não vê esses horários; a equipe toca para marcar um encaixe.
 - A agenda **atualiza sozinha** quando um cliente marca ou cancela pelo celular.
 
 ## Agendar pelo balcão
@@ -31,6 +32,7 @@ Onde aparece **(só o dono)**, a profissional não vê aquele botão.
 Com o celular preenchido, aparece **Confirmar pelo WhatsApp**, com a mensagem pronta.
 
 - **Dia fechado ou fora do horário:** use **Marcar fora do horário** ou **Outro horário (encaixe)**. O app avisa e pergunta se é para marcar mesmo assim.
+- **Pela Agenda, fora do expediente:** toque numa linha **Fechado para clientes**. O Novo agendamento abre com o dia, a hora e o profissional preenchidos e confere o encaixe sozinho. Escreva o nome, toque em **Agendar** e confirme em **Marcar mesmo assim**. Horário ocupado ou bloqueado não aparece como fechado e continua sem deixar marcar.
 
 ## Cliente que vem sempre no mesmo dia e horário
 
@@ -209,7 +211,7 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 
 | Item | Para quê |
 |---|---|
-| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp e as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar). |
+| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. |
 | **Divulgar o salão** | Compartilhar ou copiar o link do salão e mostrar ou baixar o QR Code. |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Despesas** (só o dono) | Lançar, mudar e apagar o que o salão pagou, e parar as despesas que se repetem. |

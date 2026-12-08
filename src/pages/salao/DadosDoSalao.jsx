@@ -8,6 +8,7 @@ import Card from '../../components/Card.jsx'
 import DivulgarOSalao from '../../components/DivulgarOSalao.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
+import MensagemErro from '../../components/MensagemErro.jsx'
 import { buscarAvaliacoesParaAVitrine, buscarDadosDoSalao, salvarDadosDoSalao } from '../../data/consultas.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
 import { caminhoDoSalao, linkDaVitrine, slugDaEquipe } from '../../lib/salao.js'
@@ -16,11 +17,14 @@ import { formatarCelular } from '../../utils/cliente.js'
 import {
   dadosParaOBanco,
   errosDosDadosDoSalao,
+  faixaPadraoDaAgenda,
   limiteDaDescricao,
   limiteDoEndereco,
   limiteDoNomeDoSalao,
   opcoesDaAntecedencia,
   opcoesDoCancelamento,
+  opcoesDoFimDaAgenda,
+  opcoesDoInicioDaAgenda,
   opcoesDoIntervalo,
   opcoesDoPrazoParaAgendar,
   whatsappParaOFormulario,
@@ -29,8 +33,9 @@ import { papelLogado } from '../../utils/sessao.js'
 
 const classeDoSeletor = 'min-h-12 w-full rounded-xl border-2 border-texto-suave bg-superficie px-4 text-texto'
 
-function Seletor({ rotulo, ajuda, valor, opcoes, aoMudar }) {
+function Seletor({ rotulo, ajuda, valor, opcoes, aoMudar, erro }) {
   const id = useId()
+  const descricoes = [ajuda ? id + '-ajuda' : '', erro ? id + '-erro' : ''].filter(Boolean).join(' ')
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="font-medium">
@@ -40,7 +45,8 @@ function Seletor({ rotulo, ajuda, valor, opcoes, aoMudar }) {
         id={id}
         value={valor}
         onChange={(evento) => aoMudar(Number(evento.target.value))}
-        aria-describedby={id + '-ajuda'}
+        aria-describedby={descricoes || undefined}
+        aria-invalid={erro ? true : undefined}
         className={classeDoSeletor}
       >
         {opcoes.map((opcao) => (
@@ -49,10 +55,59 @@ function Seletor({ rotulo, ajuda, valor, opcoes, aoMudar }) {
           </option>
         ))}
       </select>
-      <p id={id + '-ajuda'} className="text-texto-suave">
-        {ajuda}
-      </p>
+      {ajuda && (
+        <p id={id + '-ajuda'} className="text-texto-suave">
+          {ajuda}
+        </p>
+      )}
+      {erro && <MensagemErro id={id + '-erro'} texto={erro} />}
     </div>
+  )
+}
+
+function AgendaDaEquipe({ desde, ate, erro, aoMudar, aoMudarDesde, aoMudarAte }) {
+  const nome = useId()
+  const maior = desde !== null
+  const classeDaOpcao = 'flex min-h-12 cursor-pointer items-center gap-3'
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold">Agenda da equipe</h2>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="font-medium">Mostrar na agenda</legend>
+        <label className={classeDaOpcao}>
+          <input
+            type="radio"
+            name={nome}
+            checked={!maior}
+            onChange={() => aoMudar(null, null)}
+            className="size-6 shrink-0 accent-principal"
+          />
+          Só o expediente (padrão)
+        </label>
+        <label className={classeDaOpcao}>
+          <input
+            type="radio"
+            name={nome}
+            checked={maior}
+            onChange={() => aoMudar(faixaPadraoDaAgenda.desde, faixaPadraoDaAgenda.ate)}
+            className="size-6 shrink-0 accent-principal"
+          />
+          Um horário maior
+        </label>
+      </fieldset>
+      {maior && (
+        <div className="grid grid-cols-2 gap-3">
+          <Seletor rotulo="Das" valor={desde} opcoes={opcoesDoInicioDaAgenda()} aoMudar={aoMudarDesde} />
+          <Seletor rotulo="Às" valor={ate} opcoes={opcoesDoFimDaAgenda()} aoMudar={aoMudarAte} erro={erro} />
+        </div>
+      )}
+      <p className="text-texto-suave">
+        {maior
+          ? 'Fora do expediente, os horários aparecem como "Fechado para clientes" e a equipe pode marcar um encaixe. '
+          : ''}
+        Só a equipe vê. Para o cliente, nada muda.
+      </p>
+    </section>
   )
 }
 
@@ -301,6 +356,15 @@ function DadosDoSalao() {
           aoMudar={(valor) => mudar('cancelamento', valor)}
         />
       </section>
+
+      <AgendaDaEquipe
+        desde={dados.agendaDesde}
+        ate={dados.agendaAte}
+        erro={erros.agendaAte}
+        aoMudar={(desde, ate) => setDados((atual) => ({ ...atual, agendaDesde: desde, agendaAte: ate }))}
+        aoMudarDesde={(valor) => setDados((atual) => ({ ...atual, agendaDesde: valor }))}
+        aoMudarAte={(valor) => setDados((atual) => ({ ...atual, agendaAte: valor }))}
+      />
 
       <section className="flex flex-col gap-3">
         <Botao larguraTotal grande aoClicar={salvar} carregando={salvando}>

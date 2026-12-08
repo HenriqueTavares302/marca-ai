@@ -11,6 +11,7 @@ import {
   intervalosDoSalaoNaData,
   juntarLinhasPorData,
 } from '../../utils/horarioEspecial.js'
+import { minutosDaHora } from '../../utils/horariosLivres.js'
 import { montarResumo, periodoDoResumo } from '../../utils/resumo.js'
 import { errosDoServico, temErros } from '../../utils/servico.js'
 import { ErroDosDados } from './erros.js'
@@ -154,6 +155,11 @@ async function notasDosAtendimentos(ids) {
   return new Map(linhas.map((linha) => [linha.agendamento_id, linha.nota]))
 }
 
+function faixaDaAgenda(salao) {
+  if (!salao || !salao.agenda_desde || !salao.agenda_ate) return null
+  return { desde: minutosDaHora(salao.agenda_desde), ate: minutosDaHora(salao.agenda_ate) }
+}
+
 export async function listarAgendaDoDia(data, profissionalId) {
   const filtro = await filtroDoProfissional(profissionalId)
   const [catalogo, vitrine] = await Promise.all([lerCatalogoDoSalao(), buscarVitrine()])
@@ -161,11 +167,12 @@ export async function listarAgendaDoDia(data, profissionalId) {
   const ids = doDia.map((profissional) => profissional.id)
   const de = inicioDoDia(data)
   const ate = inicioDoDiaSeguinte(data)
-  const [agendamentos, bloqueios, semana, especiais] = await Promise.all([
+  const [agendamentos, bloqueios, semana, especiais, horasDaAgenda] = await Promise.all([
     lerAgendamentos((q) => q.in('profissional_id', ids).gte('inicio', de).lt('inicio', ate).is('removido_da_agenda_em', null)),
     ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim, motivo').in('profissional_id', ids).lt('inicio', ate).gt('fim', de).order('inicio')),
     ler((c) => c.from('horarios_trabalho').select('id, profissional_id, dia_semana, inicio, fim').in('profissional_id', ids).eq('dia_semana', diaDaSemana(data)).order('inicio')),
     ler((c) => c.from('horarios_especiais').select('id, profissional_id, data, inicio, fim').in('profissional_id', ids).eq('data', data).order('inicio')),
+    ler((c) => c.from('salao').select('agenda_desde, agenda_ate').single()),
   ])
   const turnos = ids.flatMap((id) =>
     intervalosDoProfissionalNaData(semana, especiais, id, data).map((turno) => ({ ...turno, dia_semana: diaDaSemana(data) })),
@@ -194,6 +201,7 @@ export async function listarAgendaDoDia(data, profissionalId) {
     bloqueios,
     turnos,
     salaoAberto,
+    faixa: faixaDaAgenda(horasDaAgenda),
   }
 }
 
@@ -393,7 +401,7 @@ export async function salvarPix(dados) {
 }
 
 const colunasDosDadosDoSalao =
-  'id, nome, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, prazo_para_agendar_dias, mostrar_avaliacoes'
+  'id, nome, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, prazo_para_agendar_dias, mostrar_avaliacoes, agenda_desde, agenda_ate'
 
 export async function buscarDadosDoSalao() {
   const salao = await ler((c) => c.from('salao').select(colunasDosDadosDoSalao).single())
@@ -408,6 +416,8 @@ export async function buscarDadosDoSalao() {
     cancelamento: numeroOuNulo(salao.cancelamento_minimo_minutos),
     prazoParaAgendar: numeroOuNulo(salao.prazo_para_agendar_dias),
     mostrarAvaliacoes: salao.mostrar_avaliacoes === true,
+    agendaDesde: salao.agenda_desde ? minutosDaHora(salao.agenda_desde) : null,
+    agendaAte: salao.agenda_ate ? minutosDaHora(salao.agenda_ate) : null,
   }
 }
 

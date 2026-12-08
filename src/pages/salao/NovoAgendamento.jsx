@@ -82,6 +82,21 @@ async function situacaoSemServico(profissionalId, datas) {
   }))
 }
 
+function encaixeDoResultado(resultado, minutos, duracao, chave) {
+  const faixa = formatarMinutos(minutos) + ' às ' + formatarMinutos(minutos + duracao)
+  if (resultado.livre) return { chave, livre: true, faixa, foraDoExpediente: resultado.foraDoExpediente }
+  let mensagem = 'Esse horário já passou.'
+  if (resultado.erro === 'conflito') {
+    const inicio = partesEmSaoPaulo(resultado.conflito.inicio).hora
+    const fim = partesEmSaoPaulo(resultado.conflito.fim).hora
+    mensagem =
+      resultado.conflito.tipo === 'atendimento'
+        ? faixa + ' bate com o atendimento de ' + resultado.conflito.nome + ' (' + inicio + ' às ' + fim + ').'
+        : faixa + ' bate com: ' + resultado.conflito.nome + ' (' + inicio + ' às ' + fim + ').'
+  }
+  return { chave, livre: false, mensagem }
+}
+
 function lerParametros(params, hoje, idLogado) {
   const data = params.get('data')
   const hora = params.get('hora')
@@ -211,13 +226,16 @@ function NovoAgendamento() {
   const dias = diasDaFaixa(inicioDaFaixa, limite)
   const [data, setData] = useState(inicial.data)
   const [horarios, setHorarios] = useState(null)
+  const encaixeDoEndereco = inicial.encaixe && inicial.minutos !== null
   const [horario, setHorario] = useState(
-    inicial.minutos === null ? null : { data: inicial.data, minutos: inicial.minutos, origem: 'lista' },
+    inicial.minutos === null || encaixeDoEndereco ? null : { data: inicial.data, minutos: inicial.minutos, origem: 'lista' },
   )
   const [mostrarEncaixe, setMostrarEncaixe] = useState(inicial.encaixe)
-  const [horaDoEncaixe, setHoraDoEncaixe] = useState('')
+  const horaInicialDoEncaixe = encaixeDoEndereco ? formatarMinutos(inicial.minutos) : ''
+  const [horaDoEncaixe, setHoraDoEncaixe] = useState(horaInicialDoEncaixe)
   const [encaixe, setEncaixe] = useState(null)
   const [conferindo, setConferindo] = useState(false)
+  const conferirSozinho = useRef(encaixeDoEndereco)
 
   const [observacao, setObservacao] = useState('')
   const [formaPagamento, setFormaPagamento] = useState('salao')
@@ -310,10 +328,26 @@ function NovoAgendamento() {
   }, [base, inicial.minutos, inicial.clienteId])
 
   useEffect(() => {
-    if (encaixe) mostrarAcimaDoRodape(document.getElementById('resultado-encaixe'))
+    if (encaixe && !conferirSozinho.current) mostrarAcimaDoRodape(document.getElementById('resultado-encaixe'))
   }, [encaixe])
 
   const chaveDoEncaixe = data + '|' + profissionalId + '|' + duracao
+
+  useEffect(() => {
+    if (!conferirSozinho.current || !podeVerHorarios || !/^\d{2}:\d{2}$/.test(horaDoEncaixe)) return
+    let atual = true
+    const minutos = minutosDaHora(horaDoEncaixe)
+    const chave = data + '|' + profissionalId + '|' + duracao
+    verificarEncaixe(profissionalId, data, minutos, duracao).then((resultado) => {
+      if (!atual || !conferirSozinho.current) return
+      const novo = encaixeDoResultado(resultado, minutos, duracao, chave)
+      setEncaixe(novo)
+      setHorario(novo.livre ? { data, minutos, origem: 'manual' } : null)
+    })
+    return () => {
+      atual = false
+    }
+  }, [podeVerHorarios, data, profissionalId, duracao, horaDoEncaixe])
   const horarioNaLista = Boolean(
     horario &&
       horario.origem === 'lista' &&
@@ -331,7 +365,7 @@ function NovoAgendamento() {
       novoCelular ||
       escolha.length > 0 ||
       observacao.trim() ||
-      horaDoEncaixe ||
+      horaDoEncaixe !== horaInicialDoEncaixe ||
       repeticao.frequencia,
   )
 
@@ -414,25 +448,10 @@ function NovoAgendamento() {
     const minutos = minutosDaHora(horaDoEncaixe)
     const resultado = await verificarEncaixe(profissionalId, data, minutos, duracao)
     setConferindo(false)
-    const faixa = formatarMinutos(minutos) + ' às ' + formatarMinutos(minutos + duracao)
-
-    if (resultado.livre) {
-      setEncaixe({ chave: chaveDoEncaixe, livre: true, faixa, foraDoExpediente: resultado.foraDoExpediente })
-      setHorario({ data, minutos, origem: 'manual' })
-      return
-    }
-
-    let mensagem = 'Esse horário já passou.'
-    if (resultado.erro === 'conflito') {
-      const inicio = partesEmSaoPaulo(resultado.conflito.inicio).hora
-      const fim = partesEmSaoPaulo(resultado.conflito.fim).hora
-      mensagem =
-        resultado.conflito.tipo === 'atendimento'
-          ? faixa + ' bate com o atendimento de ' + resultado.conflito.nome + ' (' + inicio + ' às ' + fim + ').'
-          : faixa + ' bate com: ' + resultado.conflito.nome + ' (' + inicio + ' às ' + fim + ').'
-    }
-    setEncaixe({ chave: chaveDoEncaixe, livre: false, mensagem })
-    if (horario && horario.origem === 'manual') setHorario(null)
+    const novo = encaixeDoResultado(resultado, minutos, duracao, chaveDoEncaixe)
+    setEncaixe(novo)
+    if (novo.livre) setHorario({ data, minutos, origem: 'manual' })
+    else if (horario && horario.origem === 'manual') setHorario(null)
   }
 
   function irPara(id) {
@@ -788,6 +807,7 @@ function NovoAgendamento() {
             horarios={horarios}
             minutosEscolhidos={horarioNaLista ? horario.minutos : null}
             aoEscolher={(livre) => {
+              conferirSozinho.current = false
               setHorario({ data, minutos: livre.minutos, origem: 'lista' })
               setEncaixe(null)
               setHoraDoEncaixe('')
@@ -824,6 +844,7 @@ function NovoAgendamento() {
                   tipo="time"
                   valor={horaDoEncaixe}
                   aoMudar={(valor) => {
+                    conferirSozinho.current = false
                     setHoraDoEncaixe(valor)
                     setEncaixe(null)
                   }}
