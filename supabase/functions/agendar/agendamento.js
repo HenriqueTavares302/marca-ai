@@ -12,6 +12,7 @@ export const errosConhecidos = [
   'limite_da_lista',
   'limite_de_agendamentos',
   'lista_cheia',
+  'lista_de_espera_desligada',
   'muito_distante',
   'muitos_pedidos',
   'nome_invalido',

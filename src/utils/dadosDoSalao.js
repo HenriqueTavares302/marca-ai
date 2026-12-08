@@ -110,6 +110,7 @@ export function dadosParaOBanco(dados) {
     agenda_desde: dados.agendaDesde === null ? null : textoDaHora(dados.agendaDesde),
     agenda_ate: dados.agendaDesde === null ? null : textoDaHora(dados.agendaAte),
     concluir_sozinho: concluirSozinhoValido(dados.concluirSozinho),
+    oferecer_lista_de_espera: dados.listaDeEspera !== false,
   }
 }
 

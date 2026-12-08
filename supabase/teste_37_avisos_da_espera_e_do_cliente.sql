@@ -424,7 +424,7 @@ select pg_temp.confere('mudar pelo SQL Editor, sem ningu√©m da equipe logado, n√
 
 with a as (
   insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento)
-  values ('00000000-0000-4000-8000-000000000001', 1, 1, now() - interval '3 hours', now() - interval '150 minutes', 'agendado', 'salao')
+  values ('00000000-0000-4000-8000-000000000001', 1, 1, (current_date - 1 + time '05:00') at time zone 'America/Sao_Paulo', (current_date - 1 + time '05:30') at time zone 'America/Sao_Paulo', 'agendado', 'salao')
   returning id, salao_id
 )
 insert into privado.lembretes (salao_id, agendamento_id, endpoint, p256dh, auth, marcado_em)

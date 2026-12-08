@@ -73,5 +73,6 @@ export function linkDoMapa(endereco) {
 }
 
 export function linkDoWhatsapp(numero, mensagem) {
+  if (!mensagem) return 'https://wa.me/' + numero
   return 'https://wa.me/' + numero + '?text=' + encodeURIComponent(mensagem)
 }

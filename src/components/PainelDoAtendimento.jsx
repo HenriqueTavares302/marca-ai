@@ -51,7 +51,6 @@ import {
   mensagemDeConfirmacaoDoBalcao,
   mensagemDeRemarcacaoPelaEquipe,
   mensagemDosProximosHorarios,
-  mensagemParaOCliente,
 } from '../utils/mensagens.js'
 import { formasRecebidas } from '../utils/resumo.js'
 import { detalheDoPix, txidDoAgendamento } from '../utils/pix.js'
@@ -134,7 +133,6 @@ function DetalheDoAtendimento({
   aoMudarFicha,
 }) {
   const telefone = agendamento.cliente.telefone ? apenasDigitosDoCelular(agendamento.cliente.telefone) : ''
-  const mensagem = mensagemParaOCliente(agendamento, salao.nome)
   const valor = valorDoAgendamento(agendamento)
   const editavel = podeEditar(agendamento)
   const confirmavel = Boolean(telefone) && podeRemarcar(agendamento)
@@ -172,7 +170,7 @@ function DetalheDoAtendimento({
               <Phone className="size-5" aria-hidden="true" />
               Ligar
             </a>
-            <Botao variante="secundario" linkExterno={linkDoWhatsapp('55' + telefone, mensagem)}>
+            <Botao variante="secundario" linkExterno={linkDoWhatsapp('55' + telefone)}>
               <MessageCircle className="size-5" aria-hidden="true" />
               WhatsApp
             </Botao>

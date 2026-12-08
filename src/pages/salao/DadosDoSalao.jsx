@@ -113,6 +113,28 @@ function AgendaDaEquipe({ desde, ate, erro, aoMudar, aoMudarDesde, aoMudarAte })
   )
 }
 
+function ListaDeEspera({ ligada, aoMudar }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold">Lista de espera</h2>
+      <label className="flex min-h-12 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          checked={ligada}
+          onChange={() => aoMudar(!ligada)}
+          className="size-6 shrink-0 accent-principal"
+        />
+        Oferecer lista de espera aos clientes
+      </label>
+      <p className="text-texto-suave">
+        {ligada
+          ? 'Nos dias lotados, o cliente pode entrar na lista e a equipe avisa quando abrir um horário.'
+          : 'Desligada: no lugar da lista, o cliente vê o convite para chamar o salão no WhatsApp e pedir um encaixe. Quem já está na lista continua até o dia passar.'}
+      </p>
+    </section>
+  )
+}
+
 function ConcluirAtendimentos({ valor, aoMudar }) {
   const nome = useId()
   const ligado = valor !== null
@@ -408,6 +430,11 @@ function DadosDoSalao() {
         aoMudar={(desde, ate) => setDados((atual) => ({ ...atual, agendaDesde: desde, agendaAte: ate }))}
         aoMudarDesde={(valor) => setDados((atual) => ({ ...atual, agendaDesde: valor }))}
         aoMudarAte={(valor) => setDados((atual) => ({ ...atual, agendaAte: valor }))}
+      />
+
+      <ListaDeEspera
+        ligada={dados.listaDeEspera}
+        aoMudar={(valor) => setDados((atual) => ({ ...atual, listaDeEspera: valor }))}
       />
 
       <ConcluirAtendimentos

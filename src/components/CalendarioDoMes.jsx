@@ -90,6 +90,7 @@ function CalendarioDoMes({
   dataSelecionada,
   balcao = false,
   lotadoTocavel = false,
+  listaDeEspera = true,
   modo = 'agendar',
   primeiroDia,
   chaveDosDias,
@@ -217,7 +218,10 @@ function CalendarioDoMes({
             {balcao ? 'Dá para marcar até ' : 'Dá para agendar até '}
             {textoDoLimite(limite, hoje)}.
             {balcao && ' Dias fechados e lotados podem ser escolhidos para um encaixe.'}
-            {lotadoTocavel && ' Nos dias lotados, dá para entrar na lista de espera.'}
+            {lotadoTocavel &&
+              (listaDeEspera
+                ? ' Nos dias lotados, dá para entrar na lista de espera.'
+                : ' Nos dias lotados, dá para pedir um encaixe pelo WhatsApp.')}
           </p>
         )}
       </div>

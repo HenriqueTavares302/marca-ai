@@ -26,6 +26,7 @@ export function escolhaDaEspera(espera) {
 const errosDaEntrada = {
   limite_da_lista: 'Você já está na lista de espera de 3 dias. Saia de uma em Meus agendamentos para entrar em outra.',
   lista_cheia: 'A lista de espera deste dia está cheia. Fale com o salão pelo WhatsApp.',
+  lista_de_espera_desligada: 'Este salão não está usando a lista de espera agora. Fale com o salão pelo WhatsApp.',
   data_invalida: 'Este dia não aceita mais lista de espera. Escolha outro dia.',
   servicos_invalidos: 'Os serviços do salão mudaram. Volte e escolha de novo.',
   profissional_nao_faz_o_servico: 'O profissional não faz mais um dos serviços. Volte e escolha de novo.',

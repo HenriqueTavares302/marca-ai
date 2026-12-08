@@ -43,6 +43,7 @@ export const codigosDoBanco = [
   'link_invalido',
   'link_vencido',
   'lista_cheia',
+  'lista_de_espera_desligada',
   'mudanca_invalida',
   'muito_distante',
   'nada_a_pagar',

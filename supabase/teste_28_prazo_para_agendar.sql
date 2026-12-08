@@ -189,7 +189,7 @@ select pg_temp.igual('a vitrine mostra o prazo do cliente', 'anon', null,
   $c$select public.vitrine('salao-exemplo') -> 'salao' -> 'prazo_para_agendar_dias'$c$, '90');
 select pg_temp.igual('a vitrine não ganhou outras chaves no salão', 'anon', null,
   $c$select (select jsonb_agg(k order by k) from jsonb_object_keys(public.vitrine('salao-exemplo') -> 'salao') k)$c$,
-  '["antecedencia_minima_minutos", "cancelamento_minimo_minutos", "descricao", "endereco", "foto_capa_url", "fuso_horario", "id", "intervalo_minutos", "nome", "pix_ativo", "pix_cobranca", "pix_sinal", "prazo_para_agendar_dias", "telefone", "whatsapp"]');
+  '["antecedencia_minima_minutos", "cancelamento_minimo_minutos", "descricao", "endereco", "foto_capa_url", "fuso_horario", "id", "intervalo_minutos", "lista_de_espera", "nome", "pix_ativo", "pix_cobranca", "pix_sinal", "prazo_para_agendar_dias", "telefone", "whatsapp"]');
 
 
 select pg_temp.rodar('authenticated', 'a0000000-0000-4000-8000-000000000001',

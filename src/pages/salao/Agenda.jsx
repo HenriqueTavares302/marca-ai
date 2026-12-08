@@ -66,7 +66,6 @@ import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
 import { textoDaQuantidadeNaEspera } from '../../utils/listaDeEspera.js'
 import { retornosParaAvisar } from '../../utils/retorno.js'
-import { mensagemParaOCliente } from '../../utils/mensagens.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
 
 function plural(quantidade, singular, pluralDaPalavra) {
@@ -88,7 +87,7 @@ function enderecoDoNovo(data, minutos, profissionalId, encaixe = false) {
   return '/salao/novo?data=' + data + '&hora=' + formatarMinutos(minutos) + '&profissional=' + profissionalId + (encaixe ? '&encaixe=1' : '')
 }
 
-function ItemDeAtendimento({ item, dia, ehHoje, mostrarProfissional, nomeDoSalao, aoAbrir, aoRemover, selecionado = false }) {
+function ItemDeAtendimento({ item, dia, ehHoje, mostrarProfissional, aoAbrir, aoRemover, selecionado = false }) {
   const agendamento = item.agendamento
   const cancelado = agendamento.status === 'cancelado'
   const nome = agendamento.cliente.nome
@@ -115,7 +114,7 @@ function ItemDeAtendimento({ item, dia, ehHoje, mostrarProfissional, nomeDoSalao
           Ligar
         </a>
         <a
-          href={linkDoWhatsapp('55' + telefone, mensagemParaOCliente(agendamento, nomeDoSalao))}
+          href={linkDoWhatsapp('55' + telefone)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={'WhatsApp de ' + nome + ' (abre em outra janela)'}
@@ -755,7 +754,6 @@ function Agenda() {
                       dia={data}
                       ehHoje={ehHoje}
                       mostrarProfissional={filtro === null}
-                      nomeDoSalao={dados.salao.nome}
                       aoAbrir={() => setAbertoId(item.agendamento.id)}
                       aoRemover={() => pedirRemocao([item.agendamento])}
                       selecionado={telaGrande && item.agendamento.id === abertoId}

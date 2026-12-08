@@ -1,4 +1,4 @@
-import { formatarDataCurta, formatarDataLonga, formatarDiaComData } from './formatos.js'
+import { formatarDataCurta, formatarDiaComData } from './formatos.js'
 import { partesEmSaoPaulo } from './fuso.js'
 
 function primeiroNome(nome) {
@@ -16,21 +16,6 @@ export function mensagemParaOSalao(salao, diaPorExtenso, hora, servicos) {
     ' (' +
     servicos +
     ').'
-  )
-}
-
-export function mensagemParaOCliente(agendamento, nomeDoSalao) {
-  const inicio = partesEmSaoPaulo(agendamento.inicio)
-  return (
-    'Olá, ' +
-    agendamento.cliente.nome.split(' ')[0] +
-    '! Aqui é do ' +
-    nomeDoSalao +
-    '. Sobre o seu horário de ' +
-    formatarDataLonga(inicio.data).toLowerCase() +
-    ', às ' +
-    inicio.hora +
-    ': '
   )
 }
 
@@ -88,10 +73,6 @@ export function mensagemDeQuemAgendou({ servicos, profissional, inicio, nomeDoCl
   ]
   if (nomeDoCliente && nomeDoCliente.trim()) linhas.push('Meu nome: ' + nomeDoCliente.trim() + '.')
   return linhas.join('\n')
-}
-
-export function mensagemDaFicha(primeiroNomeDoCliente, nomeDoSalao) {
-  return 'Olá, ' + primeiroNomeDoCliente + '! Aqui é do ' + nomeDoSalao + '. '
 }
 
 export function mensagemDeLembrete(agendamento, nomeDoSalao) {

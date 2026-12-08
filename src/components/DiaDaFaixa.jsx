@@ -10,6 +10,7 @@ function DiaDaFaixa({
   encerrado = false,
   fechadoTocavel = false,
   lotadoTocavel = false,
+  listaDeEspera = true,
   selecionado,
   aoEscolher,
 }) {
@@ -47,7 +48,7 @@ function DiaDaFaixa({
         type="button"
         onClick={aoEscolher}
         aria-pressed={selecionado}
-        aria-label={formatarDataLonga(data) + ', lotado, com lista de espera'}
+        aria-label={formatarDataLonga(data) + (listaDeEspera ? ', lotado, com lista de espera' : ', lotado')}
         className={`flex min-h-20 w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-2xl border-2 px-1 ${coresDoLotado}`}
       >
         <span>{rotulo}</span>

@@ -64,7 +64,7 @@ Toque em **Agendar N vezes**. A Agenda avisa quantos foram marcados e quantas da
 
 Toque no atendimento na Agenda para abrir os detalhes:
 
-- **Ligar** e **WhatsApp** falam com o cliente.
+- **Ligar** e **WhatsApp** falam com o cliente. O **WhatsApp** abre só a conversa, sem mensagem pronta.
 - **Confirmar pelo WhatsApp**: manda a confirmação do horário, com o endereço e o link do salão. Num agendamento que repete, a mensagem traz os próximos horários. Aparece nos agendamentos que ainda vão acontecer, se o cliente tiver celular.
 - **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito). Se o valor estava "a combinar", o campo vem vazio para você digitar.
 - **Editar**: veja [Editar um agendamento](#editar-um-agendamento).
@@ -90,6 +90,14 @@ Em **Dados do salão**, o dono pode ligar **Concluir sozinho os atendimentos que
 - A combinar, sob consulta e sem serviço não são concluídos sozinhos: ficam em **atendimentos para concluir**, na Agenda.
 - Conta como um concluído normal no Resumo, no Caixa e nas Comissões. O cliente não recebe aviso.
 - Nos detalhes aparece **Concluído automaticamente.** Se o cliente não veio, toque em **Faltou**. Se a comissão já foi paga, o dono desfaz o pagamento antes.
+
+## Lista de espera
+
+Em **Dados do salão**, o dono pode desmarcar **Oferecer lista de espera aos clientes**. Vem marcada.
+
+- Desmarcada, o cliente não entra mais na lista. Nos dias lotados e embaixo dos horários aparece **Nenhum horário serve? Entre em contato pelo WhatsApp para um possível encaixe.** com o botão **Chamar no WhatsApp**, que abre a conversa com o salão sem mensagem pronta. Sem o WhatsApp do salão cadastrado, aparece só a frase.
+- Quem já estava na lista continua nela até o dia passar: a **Lista de espera (N)** da Agenda continua aparecendo e o aviso de vaga continua saindo.
+- Marcando de novo, tudo volta a ser como antes.
 
 ## Editar um agendamento
 
@@ -224,7 +232,7 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 
 | Item | Para quê |
 |---|---|
-| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. Também **Concluir atendimentos** (veja [Concluir sozinho](#concluir-sozinho)). |
+| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. Também **Lista de espera** (veja [Lista de espera](#lista-de-espera)) e **Concluir atendimentos** (veja [Concluir sozinho](#concluir-sozinho)). |
 | **Divulgar o salão** | Compartilhar ou copiar o link do salão e mostrar ou baixar o QR Code. |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Despesas** (só o dono) | Lançar, mudar e apagar o que o salão pagou, e parar as despesas que se repetem. |

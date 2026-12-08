@@ -21,7 +21,6 @@ import { textoDoAniversarioNaFicha } from '../../utils/aniversario.js'
 import { formatarCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { diaEMes } from '../../utils/fichaDoAtendimento.js'
-import { mensagemDaFicha } from '../../utils/mensagens.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 
 const estiloDoLink =
@@ -148,7 +147,6 @@ function FichaDoCliente() {
   const primeiroNome = cliente.nome.split(' ')[0]
   const todos = [...proximos, ...historico]
   const aberto = todos.find((agendamento) => agendamento.id === abertoId) || null
-  const mensagem = mensagemDaFicha(primeiroNome, salao ? salao.nome : 'salão')
   const aniversario = textoDoAniversarioNaFicha(cliente, hojeEmSaoPaulo())
 
   function aoMudarStatus(resultado) {
@@ -222,7 +220,7 @@ function FichaDoCliente() {
               <Phone className="size-5" aria-hidden="true" />
               Ligar
             </a>
-            <Botao variante="secundario" linkExterno={linkDoWhatsapp('55' + cliente.telefone, mensagem)}>
+            <Botao variante="secundario" linkExterno={linkDoWhatsapp('55' + cliente.telefone)}>
               <MessageCircle className="size-5" aria-hidden="true" />
               WhatsApp
             </Botao>
