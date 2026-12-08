@@ -263,7 +263,6 @@ function AgendarConfirmacao() {
     const token = await verificacao.obterToken()
     if (!token) {
       tratarFalha(verificacao.precisaDeToque() ? 'precisa_de_toque' : 'verificacao_indisponivel', false)
-      if (!verificacao.precisaDeToque()) verificacao.renovar()
       return
     }
 

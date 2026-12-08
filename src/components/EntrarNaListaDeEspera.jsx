@@ -72,7 +72,6 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
           ? 'Toque no quadrado "Confirme que você é humano", acima do botão, e depois tente de novo.'
           : mensagemDaEntrada('verificacao_indisponivel'),
       )
-      if (!verificacao.precisaDeToque()) verificacao.renovar()
       return
     }
     const resultado = await entrarNaListaDeEspera({

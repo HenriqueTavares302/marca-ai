@@ -44,7 +44,6 @@ function EsqueciSenha() {
       setEnviando(false)
       const toque = verificacao.precisaDeToque()
       setErroGeral(mensagensDeErro[toque ? 'precisa_de_toque' : 'verificacao_indisponivel'])
-      if (!toque) verificacao.renovar()
       return
     }
     const resultado = await pedirLinkDeSenha(email.trim(), token)

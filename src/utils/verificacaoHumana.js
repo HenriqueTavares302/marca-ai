@@ -47,6 +47,10 @@ export function carregarVerificacao() {
 
 export const validadeDoToken = 270000
 
+export const esperaPorTentativa = 25000
+
+export const tempoAteAvisarQueEstaConferindo = 3000
+
 export function tokenAindaVale(hora, agora = Date.now()) {
   return typeof hora === 'number' && agora - hora >= 0 && agora - hora < validadeDoToken
 }

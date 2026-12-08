@@ -74,7 +74,6 @@ function Entrar() {
       setEntrando(false)
       const toque = verificacao.precisaDeToque()
       setErroGeral(mensagensDeErro[toque ? 'precisa_de_toque' : 'verificacao_indisponivel'])
-      if (!toque) verificacao.renovar()
       return
     }
     const resultado = await entrar(email.trim(), senha, token)

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import {
   carregarVerificacao,
   chaveDoSiteDaVerificacao,
+  esperaPorTentativa,
   tamanhoDaCaixinha,
   temaDaCaixinha,
+  tempoAteAvisarQueEstaConferindo,
   tokenAindaVale,
   verificacaoConfigurada,
 } from '../utils/verificacaoHumana.js'
@@ -12,6 +14,7 @@ export function useVerificacaoHumana(acao) {
   const [elemento, setElemento] = useState(null)
   const [estado, setEstado] = useState(verificacaoConfigurada() ? 'carregando' : 'sem_configuracao')
   const [versao, setVersao] = useState(0)
+  const [conferindo, setConferindo] = useState(false)
   const widget = useRef(null)
   const token = useRef(null)
   const horaDoToken = useRef(null)
@@ -58,6 +61,10 @@ export function useVerificacaoHumana(acao) {
             entregar(null)
             return true
           },
+          'timeout-callback': () => {
+            mudarEstado('erro')
+            entregar(null)
+          },
           'before-interactive-callback': () => {
             mudarEstado('interacao')
             entregar(null)
@@ -72,8 +79,7 @@ export function useVerificacaoHumana(acao) {
       })
     return () => {
       ativo = false
-      if (widget.current !== null && window.turnstile) window.turnstile.remove(widget.current)
-      widget.current = null
+      tirarWidget()
     }
   }, [acao, versao, elemento])
 
@@ -87,11 +93,18 @@ export function useVerificacaoHumana(acao) {
     return () => document.removeEventListener('visibilitychange', aoVoltarParaAPagina)
   })
 
-  function obterToken(limite = 15000) {
-    if (!verificacaoConfigurada()) return Promise.resolve(null)
-    if (token.current && tokenAindaVale(horaDoToken.current)) return Promise.resolve(token.current)
-    if (situacao.current === 'interacao') return Promise.resolve(null)
-    if (token.current || situacao.current === 'erro') renovar()
+  function tirarWidget() {
+    if (widget.current !== null && window.turnstile) {
+      try {
+        window.turnstile.remove(widget.current)
+      } catch {
+        widget.current = null
+      }
+    }
+    widget.current = null
+  }
+
+  function esperarToken(limite) {
     return new Promise((resolver) => {
       const relogio = setTimeout(() => {
         esperando.current = esperando.current.filter((avisar) => avisar !== responder)
@@ -103,6 +116,25 @@ export function useVerificacaoHumana(acao) {
       }
       esperando.current.push(responder)
     })
+  }
+
+  async function obterToken(limite = esperaPorTentativa) {
+    if (!verificacaoConfigurada()) return null
+    if (token.current && tokenAindaVale(horaDoToken.current)) return token.current
+    if (situacao.current === 'interacao') return null
+    if (token.current) renovar()
+    else if (situacao.current === 'erro') recriar()
+    const aviso = setTimeout(() => setConferindo(true), tempoAteAvisarQueEstaConferindo)
+    try {
+      const primeiro = await esperarToken(limite)
+      if (primeiro || situacao.current === 'interacao') return primeiro
+      recriar()
+      const segundo = await esperarToken(limite)
+      return segundo
+    } finally {
+      clearTimeout(aviso)
+      setConferindo(false)
+    }
   }
 
   function precisaDeToque() {
@@ -120,5 +152,13 @@ export function useVerificacaoHumana(acao) {
     setVersao((atual) => atual + 1)
   }
 
-  return { caixa: setElemento, estado, obterToken, precisaDeToque, renovar }
+  function recriar() {
+    token.current = null
+    horaDoToken.current = null
+    mudarEstado('carregando')
+    tirarWidget()
+    setVersao((atual) => atual + 1)
+  }
+
+  return { caixa: setElemento, estado, conferindo, obterToken, precisaDeToque, renovar }
 }

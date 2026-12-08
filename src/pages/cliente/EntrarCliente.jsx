@@ -91,7 +91,6 @@ function EntrarCliente() {
       setEnviando(false)
       const toque = verificacao.precisaDeToque()
       setErro(mensagemDaConta(toque ? 'precisa_de_toque' : 'verificacao_indisponivel'))
-      if (!toque) verificacao.renovar()
       return false
     }
     const resultado = await pedirCodigo(email.trim(), token)

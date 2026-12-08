@@ -9,6 +9,12 @@ function VerificacaoHumana({ verificacao }) {
           Confirme que você não é um robô: toque no quadrado abaixo.
         </p>
       )}
+      {verificacao.conferindo && verificacao.estado !== 'interacao' && (
+        <p role="status" className="flex items-start gap-2">
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+          Conferindo que você não é um robô…
+        </p>
+      )}
       <div ref={verificacao.caixa} className="max-w-full" />
     </div>
   )
