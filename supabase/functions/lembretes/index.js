@@ -1,5 +1,6 @@
 import webpush from 'npm:web-push@3.6.7'
 import { processarAvisosDaEquipe } from './avisosDaEquipe.js'
+import { processarAvisosDosClientes } from './avisosDoCliente.js'
 import { processarEsperas } from './espera.js'
 import { limparArquivosSoltos } from './galeria.js'
 import { conferirSegredo, processarLembretes } from './lembretes.js'
@@ -62,6 +63,14 @@ async function avisarEquipe() {
   }
 }
 
+async function avisarClientes() {
+  try {
+    return await processarAvisosDosClientes({ chamar, enviar })
+  } catch {
+    return { erro: 'falha_nos_avisos_dos_clientes' }
+  }
+}
+
 async function soAvisosDaEquipe(pedido) {
   try {
     const texto = await pedido.text()
@@ -103,9 +112,15 @@ Deno.serve(async (pedido) => {
   }
   try {
     webpush.setVapidDetails(enderecoDoApp, vapidPublica, vapidPrivada)
-    if (await soAvisosDaEquipe(pedido)) return Response.json({ equipe: await avisarEquipe() })
+    if (await soAvisosDaEquipe(pedido)) return Response.json({ equipe: await avisarEquipe(), clientes: await avisarClientes() })
     const lembretes = await processarLembretes({ chamar, enviar })
-    return Response.json({ ...lembretes, equipe: await avisarEquipe(), esperas: await avisarEsperas(), galeria: await limparGaleria() })
+    return Response.json({
+      ...lembretes,
+      equipe: await avisarEquipe(),
+      clientes: await avisarClientes(),
+      esperas: await avisarEsperas(),
+      galeria: await limparGaleria(),
+    })
   } catch {
     return Response.json({ erro: 'falha_ao_processar' }, { status: 500 })
   }

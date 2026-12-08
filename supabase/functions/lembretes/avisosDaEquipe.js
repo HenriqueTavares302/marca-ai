@@ -1,6 +1,6 @@
 import { servicosDePush } from './lembretes.js'
 
-const enderecoDaAgenda = /^\/salao\?data=\d{4}-\d{2}-\d{2}(&todos=1)?$/
+const enderecoDaAgenda = /^\/salao\?data=\d{4}-\d{2}-\d{2}(&todos=1)?(&espera=1)?$/
 
 function texto(valor, limite) {
   return typeof valor === 'string' ? valor.slice(0, limite) : ''

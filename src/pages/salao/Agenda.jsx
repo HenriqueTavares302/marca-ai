@@ -360,6 +360,7 @@ function Agenda() {
   const [lembrando, setLembrando] = useState(false)
   const [esperas, setEsperas] = useState({ data: null, lista: [] })
   const [vendoEspera, setVendoEspera] = useState(false)
+  const abrirEsperaAoCarregar = useRef(params.get('espera') === '1')
   const [versaoDaEspera, setVersaoDaEspera] = useState(0)
   const [vendoRetornos, setVendoRetornos] = useState(false)
   const [vendoAniversariantes, setVendoAniversariantes] = useState(false)
@@ -413,13 +414,19 @@ function Agenda() {
     let atual = true
     async function carregarEsperas() {
       if (data < hoje) {
+        abrirEsperaAoCarregar.current = false
         setEsperas({ data, lista: [] })
         return
       }
       try {
         const lista = await listarListaDeEsperaDoDia(data)
-        if (atual) setEsperas({ data, lista })
+        if (atual) {
+          setEsperas({ data, lista })
+          if (abrirEsperaAoCarregar.current && lista.length > 0) setVendoEspera(true)
+          abrirEsperaAoCarregar.current = false
+        }
       } catch {
+        abrirEsperaAoCarregar.current = false
         if (atual) setEsperas((anterior) => (anterior.data === data ? anterior : { data, lista: [] }))
       }
     }

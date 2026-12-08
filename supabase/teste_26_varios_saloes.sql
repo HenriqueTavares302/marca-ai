@@ -831,7 +831,7 @@ select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica
       and p.proname not in (select funcao from pg_temp.ataques)
       and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
         'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes',
-        'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe')
+        'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe', 'avisos_do_cliente_para_enviar', 'marcar_avisos_do_cliente')
   ),
   (select string_agg(p.proname, ', ') from pg_proc p
    where p.pronamespace = 'public'::regnamespace
@@ -840,7 +840,7 @@ select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica
      and p.proname not in (select funcao from pg_temp.ataques)
      and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
        'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes',
-       'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe')));
+       'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe', 'avisos_do_cliente_para_enviar', 'marcar_avisos_do_cliente')));
 
 
 select pg_temp.confere('--- CADA SALÃO NO PRÓPRIO SALÃO', true);

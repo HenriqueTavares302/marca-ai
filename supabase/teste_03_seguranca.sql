@@ -745,7 +745,8 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
        'conferir_limites_da_vitrine', 'conta_do_salao', 'cliente_logado', 'arrumar_codigos_da_conta',
        'criar_salao', 'apagar_salao_novo', 'contar_avaliacoes_da_vitrine',
        'quando_do_aviso', 'chamar_avisos_da_equipe', 'avisar_equipe', 'parar_avisos_do_profissional',
-       'despesa_dos_dados', 'lancar_despesas_fixas', 'registrar_comissao', 'gravar_comissao', 'itens_da_edicao', 'clientes_que_vejo'))
+       'despesa_dos_dados', 'lancar_despesas_fixas', 'registrar_comissao', 'gravar_comissao', 'itens_da_edicao', 'clientes_que_vejo',
+       'avisar_equipe_da_espera', 'avisar_cliente_da_mudanca', 'quando_para_o_cliente', 'texto_do_aviso_do_cliente'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

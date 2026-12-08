@@ -106,7 +106,7 @@ function AvisosNoCelular({ dono }) {
         Avisos no celular
       </h2>
       <p className="text-texto-suave">
-        Receba uma notificação quando um cliente agendar, remarcar ou cancelar pelo app, mesmo com o app fechado.
+        Receba uma notificação quando um cliente agendar, remarcar, cancelar ou entrar na lista de espera pelo app, mesmo com o app fechado.
       </p>
 
       {estado === 'erro' ? (

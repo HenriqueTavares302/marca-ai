@@ -72,7 +72,7 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Cancelar atendimento**: o horário fica livre de novo. Depois, **Remover da agenda** tira o cancelado da lista.
 - **Só este ou Este e os próximos:** num agendamento que repete, **Remarcar** e **Cancelar** perguntam quais mudar. **Este e os próximos** muda todos pela mesma diferença (por exemplo, 1 hora depois ou 1 dia depois). O que não couber no horário novo fica onde estava, e o app avisa. Os que já passaram nunca mudam.
 - **Avisar pelo WhatsApp**: depois de remarcar ou cancelar, o aviso na tela traz a mensagem pronta com o horário novo (ou "foi cancelado") e o link do salão. Só aparece se o cliente tiver celular.
-- O cliente que ligou o lembrete no celular recebe o lembrete no horário novo. Se o atendimento for cancelado, o lembrete não vai mais.
+- O cliente que ligou o lembrete no celular recebe um aviso quando você remarca (**Seu horário no Salão Exemplo mudou para qui 10/12 às 15:00.**) ou cancela (**Seu horário no Salão Exemplo de qui 10/12 às 15:00 foi cancelado.**), e depois o lembrete segue o horário novo. Com **Este e os próximos**, vai um aviso só, com a quantidade. Trocar só o profissional, na mesma hora, não avisa. Quem não ligou o lembrete não recebe nada: para esses, use **Avisar pelo WhatsApp**.
 - **Voltar para agendado** desfaz um "Concluído" ou "Faltou" marcado por engano.
 - **Ficha**: anote como foi feito (e a cor, se tiver). Na próxima visita, o app mostra "Última vez".
 - **Adicionar foto à galeria**: só com a autorização do cliente.
@@ -130,13 +130,14 @@ O link do salão leva o cliente direto para a vitrine, onde ele marca sozinho.
 
 ## Avisos no celular para a equipe
 
-O celular avisa quando um cliente **agenda, remarca ou cancela pelo app** (vitrine, Meus agendamentos ou link), mesmo com o app fechado.
+O celular avisa quando um cliente **agenda, remarca, cancela ou entra na lista de espera pelo app** (vitrine, Meus agendamentos ou link), mesmo com o app fechado.
 
 - **Ligar:** em **Ajustes → Avisos no celular**, toque em **Receber avisos no celular** e depois em **Permitir**. Vale para o aparelho em que você ligou; dá para ligar em mais de um (até 5 por pessoa).
 - **Desligar:** no mesmo lugar, **Parar de receber neste aparelho**. Ao tocar em **Sair**, o aparelho também para de receber.
 - **Quem recebe:** o profissional do atendimento. Se o cliente remarcar para outro profissional, o anterior recebe **Saiu da sua agenda**.
 - **Avisos de todos os profissionais** (só o dono): ligado, o dono recebe também os avisos da equipe, com o nome de quem atende.
 - **O que o aviso diz:** só o tipo, o serviço, o dia e a hora, por exemplo **Novo agendamento: Corte masculino · sáb 12/12 10:00** ou **Cancelado: Corte masculino · sáb 12/12 10:00**. O nome e o celular do cliente nunca aparecem, porque o aviso fica na tela bloqueada. Tocar no aviso abre a Agenda naquele dia.
+- **Lista de espera:** o aviso **Lista de espera: qui 10/12 · Corte masculino · com Ana** vai para o profissional escolhido ou, sem preferência, para quem faz os serviços pedidos (e para o dono com **Avisos de todos os profissionais**). Tocar abre a Agenda do dia com a lista de espera aberta. Entrar de novo no mesmo dia ou sair da lista não avisa.
 - O que a equipe faz pelo balcão (agendar, cancelar, concluir) **não** gera aviso.
 - Profissional desativado ou que perdeu o acesso para de receber na hora.
 - **No iPhone:** os avisos só chegam com o app **instalado na tela de início** (iOS 16.4 ou mais novo). Abra o app pelo Safari, toque em **Compartilhar → Adicionar à Tela de Início**, abra pelo ícone novo, entre e só então ligue os avisos. No Android, funciona pelo Chrome ou pelo app instalado.

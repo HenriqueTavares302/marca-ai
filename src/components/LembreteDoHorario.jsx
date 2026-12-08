@@ -127,6 +127,7 @@ function LembreteDoHorario({ agendamentoId }) {
           >
             Desligar
           </button>
+          <p className="w-full text-texto-suave">Você também recebe um aviso se o salão mudar ou cancelar este horário.</p>
         </div>
       ) : (
         <button
