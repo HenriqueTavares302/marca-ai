@@ -42,7 +42,7 @@ import {
 import { apagarConta, codigosProntos, contaAberta, esquecerNaConta, sairDaConta } from '../../data/supabase/contaDoCliente.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
 import { mensagemDaExclusao } from '../../utils/contaDoCliente.js'
-import { detalheDoPix, txidDoAgendamento } from '../../utils/pix.js'
+import { detalheDoPix, textoDoPixAConfirmar, txidDoAgendamento } from '../../utils/pix.js'
 import {
   dispensarAvisoDosHorariosDeTeste,
   esquecerMeusCodigos,
@@ -54,6 +54,7 @@ import {
   podeAlterarAgendamento,
   preencherEscolhaComAgendamento,
   profissionaisQueFazemTudo,
+  textoForaDoPrazo,
 } from '../../utils/agendamento.js'
 import { formatarDataLonga, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
@@ -102,7 +103,7 @@ function VerPix({ agendamento }) {
         <QrCode className="size-5" aria-hidden="true" />
         Ver Pix
       </Botao>
-      <Dialogo aberto={aberto} titulo="Falta pagar o Pix" aoFechar={() => setAberto(false)}>
+      <Dialogo aberto={aberto} titulo="Pix do agendamento" aoFechar={() => setAberto(false)}>
         {aberto && (
           <>
             <BlocoDoPix
@@ -122,6 +123,11 @@ function VerPix({ agendamento }) {
   )
 }
 
+
+function PixAConfirmar({ agendamento }) {
+  if (agendamento.forma_pagamento !== 'pix' || agendamento.pago || agendamento.status === 'cancelado') return null
+  return <p className="text-texto-suave">{textoDoPixAConfirmar}</p>
+}
 
 function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancelar, aoRemarcar }) {
   const quando = textoDoQuando(agendamento)
@@ -150,6 +156,7 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
           <ChipDoPix agendamento={agendamento} />
         </div>
       )}
+      <PixAConfirmar agendamento={agendamento} />
 
       <p className={destaque ? 'text-xl font-semibold' : 'font-semibold'}>{servicos}</p>
       <p>Com {agendamento.profissional.nome}</p>
@@ -188,13 +195,14 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
         <>
           <p className="mt-2 flex items-start gap-2 rounded-2xl border-2 border-borda p-3">
             <Clock className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
-            Para cancelar ou remarcar com menos de {salao.cancelamento_minimo_minutos / 60}h de antecedência, fale com
-            o salão.
+            {textoForaDoPrazo}
           </p>
-          <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(salao.whatsapp, mensagem)}>
-            <MessageCircle className="size-5" aria-hidden="true" />
-            Falar com o salão
-          </Botao>
+          {salao.whatsapp && (
+            <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(salao.whatsapp)}>
+              <MessageCircle className="size-5" aria-hidden="true" />
+              Chamar no WhatsApp
+            </Botao>
+          )}
         </>
       )}
 
@@ -237,7 +245,7 @@ function AvisoDosHorariosDeTeste({ salao, aoFechar }) {
 }
 
 const mensagensDoCancelamento = {
-  fora_do_prazo: 'Já passou do prazo para cancelar pelo app. Fale com o salão.',
+  fora_do_prazo: textoForaDoPrazo,
   nao_encontrado: 'Não encontramos esse agendamento. Ele pode ter sido cancelado pelo salão.',
 }
 
@@ -285,6 +293,7 @@ function AgendamentoPassado({ agendamento, avaliacao, podeAvaliar, aoAvaliar, ao
           <ChipDoPix agendamento={agendamento} />
         </div>
       </div>
+      <PixAConfirmar agendamento={agendamento} />
       <p className="text-texto-suave">
         {quando.dia} · {quando.horas} · com {agendamento.profissional.nome}
       </p>
@@ -421,7 +430,15 @@ function MeusAgendamentos() {
     setCancelando(false)
     setParaCancelar(null)
     if (resultado.erro) {
-      setAviso({ id: Date.now(), tipo: 'erro', mensagem: mensagemDoCancelamento(resultado.erro) })
+      setAviso({
+        id: Date.now(),
+        tipo: 'erro',
+        mensagem: mensagemDoCancelamento(resultado.erro),
+        link:
+          resultado.erro === 'fora_do_prazo' && dados.salao.whatsapp
+            ? { texto: 'Chamar no WhatsApp', endereco: linkDoWhatsapp(dados.salao.whatsapp) }
+            : undefined,
+      })
     } else {
       setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: 'Horário cancelado.' })
     }

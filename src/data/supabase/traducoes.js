@@ -114,6 +114,35 @@ export function traduzirHorariosLivres(resposta) {
     .filter((horario) => horario.minutos !== null && Number.isInteger(horario.profissionalId))
 }
 
+const motivosDaPausa = ['folga', 'ferias', 'feriado', 'compromisso', 'curso', 'outro']
+
+function horaValida(texto) {
+  return typeof texto === 'string' && /^\d{2}:\d{2}$/.test(texto)
+}
+
+export function traduzirAvisosDosHorarios(resposta) {
+  const pausas = resposta && Array.isArray(resposta.pausas) ? resposta.pausas : []
+  const antecedencia = resposta && resposta.antecedencia
+  return {
+    pausas: pausas
+      .filter((pausa) => pausa && horaValida(pausa.inicio) && horaValida(pausa.fim))
+      .slice(0, 3)
+      .map((pausa) => ({
+        inicio: pausa.inicio,
+        fim: pausa.fim,
+        motivo: motivosDaPausa.includes(pausa.motivo) ? pausa.motivo : 'outro',
+        desdeOInicio: pausa.desde_o_inicio === true,
+        ateOFim: pausa.ate_o_fim === true,
+      })),
+    candidatos: resposta && Number.isInteger(resposta.candidatos) ? resposta.candidatos : 0,
+    duracao: resposta && Number.isInteger(resposta.duracao_min) ? resposta.duracao_min : null,
+    antecedencia:
+      antecedencia && Number.isInteger(antecedencia.minutos)
+        ? { aPartir: horaValida(antecedencia.a_partir) ? antecedencia.a_partir : null, minutos: antecedencia.minutos }
+        : null,
+  }
+}
+
 export function traduzirDias(resposta) {
   return lista(resposta).map((dia) => ({
     data: dia.data,

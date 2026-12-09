@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Hourglass, Info, MessageCircle, RotateCcw, UserRound, Users } from 'lucide-react'
+import { ArrowRight, CalendarDays, Clock, Hourglass, Info, MessageCircle, RotateCcw, Timer, UserRound, Users } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
 import Card from '../../components/Card.jsx'
@@ -20,6 +20,7 @@ import {
   listarDiasEncerrados,
   listarDiasFechados,
   listarDiasLotados,
+  listarHorariosEAvisos,
   listarHorariosLivres,
   listarProfissionaisComServicos,
   listarServicosComVariacoes,
@@ -41,6 +42,7 @@ import {
   textoDaFaixa,
   textoDoValorTotal,
 } from '../../utils/agendamento.js'
+import { textoDaAntecedencia, textoDaDuracao, textoDaPausa, textoDoDiaOcupado, textoDoEncaixe } from '../../utils/avisosDosHorarios.js'
 import { diasDaFaixa, limiteDoCliente, quantidadeDeDiasDaFaixa } from '../../utils/calendarioDoMes.js'
 import {
   mensagemDoDiaFechado,
@@ -109,6 +111,7 @@ function AgendarHorario() {
   const [dados, setDados] = useState(null)
   const [dataSelecionada, setDataSelecionada] = useState(null)
   const [horarios, setHorarios] = useState(null)
+  const [avisos, setAvisos] = useState(null)
   const [escolhido, setEscolhido] = useState(null)
   const [aviso, setAviso] = useState('')
   const [semVagaNaFaixa, setSemVagaNaFaixa] = useState(false)
@@ -238,22 +241,18 @@ function AgendarHorario() {
     let atual = true
     async function carregarHorarios() {
       setHorarios(null)
+      setAvisos(null)
       setErroDosHorarios(null)
       if (!dados.diasAbertos.includes(dataSelecionada)) {
         setHorarios([])
         return
       }
       try {
-        const livres = await listarHorariosLivres(
-          dataSelecionada,
-          dados.profissionalId,
-          dados.duracao,
-          dados.servicoIds,
-          dados.ignorarAgendamentoId,
-          false,
-          dados.itens,
-        )
-        if (atual) setHorarios(livres)
+        const resposta = await listarHorariosEAvisos(dataSelecionada, dados.profissionalId, dados.itens, dados.ignorarAgendamentoId)
+        if (atual) {
+          setAvisos(resposta.avisos)
+          setHorarios(resposta.horarios)
+        }
       } catch (problema) {
         const codigo = codigoDoProblema(problema)
         if (atual && !mandarDeVolta(codigo, navegar)) setErroDosHorarios(codigo)
@@ -389,6 +388,19 @@ function AgendarHorario() {
   const diaCheio = !diaFechado && !dados.encerrados.includes(dataSelecionada)
   const fechamento = (dados.fechados && dados.fechados[dataSelecionada]) || { motivo: 'outro', outrosAtendem: false }
   const outrosAtendem = diaFechado && fechamento.outrosAtendem && Boolean(dados.profissionalId) && !dados.remarcacao
+  const comProfissionalEscolhido = Boolean(dados.profissionalId)
+  const pausas = avisos && !diaFechado ? avisos.pausas : []
+  const linhasDasPausas = pausas.map((pausa) => textoDaPausa(pausa, avisos.candidatos, comProfissionalEscolhido))
+  const diaOcupadoComPausa = horarios !== null && horarios.length === 0 && diaCheio && pausas.length > 0
+  const avisosDoDia = []
+  if (avisos && !diaFechado && avisos.antecedencia) {
+    avisosDoDia.push({ chave: 'antecedencia', icone: Clock, texto: textoDaAntecedencia(avisos.antecedencia) })
+  }
+  if (!diaOcupadoComPausa) {
+    linhasDasPausas.forEach((texto, indice) => avisosDoDia.push({ chave: 'pausa-' + indice, icone: Info, texto }))
+  }
+  const duracaoNaTela = avisos && horarios !== null && horarios.length > 0 ? textoDaDuracao(avisos.duracao) : null
+  if (duracaoNaTela) avisosDoDia.push({ chave: 'duracao', icone: Timer, texto: duracaoNaTela })
   const botaoDoWhatsapp = dados.whatsappDoSalao && (
     <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(dados.whatsappDoSalao)}>
       <MessageCircle className="size-5" aria-hidden="true" />
@@ -461,6 +473,17 @@ function AgendarHorario() {
 
         {!erroDosHorarios && horarios === null && <Esqueleto classes="h-32 w-full" />}
 
+        {horarios !== null && avisosDoDia.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {avisosDoDia.map((item) => (
+              <li key={item.chave} className="flex items-start gap-2 rounded-2xl border-2 border-borda bg-superficie p-3">
+                <item.icone className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+                {item.texto}
+              </li>
+            ))}
+          </ul>
+        )}
+
         {horarios !== null && horarios.length === 0 && (
           <Card>
             {diaFechado && outrosAtendem && (
@@ -484,7 +507,24 @@ function AgendarHorario() {
                 {mensagemDoDiaFechado(fechamento.motivo, dataSelecionada, dados.profissionalId ? dados.nomeDoProfissional : null)}
               </p>
             )}
-            {diaCheio && <p className="font-semibold">{textoDoDiaCheio}</p>}
+            {diaCheio && pausas.length === 0 && <p className="font-semibold">{textoDoDiaCheio}</p>}
+            {diaCheio && pausas.length === 1 && (
+              <p className="font-semibold">{textoDoDiaOcupado(pausas, avisos.candidatos, comProfissionalEscolhido)}</p>
+            )}
+            {diaCheio && pausas.length > 1 && (
+              <>
+                <p className="font-semibold">Os horários deste dia estão ocupados.</p>
+                <ul className="flex flex-col gap-2">
+                  {linhasDasPausas.map((texto) => (
+                    <li key={texto} className="flex items-start gap-2">
+                      <Info className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+                      {texto}
+                    </li>
+                  ))}
+                </ul>
+                <p className="font-semibold">{textoDoEncaixe}</p>
+              </>
+            )}
             {!diaFechado && !diaCheio && <p className="font-semibold">Sem horários livres neste dia.</p>}
             {(diaFechado || diaCheio) && botaoDoWhatsapp}
             {diaCheio && comListaDeEspera && (

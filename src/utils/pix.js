@@ -102,6 +102,8 @@ export function crc16(texto) {
   return crc.toString(16).toUpperCase().padStart(4, '0')
 }
 
+export const textoDoPixAConfirmar = 'O salão confirma o Pix assim que receber.'
+
 export function txidDoAgendamento(id) {
   return 'MARCAAI' + id
 }

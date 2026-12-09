@@ -12,7 +12,7 @@ import { carregarUltimoAgendamento } from '../../utils/agendamento.js'
 import { formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
 import { mensagemDeQuemAgendou } from '../../utils/mensagens.js'
-import { detalheDoPix, txidDoAgendamento } from '../../utils/pix.js'
+import { detalheDoPix, textoDoPixAConfirmar, txidDoAgendamento } from '../../utils/pix.js'
 import { caminho } from '../../lib/salao.js'
 
 function AgendarSucesso() {
@@ -61,7 +61,7 @@ function AgendarSucesso() {
           valor={ultimo.valorPix}
           detalhe={detalheDoPix(ultimo.valorPix, ultimo.valorTotal)}
           txid={txidDoAgendamento(ultimo.id)}
-          rodape="O salão confere o pagamento e confirma. Você também encontra este Pix em Horários."
+          rodape={textoDoPixAConfirmar + ' Você também encontra este Pix em Horários.'}
         />
       )}
 

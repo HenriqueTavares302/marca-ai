@@ -3,7 +3,7 @@ import { ErroDosDados } from './erros.js'
 import { executar } from './executar.js'
 import { codigosProntos, guardarNaConta } from './contaDoCliente.js'
 import { esquecerCodigosAntigos, guardarMeuCodigo, lerMeusCodigos } from './meusCodigos.js'
-import { traduzirAgendamento, traduzirDias, traduzirHorariosLivres } from './traducoes.js'
+import { traduzirAgendamento, traduzirAvisosDosHorarios, traduzirDias, traduzirHorariosLivres } from './traducoes.js'
 import { buscarVitrine, buscarVitrineDoSalao } from './vitrine.js'
 import { chamarVitrineProtegida } from './vitrineProtegida.js'
 import { assinaturaDoEnvio, chaveDeEnvio, esquecerChaveDeEnvio } from '../../utils/chaveDeEnvio.js'
@@ -193,6 +193,16 @@ export async function listarHorariosLivres(
     ignorarAgendamentoId,
   )
   return traduzirHorariosLivres(await lerDoBanco('horarios_livres', parametros))
+}
+
+export async function listarHorariosEAvisos(data, profissionalId, itens, ignorarAgendamentoId = null) {
+  if (!itens) return { horarios: [], avisos: traduzirAvisosDosHorarios(null) }
+  const parametros = await comRemarcacao(
+    { p_slug: slugDoSalao(), p_itens: itens, p_profissional_id: profissionalId, p_data: data },
+    ignorarAgendamentoId,
+  )
+  const resposta = await lerDoBanco('horarios_livres', parametros)
+  return { horarios: traduzirHorariosLivres(resposta), avisos: traduzirAvisosDosHorarios(resposta) }
 }
 
 export async function criarAgendamento(dados) {

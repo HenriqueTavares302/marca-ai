@@ -295,10 +295,11 @@ select pg_temp.guarde('roberto_d3', pg_temp.aceita('visitante lista horários do
 select pg_temp.confere('cada horário só tem inicio, hora, profissional, valor_total e tem_valor_a_combinar',
   (select bool_and((select array_agg(k order by k) from jsonb_object_keys(h) k) = array['hora', 'inicio', 'profissional', 'tem_valor_a_combinar', 'valor_total'])
    from jsonb_array_elements(pg_temp.lido('roberto_d3')::jsonb -> 'horarios') h));
-select pg_temp.confere('nunca aparece motivo de bloqueio, cliente ou outro agendamento',
+select pg_temp.confere('do bloqueio só vem o pedaço no expediente e a categoria; nunca o texto, cliente ou outro agendamento',
   pg_temp.lido('roberto_d3') not like '%Curso%' and pg_temp.lido('roberto_d3') not like '%Rafael%'
-  and pg_temp.lido('roberto_d3') not like '%motivo%' and pg_temp.lido('roberto_d3') not like '%cliente%'
-  and pg_temp.lido('roberto_d3') not like '%status%');
+  and pg_temp.lido('roberto_d3') not like '%cliente%' and pg_temp.lido('roberto_d3') not like '%status%'
+  and pg_temp.lido('roberto_d3')::jsonb -> 'pausas'
+    = '[{"inicio": "15:00", "fim": "16:00", "motivo": "outro", "desde_o_inicio": false, "ate_o_fim": false}]'::jsonb);
 select pg_temp.confere('grade de 30 em 30 desde o início do expediente',
   (pg_temp.horas(pg_temp.lido('roberto_d3')::jsonb))[1] = '09:00'
   and (select bool_and(right(x, 2) in ('00', '30')) from unnest(pg_temp.horas(pg_temp.lido('roberto_d3')::jsonb)) x));

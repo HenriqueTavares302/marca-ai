@@ -4,11 +4,11 @@ import Botao from './Botao.jsx'
 import Card from './Card.jsx'
 import Esqueleto from './Esqueleto.jsx'
 import { formatarPreco } from '../utils/formatos.js'
-import { montarBrCode } from '../utils/pix.js'
+import { montarBrCode, textoDoPixAConfirmar } from '../utils/pix.js'
 
 const DesenhoDoQrCode = lazy(() => import('./QrCode.jsx'))
 
-function BlocoDoPix({ pix, valor, detalhe, txid, titulo = 'Falta pagar o Pix', rodape }) {
+function BlocoDoPix({ pix, valor, detalhe, txid, titulo = 'Pix do agendamento', rodape }) {
   const [copiado, setCopiado] = useState(false)
   const [mostrarCodigo, setMostrarCodigo] = useState(false)
   const codigo = montarBrCode({ chave: pix.chave, nome: pix.nome, cidade: pix.cidade, valor, txid })
@@ -78,7 +78,7 @@ function BlocoDoPix({ pix, valor, detalhe, txid, titulo = 'Falta pagar o Pix', r
       </div>
 
       {rodape !== null && (
-        <p className="text-texto-suave">{rodape || 'O salão confere o pagamento e confirma no app.'}</p>
+        <p className="text-texto-suave">{rodape || textoDoPixAConfirmar}</p>
       )}
     </Card>
   )

@@ -140,10 +140,34 @@ Na vitrine, o dia fechado continua na faixa de dias e no calendário, escrito **
 | Dia cheio de agendamentos | Este dia está com a agenda cheia. Chame no WhatsApp para um possível encaixe. |
 
 - Quando o cliente escolheu um profissional que não atende no dia, mas outro atende, aparece **Ana não atende neste dia.** com **Ver com qualquer profissional** e **Escolher outro profissional**.
-- Todas as mensagens têm o botão **Chamar no WhatsApp**, que abre só a conversa com o salão. Nos dias com horários, embaixo da grade aparece **Não encontrou um horário bom? Chame no WhatsApp para um possível encaixe.**
+- Todas as mensagens têm o botão **Chamar no WhatsApp**, que abre só a conversa com o salão. Nos dias com horários, embaixo da grade aparece **Não encontrou nenhum horário adequado? Chame no WhatsApp para um possível encaixe.**
 - Com a lista de espera ligada, ela continua aparecendo no dia cheio e embaixo dos horários.
-- O cliente nunca vê o texto que a equipe escreveu no bloqueio, nem os horários dele, nem quantos agendamentos o dia tem. O dia fechado só mostra a mensagem: ninguém consegue agendar nele pela vitrine.
+- O cliente nunca vê o texto que a equipe escreveu no bloqueio nem quantos agendamentos o dia tem. Do bloqueio de parte do dia ele vê só o pedaço dentro do horário de trabalho e a categoria (veja abaixo). O dia fechado só mostra a mensagem: ninguém consegue agendar nele pela vitrine.
 - Um bloqueio de algumas horas não fecha o dia. Se ele cobrir todo o horário de trabalho do profissional, o dia fecha com o motivo dele.
+
+## Avisos acima dos horários
+
+Para o cliente não achar que o dia está cheio, a vitrine explica o que esconde horários:
+
+| Situação | O cliente lê |
+|---|---|
+| Bloqueio de 1 hora ou mais no meio do dia | Das 13:30 às 15:00 o profissional não atende (compromisso). |
+| Bloqueio até o fim do horário de trabalho | A partir das 13:30 o profissional não atende (compromisso). |
+| Bloqueio desde o começo do horário de trabalho | Até as 11:00 o profissional não atende (curso). |
+| Motivo "Outro" | Das 14:00 às 16:00 o profissional não atende. (sem o motivo) |
+| Sem preferência, com 2 ou mais profissionais que fazem os serviços, e nenhum atende | A partir das 15:00 nenhum profissional atende (feriado). |
+| Sem horário livre por causa dos agendamentos, com um bloqueio | Os horários deste dia estão ocupados, e a partir das 13:30 o profissional não atende (compromisso). Chame no WhatsApp para um possível encaixe. |
+| Hoje, quando a antecedência esconde horários | Para hoje, horários a partir das 11:00 (o salão pede 2 h de antecedência). |
+| Serviços que somam 1h30 ou mais | Mostrando só os horários em que cabe o atendimento (3 h). |
+
+- O horário mostrado é só o pedaço dentro do horário de trabalho: um bloqueio das 7:00 às 10:30 aparece como **Até as 10:30**. Bloqueios que se encostam viram um aviso só, e aparecem no máximo 3 avisos por dia. Bloqueios de menos de 1 hora não aparecem.
+- Com um profissional escolhido, valem os bloqueios dele. Em **Sem preferência**, o aviso só aparece no pedaço em que ninguém que faz os serviços atende; com um profissional só, o texto continua "o profissional não atende".
+- Na remarcação, os avisos aparecem do mesmo jeito.
+
+## Prazo para cancelar e Pix, no app do cliente
+
+- Quando o prazo para cancelar ou remarcar já passou, **Meus agendamentos** mostra **O prazo para cancelar ou remarcar pelo app terminou. Chame no WhatsApp.** com o botão **Chamar no WhatsApp** (só a conversa). O banco continua recusando o cancelamento e a remarcação fora do prazo.
+- Quando o cliente escolheu Pix e o salão ainda não marcou como pago, aparece **Pix a confirmar** com **O salão confirma o Pix assim que receber.** A janela do Pix se chama **Pix do agendamento**.
 
 ## Editar um agendamento
 

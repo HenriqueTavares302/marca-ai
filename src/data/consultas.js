@@ -73,6 +73,7 @@ export {
   listarFichasDoCliente,
   listarHorariosEspeciais,
   listarHorariosEspeciaisDoSalao,
+  listarHorariosEAvisos,
   listarHorariosLivres,
   listarHorariosPassados,
   listarHorariosSemServico,

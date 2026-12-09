@@ -290,6 +290,8 @@ export function textoDaQuantidade(quantidade) {
   return quantidade === 1 ? '1 serviço' : quantidade + ' serviços'
 }
 
+export const textoForaDoPrazo = 'O prazo para cancelar ou remarcar pelo app terminou. Chame no WhatsApp.'
+
 export function textoDoValorTotal(resumo) {
   if (!resumo.temValor) return 'valor a combinar'
   const valor = (resumo.aPartir ? 'a partir de ' : '') + formatarPreco(resumo.valorTotal)

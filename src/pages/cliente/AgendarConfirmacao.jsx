@@ -35,6 +35,7 @@ import {
   salvarUltimoAgendamento,
   textoDaQuantidade,
   textoDoValorTotal,
+  textoForaDoPrazo,
 } from '../../utils/agendamento.js'
 import { apenasDigitosDoCelular, erroDoCelular, erroDoNome, formatarCelular } from '../../utils/cliente.js'
 import { carregarResumoDoFluxo } from '../../utils/fluxo.js'
@@ -124,6 +125,7 @@ function AgendarConfirmacao() {
   const [passouDoLimite, setPassouDoLimite] = useState(false)
   const [pixIndisponivel, setPixIndisponivel] = useState(false)
   const [pedirWhatsapp, setPedirWhatsapp] = useState(false)
+  const [foraDoPrazo, setForaDoPrazo] = useState(false)
   const enviando = useRef(false)
   const verificacao = useVerificacaoHumana('agendar')
 
@@ -183,7 +185,8 @@ function AgendarConfirmacao() {
       setPixIndisponivel(true)
       setErro('O pagamento por Pix não está disponível agora. Ficou "Pagar no salão": confira e confirme de novo.')
     } else if (codigo === 'fora_do_prazo') {
-      setErro('Já passou do prazo para remarcar pelo app. Fale com o salão.')
+      setForaDoPrazo(true)
+      setErro(textoForaDoPrazo)
     } else if (codigo === 'precisa_de_toque') {
       setErro('Toque no quadrado "Confirme que você é humano", acima do botão, e depois confirme de novo.')
     } else if (errosComWhatsapp.includes(codigo)) {
@@ -204,6 +207,7 @@ function AgendarConfirmacao() {
     setErro('')
     setPassouDoLimite(false)
     setPedirWhatsapp(false)
+    setForaDoPrazo(false)
 
     const { resumo, horario, cliente, profissionalEscolhidoId, original } = dados
     const servicoIds = resumo.itens.map((item) => item.servico.id)
@@ -541,6 +545,12 @@ function AgendarConfirmacao() {
         )}
         {!original && <VerificacaoHumana verificacao={verificacao} />}
         {erro && <MensagemErro texto={erro} />}
+        {foraDoPrazo && salao.whatsapp && (
+          <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(salao.whatsapp)}>
+            <MessageCircle className="size-5" aria-hidden="true" />
+            Chamar no WhatsApp
+          </Botao>
+        )}
         {pedirWhatsapp && salao.whatsapp && (
           <Botao
             variante="secundario"

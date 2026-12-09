@@ -144,6 +144,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `40_lista_e_atendimento_passado` | Agenda em lista (Próximos, Recentes e Todos, com busca e páginas) e registro de um atendimento que já passou, até 30 dias atrás, como concluído ou falta. |
 | `39_lista_de_espera_opcional` | Opção do dono para oferecer ou não a lista de espera; desligada, o banco recusa entrar na lista e a vitrine mostra o convite para pedir encaixe pelo WhatsApp. |
 | `41_motivo_do_dia_fechado` | Motivo para o cliente em cada bloqueio (os que já existem ganham a categoria pelo texto da equipe) e o motivo do dia fechado no `dias_abertos`: o dia em que nenhum profissional possível atende (sem expediente, bloqueio do dia inteiro ou expediente todo bloqueado) vem fechado com `motivo`, e com o profissional escolhido também `outros_atendem`. Nunca manda o texto da equipe, horários do bloqueio ou quantos agendamentos há. |
+| `42_avisos_dos_horarios` | O `horarios_livres` da vitrine passa a mandar `pausas` (no máximo 3 pedaços de bloqueio de 1 hora ou mais, já cortados no horário de trabalho, com a categoria e se começam no início ou vão até o fim do expediente; em "Sem preferência", só onde nenhum candidato atende), `candidatos` (só o número de profissionais que fazem os serviços) e `antecedencia` (só hoje, quando a antecedência esconde algum horário: o primeiro horário possível e os minutos). Nunca o texto da equipe, o horário real do bloqueio ou dados de agendamentos. A agenda da equipe não muda. |
 
 ## Fuso e datas
 

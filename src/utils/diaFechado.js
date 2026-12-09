@@ -5,7 +5,7 @@ const nosDias = ['aos domingos', 'às segundas', 'às terças', 'às quartas', '
 
 export const textoDoDiaCheio = 'Este dia está com a agenda cheia. Chame no WhatsApp para um possível encaixe.'
 
-export const textoEmbaixoDaGrade = 'Não encontrou um horário bom? Chame no WhatsApp para um possível encaixe.'
+export const textoEmbaixoDaGrade = 'Não encontrou nenhum horário adequado? Chame no WhatsApp para um possível encaixe.'
 
 export function nosDiasDaSemana(data) {
   return nosDias[diaDaSemana(data)]
