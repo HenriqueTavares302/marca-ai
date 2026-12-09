@@ -17,6 +17,7 @@ function DiaDaFaixa({
   let rotulo = nomeCurtoDoDia(data)
   if (data === hoje) rotulo = 'Hoje'
   if (data === somarDias(hoje, 1)) rotulo = 'Amanhã'
+  if (data === somarDias(hoje, -1)) rotulo = 'Ontem'
 
   if (!aberto && fechadoTocavel && !lotado && !encerrado) {
     const coresDoFechado = selecionado
@@ -81,7 +82,7 @@ function DiaDaFaixa({
       type="button"
       onClick={aoEscolher}
       aria-pressed={selecionado}
-      aria-label={formatarDataLonga(data) + (rotulo === 'Hoje' || rotulo === 'Amanhã' ? ', ' + rotulo.toLowerCase() : '')}
+      aria-label={formatarDataLonga(data) + (rotulo === 'Hoje' || rotulo === 'Amanhã' || rotulo === 'Ontem' ? ', ' + rotulo.toLowerCase() : '')}
       className={`flex min-h-20 w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-2xl border-2 px-1 ${cores}`}
     >
       <span>{rotulo}</span>

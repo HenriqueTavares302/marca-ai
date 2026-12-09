@@ -22,6 +22,7 @@ import {
   Plus,
   Repeat,
 } from 'lucide-react'
+import AgendaEmLista from '../../components/AgendaEmLista.jsx'
 import Aniversariantes from '../../components/Aniversariantes.jsx'
 import Aviso from '../../components/Aviso.jsx'
 import Botao from '../../components/Botao.jsx'
@@ -59,7 +60,7 @@ import { useRetornos } from '../../hooks/useRetornos.js'
 import { useTelaGrande } from '../../hooks/useTelaGrande.js'
 import { montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
 import { aniversariantes, fazAniversarioHoje } from '../../utils/aniversario.js'
-import { limiteDoBalcao, limiteParaTras } from '../../utils/calendarioDoMes.js'
+import { limiteDoBalcao, limiteParaTras, primeiroDiaParaRegistrar } from '../../utils/calendarioDoMes.js'
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
@@ -271,14 +272,56 @@ function LinhaFechada({ item, data, nomes, mostrarNomes, aoEscolherProfissional 
   )
 }
 
-function LinhaQuePassou({ item }) {
-  return (
-    <p className="flex min-h-14 items-center gap-4 rounded-2xl border-2 border-dashed border-borda bg-fundo px-4 text-texto-suave">
-      <span className="text-2xl font-semibold">{formatarMinutos(item.inicio)}</span>
-      <span className="sr-only">,</span>
-      <span className="min-w-0 flex-1 text-lg">{item.fechado ? 'passou · fechado para clientes' : 'passou'}</span>
+function LinhaQuePassou({ item, data, podeRegistrar, nomes, mostrarNomes, aoEscolherProfissional }) {
+  const hora = formatarMinutos(item.inicio)
+  const texto = item.fechado ? 'passou · fechado para clientes' : 'passou'
+  if (!podeRegistrar) {
+    return (
+      <p className="flex min-h-14 items-center gap-4 rounded-2xl border-2 border-dashed border-borda bg-fundo px-4 text-texto-suave">
+        <span className="text-2xl font-semibold">{hora}</span>
+        <span className="sr-only">,</span>
+        <span className="min-w-0 flex-1 text-lg">{texto}</span>
+        {item.fechado && <Lock className="size-5 shrink-0" aria-hidden="true" />}
+      </p>
+    )
+  }
+
+  const quem = item.profissionalIds.map((id) => nomes[id]).join(', ')
+  const varios = item.profissionalIds.length > 1
+  const classes =
+    'flex min-h-14 w-full items-center gap-4 rounded-2xl border-2 border-dashed border-texto-suave bg-fundo px-4 text-left text-texto-suave'
+  const conteudo = (
+    <>
+      <span className="text-2xl font-semibold">{hora}</span>
+      <span className="min-w-0 flex-1 text-lg">{texto}</span>
       {item.fechado && <Lock className="size-5 shrink-0" aria-hidden="true" />}
-    </p>
+      <Plus className="size-7 shrink-0 text-principal" aria-hidden="true" />
+    </>
+  )
+  const rotulo = 'Registrar atendimento às ' + hora + ', já passou' + (item.fechado ? ', fechado para clientes' : '')
+
+  if (varios) {
+    return (
+      <button
+        type="button"
+        onClick={() => aoEscolherProfissional(item)}
+        aria-haspopup="dialog"
+        aria-label={rotulo + '. De: ' + quem}
+        className={classes}
+      >
+        {conteudo}
+      </button>
+    )
+  }
+
+  return (
+    <Link
+      to={enderecoDoNovo(data, item.inicio, item.profissionalIds[0], item.fechado)}
+      aria-label={rotulo + (mostrarNomes ? ', com ' + quem : '')}
+      className={classes}
+    >
+      {conteudo}
+    </Link>
   )
 }
 
@@ -324,7 +367,7 @@ function MarcaDeAgora({ hora }) {
   )
 }
 
-function Agenda() {
+function AgendaDoDia({ topo }) {
   const idLogado = profissionalLogado()
   const telaGrande = useTelaGrande()
   const [agora, setAgora] = useState(() => Date.now())
@@ -376,6 +419,7 @@ function Agenda() {
   const agoraEmSaoPaulo = partesEmSaoPaulo(agora)
   const hoje = agoraEmSaoPaulo.data
   const ehHoje = data === hoje
+  const podeRegistrar = data <= hoje && data >= primeiroDiaParaRegistrar(hoje)
   const podeVerTodos = papelLogado() === 'dono' && (ativos === null || mostrarEscolhaDeProfissional('dono', ativos.length))
   const filtro = soEu || !podeVerTodos ? idLogado : null
   const { retornos, recarregar: recarregarRetornos } = useRetornos(ehHoje, recarga + '-' + versao)
@@ -619,25 +663,17 @@ function Agenda() {
       <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <section className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {podeVerTodos && (
-                <>
-                  <Chip aoClicar={() => setSoEu(true)} selecionado={soEu}>
-                    Só eu
-                  </Chip>
-                  <Chip aoClicar={() => setSoEu(false)} selecionado={!soEu}>
-                    Todos
-                  </Chip>
-                </>
-              )}
-              <Link
-                to={'/salao/resumo?data=' + data}
-                className="ml-auto inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-principal bg-superficie px-4 font-semibold text-principal"
-              >
-                <ChartColumn className="size-5" aria-hidden="true" />
-                Resumo
-              </Link>
-            </div>
+            {topo('/salao/resumo?data=' + data)}
+            {podeVerTodos && (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="De quem">
+                <Chip aoClicar={() => setSoEu(true)} selecionado={soEu}>
+                  Só eu
+                </Chip>
+                <Chip aoClicar={() => setSoEu(false)} selecionado={!soEu}>
+                  Todos
+                </Chip>
+              </div>
+            )}
 
             <button
               type="button"
@@ -740,6 +776,18 @@ function Agenda() {
                     </Botao>
                   </div>
                 )}
+                {(!dados.salaoAberto || dados.turnos.length === 0) && data < hoje && podeRegistrar && (
+                  <div className="mt-3">
+                    <Botao
+                      variante="secundario"
+                      larguraTotal
+                      para={'/salao/novo?data=' + data + '&profissional=' + (filtro || idLogado) + '&encaixe=1'}
+                    >
+                      <Plus className="size-5" aria-hidden="true" />
+                      Registrar um atendimento
+                    </Botao>
+                  </div>
+                )}
               </Card>
             )}
 
@@ -760,7 +808,19 @@ function Agenda() {
                     />
                   )
                 }
-                if (item.tipo === 'passou') return <LinhaQuePassou key={item.chave} item={item} />
+                if (item.tipo === 'passou') {
+                  return (
+                    <LinhaQuePassou
+                      key={item.chave}
+                      item={item}
+                      data={data}
+                      podeRegistrar={podeRegistrar}
+                      nomes={nomes}
+                      mostrarNomes={filtro === null}
+                      aoEscolherProfissional={setEscolhendo}
+                    />
+                  )
+                }
                 if (item.tipo === 'fechado') {
                   return (
                     <LinhaFechada
@@ -818,14 +878,7 @@ function Agenda() {
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-borda bg-superficie md:bottom-0 md:left-64">
-        <div className="mx-auto max-w-lg px-4 py-3 md:max-w-(--largura)">
-          <Botao para="/salao/novo" larguraTotal grande>
-            <Plus className="size-6" aria-hidden="true" />
-            Novo agendamento
-          </Botao>
-        </div>
-      </div>
+      <BotaoNovoAgendamento />
 
       {!telaGrande && (
         <PainelDoAtendimento
@@ -910,7 +963,9 @@ function Agenda() {
         aberto={Boolean(escolhendo)}
         titulo={
           escolhendo
-            ? (escolhendo.tipo === 'fechado' ? 'Encaixar às ' : 'Agendar às ') + formatarMinutos(escolhendo.inicio) + ' com…'
+            ? (escolhendo.tipo === 'passou' ? 'Registrar às ' : escolhendo.tipo === 'fechado' ? 'Encaixar às ' : 'Agendar às ') +
+              formatarMinutos(escolhendo.inicio) +
+              ' com…'
             : ''
         }
         aoFechar={() => setEscolhendo(null)}
@@ -918,7 +973,7 @@ function Agenda() {
         {escolhendo && (
           <div className="flex flex-col gap-2">
             {escolhendo.profissionalIds.map((id) => (
-              <Botao key={id} variante="secundario" larguraTotal grande para={enderecoDoNovo(data, escolhendo.inicio, id, escolhendo.tipo === 'fechado')}>
+              <Botao key={id} variante="secundario" larguraTotal grande para={enderecoDoNovo(data, escolhendo.inicio, id, escolhendo.tipo === 'fechado' || escolhendo.fechado === true)}>
                 {nomes[id]}
                 {id === idLogado ? ' (você)' : ''}
               </Botao>
@@ -959,6 +1014,56 @@ function Agenda() {
       <Aviso aviso={aviso} definirAviso={setAviso} alto />
     </>
   )
+}
+
+function BotaoNovoAgendamento() {
+  return (
+    <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t border-borda bg-superficie md:bottom-0 md:left-64">
+      <div className="mx-auto max-w-lg px-4 py-3 md:max-w-(--largura)">
+        <Botao para="/salao/novo" larguraTotal grande>
+          <Plus className="size-6" aria-hidden="true" />
+          Novo agendamento
+        </Botao>
+      </div>
+    </div>
+  )
+}
+
+function Agenda() {
+  const [params, setParams] = useSearchParams()
+  const visao = params.get('visao') === 'lista' ? 'lista' : 'dia'
+
+  function topo(enderecoDoResumo) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Ver a agenda">
+          <Chip aoClicar={() => setParams({}, { replace: true })} selecionado={visao === 'dia'}>
+            Por dia
+          </Chip>
+          <Chip aoClicar={() => setParams({ visao: 'lista' }, { replace: true })} selecionado={visao === 'lista'}>
+            Lista
+          </Chip>
+        </div>
+        <Link
+          to={enderecoDoResumo}
+          className="ml-auto inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+        >
+          <ChartColumn className="size-5" aria-hidden="true" />
+          Resumo
+        </Link>
+      </div>
+    )
+  }
+
+  if (visao === 'lista') {
+    return (
+      <>
+        <AgendaEmLista topo={topo('/salao/resumo')} />
+        <BotaoNovoAgendamento />
+      </>
+    )
+  }
+  return <AgendaDoDia topo={topo} />
 }
 
 export default Agenda

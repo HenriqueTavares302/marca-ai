@@ -33,9 +33,10 @@ const diasDaSemana = [
   ['S', 'sábado'],
 ]
 
-function CasaDoDia({ data, hoje, situacao, selecionado, balcao, agenda, lotadoTocavel, aoEscolher }) {
+function CasaDoDia({ data, hoje, primeiroDia, situacao, selecionado, balcao, agenda, lotadoTocavel, aoEscolher }) {
   const palavra = agenda ? palavraNaAgenda(situacao, data, hoje) : palavraDaSituacao(situacao)
-  const tocavel = agenda ? situacao !== 'fora_do_prazo' : diaTocavel(situacao, balcao, lotadoTocavel)
+  const passadoTocavel = balcao && Boolean(primeiroDia) && situacao === 'passou' && data >= primeiroDia
+  const tocavel = agenda ? situacao !== 'fora_do_prazo' : diaTocavel(situacao, balcao, lotadoTocavel) || passadoTocavel
   const conteudo = (
     <>
       <span aria-hidden="true" className={`text-lg leading-6 ${situacao === 'livre' ? 'font-semibold' : ''}`}>
@@ -98,7 +99,7 @@ function CalendarioDoMes({
   aoEscolher,
 }) {
   const agenda = modo === 'agenda'
-  const inicio = agenda ? primeiroDia : hoje
+  const inicio = agenda ? primeiroDia : balcao && primeiroDia ? primeiroDia : hoje
   const situacao = (data, dias) => (agenda ? situacaoNaAgenda(data, inicio, limite, dias) : situacaoDoDia(data, hoje, limite, dias))
   const [mes, setMes] = useState(() => mesDaData(dataSelecionada || hoje))
   const [dias, setDias] = useState(null)
@@ -195,6 +196,7 @@ function CalendarioDoMes({
                         <CasaDoDia
                           data={data}
                           hoje={hoje}
+                          primeiroDia={agenda ? null : primeiroDia}
                           situacao={situacao(data, dias)}
                           selecionado={data === dataSelecionada}
                           balcao={balcao}
@@ -218,6 +220,7 @@ function CalendarioDoMes({
             {balcao ? 'Dá para marcar até ' : 'Dá para agendar até '}
             {textoDoLimite(limite, hoje)}.
             {balcao && ' Dias fechados e lotados podem ser escolhidos para um encaixe.'}
+            {balcao && primeiroDia && ' Dias que já passaram (até 30 dias) servem para registrar um atendimento.'}
             {lotadoTocavel &&
               (listaDeEspera
                 ? ' Nos dias lotados, dá para entrar na lista de espera.'

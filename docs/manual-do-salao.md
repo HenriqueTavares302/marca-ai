@@ -20,7 +20,8 @@ Onde aparece **(só o dono)**, a profissional não vê aquele botão.
 - **Só eu / Todos** (só o dono, quando há mais de um profissional): ver só a sua agenda ou a de todos.
 - **Esconder horários livres** deixa na tela só os atendimentos.
 - **Fechado para clientes** (cinza, com um cadeado): horário fora do expediente, antes, depois ou no almoço. Só aparece quando o dono liga **Agenda da equipe** em Dados do salão. O cliente não vê esses horários; a equipe toca para marcar um encaixe.
-- Horários que já passaram ficam apagados, escritos **passou** (ou **passou · fechado para clientes**, com o cadeado) e não podem ser tocados. **Esconder horários livres** esconde também esses.
+- Horários que já passaram ficam apagados, escritos **passou** (ou **passou · fechado para clientes**, com o cadeado). Até 30 dias atrás eles têm um **+**: toque para registrar um atendimento que já aconteceu (veja abaixo). **Esconder horários livres** esconde também esses.
+- **Por dia / Lista**: a **Lista** mostra os atendimentos sem precisar ir dia por dia (veja **Agenda em lista**).
 - **3 atendimentos para concluir**: aparece quando algum atendimento dos últimos 30 dias já terminou e ninguém concluiu nem marcou falta. Toque para ver a lista e, em cada um, **Concluir** (o valor vem preenchido; sem valor, você digita) ou **Faltou**. O dono vê os de todos; o profissional, só os seus.
 - A agenda **atualiza sozinha** quando um cliente marca ou cancela pelo celular.
 
@@ -80,6 +81,31 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Adicionar foto à galeria**: só com a autorização do cliente.
 - **Pedir avaliação pelo WhatsApp**: manda o link para o cliente dar a nota.
 - **Pix:** **Mostrar Pix** e **Marcar Pix como pago** (só o dono) quando o cliente escolheu pagar pelo app.
+
+## Registrar um atendimento que já passou
+
+Esqueceu de marcar? Dá para registrar depois, até 30 dias atrás.
+
+1. Na Agenda, vá até o dia e toque na linha **passou** do horário (ou em **Novo agendamento** e escolha o dia na faixa, que agora mostra os últimos 30 dias, ou no calendário).
+2. Escreva o nome do cliente e, se quiser, o serviço. No dia de hoje, toque em **Registrar um horário que já passou** para ver os horários que já começaram.
+3. Toque em **Registrar**. O app pergunta **Esse horário já passou. Registrar como atendimento feito?** e já pede o **valor cobrado** e a **forma recebida**, como no Concluir.
+4. Toque em **Registrar como concluído** ou, se o cliente não veio, em **Registrar como faltou**.
+
+- O concluído entra no Caixa, no Faturamento, nas Comissões (com o percentual de hoje) e na ficha do cliente. Se a comissão daquele período já foi paga, ele aparece como **não pago**.
+- Horário ocupado continua sem deixar registrar. Não sai lembrete, aviso no celular nem aviso para a lista de espera.
+- Repetir e Pix não aparecem num horário que já passou.
+- Horário que **acabou de começar** (o cliente está na cadeira): o app pergunta **Esse horário já começou** e oferece também **Só agendar, sem concluir**.
+- Fora do expediente, o app pergunta **Fora do seu horário, marcar mesmo assim?** antes.
+
+## Agenda em lista
+
+Na Agenda, toque em **Lista** (ao lado de **Por dia**).
+
+- **Próximos**: de agora em diante, do mais perto ao mais longe. **Recentes**: os últimos 30 dias, do mais novo ao mais antigo. **Todos**: tudo, do mais novo ao mais antigo.
+- **Buscar cliente**: pelo nome (sem precisar de acento) ou pelo celular. A busca vale junto com o filtro.
+- Cada linha mostra a data, a hora, o cliente, os serviços, o profissional (em **Todos**), a situação (**Agendado**, **Concluído**, **Faltou**, **Cancelado**) e o valor. Tocar abre os mesmos detalhes da agenda do dia.
+- Aparecem 30 por vez; **Ver mais** traz os próximos.
+- O dono escolhe **Só eu**, **Todos** ou o nome de um profissional; o profissional vê só os seus.
 
 ## Concluir sozinho
 

@@ -387,7 +387,7 @@ function avisoDoValor(agendamento) {
   return ''
 }
 
-export function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar }) {
+export function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar, rotuloDoBotao = 'Concluir', children }) {
   const [valor, setValor] = useState(textoDoPreco(agendamento.valor_total))
   const [forma, setForma] = useState('')
   const [tentou, setTentou] = useState(false)
@@ -462,8 +462,9 @@ export function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar }) {
         </Botao>
         <Botao larguraTotal carregando={salvando} aoClicar={confirmar}>
           {!salvando && <CircleCheck className="size-5" aria-hidden="true" />}
-          Concluir
+          {rotuloDoBotao}
         </Botao>
+        {children}
       </div>
     </>
   )

@@ -194,6 +194,21 @@ export function horariosQueCabem(lista, intervalo, duracao) {
     .sort((a, b) => a - b)
 }
 
+export function horariosQuePassaram(lista, intervalo, duracao) {
+  const passaram = new Set(lista.filter((item) => item.tipo === 'passou' && !item.fechado).map((item) => item.inicio))
+  const livres = new Set([...passaram, ...lista.filter((item) => item.tipo === 'livre').map((item) => item.inicio)])
+  const passos = Math.max(1, Math.ceil(duracao / intervalo))
+  return [...passaram]
+    .filter((inicio) => Array.from({ length: passos }, (_, indice) => inicio + indice * intervalo).every((minutos) => livres.has(minutos)))
+    .sort((a, b) => a - b)
+}
+
+export function textoDoValorDaLista(item) {
+  if (item.status === 'concluido') return formatarPreco(item.valorTotal || 0)
+  if (item.valorACombinar || item.valorTotal === null) return 'a combinar'
+  return formatarPreco(item.valorTotal) + (item.temSobConsulta ? ' + a combinar' : '')
+}
+
 export function tipoDoPrecoGuardado(item) {
   if (item.preco === null) return 'consulta'
   return item.servico && item.servico.tipo_preco === 'a_partir' ? 'a_partir' : 'fixo'

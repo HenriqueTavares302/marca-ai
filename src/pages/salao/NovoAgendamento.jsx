@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarDays, Check, CircleCheck, Clock, Plus, Search, Store, UserRound } from 'lucide-react'
+import { CalendarDays, Check, CircleCheck, Clock, History, Plus, Search, Store, UserRound } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
@@ -14,6 +14,7 @@ import FileiraRolavel from '../../components/FileiraRolavel.jsx'
 import GradeDeHorarios from '../../components/GradeDeHorarios.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
 import PainelDeTamanho from '../../components/PainelDeTamanho.jsx'
+import { ValorCobrado } from '../../components/PainelDoAtendimento.jsx'
 import PrecoDoServico from '../../components/PrecoDoServico.jsx'
 import PreviaDasDatas from '../../components/PreviaDasDatas.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
@@ -24,12 +25,14 @@ import {
   listarClientes,
   listarDatasAbertas,
   listarHorariosLivres,
+  listarHorariosPassados,
   listarHorariosSemServico,
   listarProfissionaisComServicos,
   listarServicosComVariacoes,
   listarSituacaoDosDiasDaAgenda,
   listarSituacaoDosDiasDoSalao,
   previaDaRepeticao,
+  registrarAtendimento,
   verificarEncaixe,
 } from '../../data/consultas.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
@@ -50,7 +53,13 @@ import {
   formatarCelular,
   semAcento,
 } from '../../utils/cliente.js'
-import { diasDaFaixa, limiteDoBalcao, quantidadeDeDiasDaFaixa } from '../../utils/calendarioDoMes.js'
+import {
+  diasDaFaixa,
+  diasQuePassaram,
+  limiteDoBalcao,
+  primeiroDiaParaRegistrar,
+  quantidadeDeDiasDaFaixa,
+} from '../../utils/calendarioDoMes.js'
 import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos, minutosDaHora } from '../../utils/horariosLivres.js'
@@ -82,10 +91,35 @@ async function situacaoSemServico(profissionalId, datas) {
   }))
 }
 
+function situacaoDoInicio(instante, duracao) {
+  const agora = Date.now()
+  return { passou: instante <= agora, emAndamento: instante <= agora && instante + duracao * 60000 > agora }
+}
+
+function diasDoBalcao(inicio, hoje) {
+  const limite = limiteDoBalcao(hoje)
+  return inicio === hoje ? diasQuePassaram(hoje).concat(diasDaFaixa(hoje, limite)) : diasDaFaixa(inicio, limite)
+}
+
+function mensagemDoErroAoSalvar(erro) {
+  if (erro === 'horario_ocupado') return 'Esse horário acabou de ser ocupado. Escolha outro.'
+  if (erro === 'ja_passou') return 'Esse horário já passou. Escolha outro.'
+  if (erro === 'nao_passou') return 'Esse horário ainda não passou. Escolha de novo.'
+  if (erro === 'muito_antigo') return 'Só dá para registrar atendimentos de até 30 dias atrás.'
+  if (erro === 'recebimento_invalido' || erro === 'status_invalido') return 'Confira o valor cobrado e a forma recebida.'
+  if (erro === 'nome_invalido') return 'Confira o nome do cliente.'
+  if (erro === 'telefone_invalido') return 'Confira o celular do cliente.'
+  if (erro === 'forma_de_pagamento_invalida') {
+    return 'O Pix não está disponível para este agendamento. Ficou "No salão": confira e agende de novo.'
+  }
+  return mensagemDoErroDaSerie(erro) || 'Não conseguimos salvar. Tente de novo.'
+}
+
 function encaixeDoResultado(resultado, minutos, duracao, chave) {
   const faixa = formatarMinutos(minutos) + ' às ' + formatarMinutos(minutos + duracao)
-  if (resultado.livre) return { chave, livre: true, faixa, foraDoExpediente: resultado.foraDoExpediente }
-  let mensagem = 'Esse horário já passou.'
+  if (resultado.livre) return { chave, livre: true, faixa, foraDoExpediente: resultado.foraDoExpediente, passou: resultado.passou }
+  let mensagem = 'Não conseguimos conferir o encaixe. Tente de novo.'
+  if (resultado.erro === 'muito_antigo') mensagem = 'Só dá para registrar atendimentos de até 30 dias atrás.'
   if (resultado.erro === 'conflito') {
     const inicio = partesEmSaoPaulo(resultado.conflito.inicio).hora
     const fim = partesEmSaoPaulo(resultado.conflito.fim).hora
@@ -103,11 +137,12 @@ function lerParametros(params, hoje, idLogado) {
   const profissional = Number(params.get('profissional'))
   const clienteId = Number(params.get('cliente'))
   const dataValida =
-    /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data >= hoje && data <= limiteDoBalcao(hoje)
+    /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data >= primeiroDiaParaRegistrar(hoje) && data <= limiteDoBalcao(hoje)
   const horaValida = /^\d{2}:\d{2}$/.test(hora || '') && minutosDaHora(hora) < 24 * 60
   return {
     data: dataValida ? data : hoje,
     minutos: dataValida && horaValida ? minutosDaHora(hora) : null,
+    passou: dataValida && horaValida && instanteEmSaoPaulo(data, minutosDaHora(hora)) <= Date.now(),
     profissionalId: papelLogado() === 'dono' && Number.isInteger(profissional) && profissional > 0 ? profissional : idLogado,
     clienteId: Number.isInteger(clienteId) && clienteId > 0 ? clienteId : null,
     encaixe: dataValida && params.get('encaixe') === '1',
@@ -223,13 +258,19 @@ function NovoAgendamento() {
   )
   const [calendarioAberto, setCalendarioAberto] = useState(false)
   const limite = limiteDoBalcao(hoje)
-  const dias = diasDaFaixa(inicioDaFaixa, limite)
+  const dias = diasDoBalcao(inicioDaFaixa, hoje)
   const [data, setData] = useState(inicial.data)
   const [horarios, setHorarios] = useState(null)
   const encaixeDoEndereco = inicial.encaixe && inicial.minutos !== null
   const [horario, setHorario] = useState(
-    inicial.minutos === null || encaixeDoEndereco ? null : { data: inicial.data, minutos: inicial.minutos, origem: 'lista' },
+    inicial.minutos === null || encaixeDoEndereco
+      ? null
+      : { data: inicial.data, minutos: inicial.minutos, origem: inicial.passou ? 'passado' : 'lista' },
   )
+  const [horariosPassados, setHorariosPassados] = useState(null)
+  const [verPassados, setVerPassados] = useState(inicial.passou && !encaixeDoEndereco)
+  const [registrando, setRegistrando] = useState(null)
+  const [agora, setAgora] = useState(Date.now)
   const [mostrarEncaixe, setMostrarEncaixe] = useState(inicial.encaixe)
   const horaInicialDoEncaixe = encaixeDoEndereco ? formatarMinutos(inicial.minutos) : ''
   const [horaDoEncaixe, setHoraDoEncaixe] = useState(horaInicialDoEncaixe)
@@ -267,7 +308,7 @@ function NovoAgendamento() {
 
   useEffect(() => {
     async function carregarDias() {
-      setDiasAbertos(await listarDatasAbertas(profissionalId, [], diasDaFaixa(inicioDaFaixa, limiteDoBalcao(hoje))))
+      setDiasAbertos(await listarDatasAbertas(profissionalId, [], diasDoBalcao(inicioDaFaixa, hoje)))
     }
     carregarDias().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
   }, [profissionalId, hoje, inicioDaFaixa])
@@ -298,7 +339,9 @@ function NovoAgendamento() {
     let atual = true
     async function carregarHorarios() {
       setHorarios(null)
-      const livres = chaveDosServicos
+      const livres = data < hoje
+        ? []
+        : chaveDosServicos
         ? await listarHorariosLivres(
             data,
             profissionalId,
@@ -315,7 +358,30 @@ function NovoAgendamento() {
     return () => {
       atual = false
     }
-  }, [podeVerHorarios, data, profissionalId, duracao, chaveDosServicos, chaveDosItens])
+  }, [podeVerHorarios, data, hoje, profissionalId, duracao, chaveDosServicos, chaveDosItens])
+
+  const precisaDosPassados = podeVerHorarios && (data < hoje || (data === hoje && verPassados))
+
+  useEffect(() => {
+    if (!precisaDosPassados) return
+    let atual = true
+    async function carregarPassados() {
+      setHorariosPassados(null)
+      const lista = chaveDosServicos
+        ? await listarHorariosPassados(data, profissionalId, JSON.parse(chaveDosItens))
+        : await listarHorariosSemServico(data, profissionalId, duracao, true)
+      if (atual) setHorariosPassados(lista)
+    }
+    carregarPassados().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
+    return () => {
+      atual = false
+    }
+  }, [precisaDosPassados, data, profissionalId, duracao, chaveDosServicos, chaveDosItens])
+
+  useEffect(() => {
+    const relogio = setInterval(() => setAgora(Date.now()), 30000)
+    return () => clearInterval(relogio)
+  }, [])
 
   useEffect(() => {
     rolarFaixaParaODia(data)
@@ -357,7 +423,32 @@ function NovoAgendamento() {
   const encaixeValido = Boolean(
     horario && horario.origem === 'manual' && encaixe && encaixe.livre && encaixe.chave === chaveDoEncaixe,
   )
-  const horarioValido = podeVerHorarios && (horarioNaLista || encaixeValido)
+  const horarioNoPassado = Boolean(
+    horario &&
+      horario.origem === 'passado' &&
+      horario.data === data &&
+      (horariosPassados === null || horariosPassados.some((livre) => livre.minutos === horario.minutos)),
+  )
+  const horarioValido = podeVerHorarios && (horarioNaLista || horarioNoPassado || encaixeValido)
+  const noPassado = horarioValido && instanteEmSaoPaulo(data, horario.minutos) <= agora
+  const modoPassado = noPassado || data < hoje
+  const itensDoRegistro = resumo.itens.map((item) => ({
+    servico: item.servico,
+    variacao: item.variacao,
+    preco: item.servico.tipo_preco === 'consulta' ? null : item.preco,
+  }))
+  const atendimentoDoRegistro = {
+    servicos: itensDoRegistro,
+    valor_total:
+      itensDoRegistro.length === 0 || itensDoRegistro.some((item) => item.preco === null)
+        ? null
+        : itensDoRegistro.reduce((soma, item) => soma + item.preco, 0),
+    valor_combinado: null,
+    valor_a_combinar: false,
+    forma_pagamento: 'salao',
+    pago: false,
+    status: 'agendado',
+  }
 
   const sujo = Boolean(
     (cliente && cliente.id !== inicial.clienteId) ||
@@ -436,7 +527,7 @@ function NovoAgendamento() {
     if (!dias.includes(novaData)) setInicioDaFaixa(novaData)
     setData(novaData)
     if (horario && horario.data !== novaData) setHorario(null)
-    if (situacao !== 'livre') setMostrarEncaixe(true)
+    if (situacao !== 'livre' && situacao !== 'passou') setMostrarEncaixe(true)
   }
 
   async function conferirEncaixe() {
@@ -473,10 +564,10 @@ function NovoAgendamento() {
           : '',
     profissional: profissional ? '' : 'Escolha um profissional que faça todos os serviços.',
     horario: horarioValido ? '' : 'Escolha um horário livre ou confira um encaixe.',
-    repeticao: errosDaRepeticao(repeticao, hoje, data),
+    repeticao: modoPassado ? '' : errosDaRepeticao(repeticao, hoje, data),
   }
 
-  async function agendar(confirmouFora = false, serieConferida = false) {
+  async function agendar(confirmouFora = false, serieConferida = false, registro = null) {
     if (enviando.current) return
     setTentouAgendar(true)
     setErroGeral('')
@@ -500,7 +591,20 @@ function NovoAgendamento() {
     }
     setPerguntarFora(false)
 
-    if (repeticao.frequencia && !serieConferida) {
+    const situacao = situacaoDoInicio(instanteEmSaoPaulo(data, horario.minutos), duracao)
+    const passouAgora = situacao.passou
+    if (passouAgora && !registro) {
+      setErroGeral('')
+      setRegistrando({ emAndamento: situacao.emAndamento })
+      return
+    }
+    if (registro && registro.status) {
+      await registrar(quem, registro)
+      return
+    }
+    const repetir = !passouAgora && Boolean(repeticao.frequencia)
+
+    if (repetir && !serieConferida) {
       enviando.current = true
       setSalvando(true)
       const previa = await previaDaRepeticao(
@@ -524,7 +628,7 @@ function NovoAgendamento() {
     enviando.current = true
     setSalvando(true)
     let continuaLivre = false
-    if (horario.origem === 'lista') {
+    if (horario.origem === 'lista' && !passouAgora) {
       const livres = semServico
         ? await listarHorariosSemServico(data, profissionalId, duracao)
         : await listarHorariosLivres(data, profissionalId, duracao, servicoIds, null, true, itensParaOBanco(resumo))
@@ -533,7 +637,7 @@ function NovoAgendamento() {
       continuaLivre = Boolean((await verificarEncaixe(profissionalId, data, horario.minutos, duracao)).livre)
     }
 
-    const criar = repeticao.frequencia ? criarAgendamentoRepetido : criarAgendamento
+    const criar = repetir ? criarAgendamentoRepetido : criarAgendamento
     const resultado = continuaLivre
       ? await criar({
           clienteId: quem.id || null,
@@ -549,28 +653,19 @@ function NovoAgendamento() {
           })),
           duracaoMin: duracao,
           observacoes: observacao.trim(),
-          formaPagamento: pixDoBalcao === null ? 'salao' : formaPagamento,
+          formaPagamento: pixDoBalcao === null || passouAgora ? 'salao' : formaPagamento,
           repeticao: repeticaoParaOBanco(repeticao),
           marcarFora: marcarForaDaSerie,
         })
       : { erro: 'horario_ocupado' }
 
     if (resultado.erro) {
-      setErroGeral(
-        resultado.erro === 'horario_ocupado'
-          ? 'Esse horário acabou de ser ocupado. Escolha outro.'
-          : resultado.erro === 'ja_passou'
-            ? 'Esse horário já passou. Escolha outro.'
-            : resultado.erro === 'nome_invalido'
-              ? 'Confira o nome do cliente.'
-              : resultado.erro === 'telefone_invalido'
-                ? 'Confira o celular do cliente.'
-                : resultado.erro === 'forma_de_pagamento_invalida'
-                  ? 'O Pix não está disponível para este agendamento. Ficou "No salão": confira e agende de novo.'
-                  : mensagemDoErroDaSerie(resultado.erro) || 'Não conseguimos salvar. Tente de novo.',
-      )
+      setErroGeral(mensagemDoErroAoSalvar(resultado.erro))
       if (resultado.erro === 'forma_de_pagamento_invalida') setFormaPagamento('salao')
-      if (resultado.erro === 'horario_ocupado') setHorario(null)
+      if (resultado.erro === 'horario_ocupado') {
+        setHorario(null)
+        setRegistrando(null)
+      }
       setSalvando(false)
       enviando.current = false
       return
@@ -578,7 +673,7 @@ function NovoAgendamento() {
 
     const nomeDoCliente = quem.id ? quem.nome : nomeNovo
     const celularDoCliente = quem.id ? apenasDigitosDoCelular(quem.telefone || '') : celularNovo
-    const whatsapp = celularDoCliente
+    const whatsapp = celularDoCliente && !passouAgora
       ? linkDoWhatsapp(
           '55' + celularDoCliente,
           mensagemDeConfirmacaoDoBalcao({
@@ -601,6 +696,46 @@ function NovoAgendamento() {
           formatarMinutos(horario.minutos) +
           (resultado.criados ? '. ' + textoDoResultadoDaSerie(resultado, repeticao.frequencia) : ''),
         whatsapp,
+        todos: profissionalId !== idLogado,
+      },
+    })
+  }
+
+  async function registrar(quem, registro) {
+    enviando.current = true
+    setSalvando(true)
+    const resultado = await registrarAtendimento({
+      clienteId: quem.id || null,
+      nome: quem.id ? quem.nome : nomeNovo,
+      telefone: quem.id ? null : novoCelular,
+      profissionalId,
+      inicio: new Date(instanteEmSaoPaulo(data, horario.minutos)).toISOString(),
+      itens: resumo.itens.map((item) => ({ servico_id: item.servico.id, variacao_id: item.variacao ? item.variacao.id : null })),
+      duracaoMin: duracao,
+      observacoes: observacao.trim(),
+      status: registro.status,
+      valor: registro.valor,
+      forma: registro.forma,
+    })
+    if (resultado.erro) {
+      setErroGeral(mensagemDoErroAoSalvar(resultado.erro))
+      if (resultado.erro === 'horario_ocupado') {
+        setHorario(null)
+        setRegistrando(null)
+      }
+      setSalvando(false)
+      enviando.current = false
+      return
+    }
+    const primeiro = (quem.id ? quem.nome : nomeNovo).split(' ')[0]
+    const hora = formatarMinutos(horario.minutos)
+    saindoDeProposito.current = true
+    navegar('/salao?data=' + data, {
+      state: {
+        aviso:
+          registro.status === 'concluido'
+            ? 'Atendimento de ' + primeiro + ' às ' + hora + ' registrado: ' + formatarPreco(registro.valor) + ' recebido.'
+            : 'Falta de ' + primeiro + ' às ' + hora + ' registrada.',
         todos: profissionalId !== idLogado,
       },
     })
@@ -795,14 +930,14 @@ function NovoAgendamento() {
           <p className="text-texto-suave">Escolha o profissional para ver os horários livres.</p>
         )}
         {podeVerHorarios && horarios === null && <Esqueleto classes="h-32 w-full" />}
-        {podeVerHorarios && horarios !== null && horarios.length === 0 && (
+        {podeVerHorarios && data >= hoje && horarios !== null && horarios.length === 0 && (
           <p className="font-semibold">
             {diasAbertos.includes(data)
               ? 'Sem horários livres neste dia. Use um encaixe ou escolha outro dia.'
               : 'Dia fechado. Para marcar mesmo assim, use Outro horário (encaixe).'}
           </p>
         )}
-        {podeVerHorarios && horarios !== null && horarios.length > 0 && (
+        {podeVerHorarios && data >= hoje && horarios !== null && horarios.length > 0 && (
           <GradeDeHorarios
             horarios={horarios}
             minutosEscolhidos={horarioNaLista ? horario.minutos : null}
@@ -824,6 +959,48 @@ function NovoAgendamento() {
               texto={'O horário ' + formatarMinutos(horario.minutos) + ' não está livre para esses serviços. Escolha outro.'}
             />
           )}
+
+        {podeVerHorarios && data === hoje && (
+          <button
+            type="button"
+            onClick={() => setVerPassados(!verPassados)}
+            aria-expanded={verPassados}
+            className="flex min-h-12 items-center gap-2 self-start px-1 font-semibold text-principal underline underline-offset-4"
+          >
+            <History className="size-5" aria-hidden="true" />
+            {verPassados ? 'Esconder os horários que já passaram' : 'Registrar um horário que já passou'}
+          </button>
+        )}
+        {podeVerHorarios && (data < hoje || verPassados) && (
+          <div className="flex flex-col gap-3">
+            <p className="text-texto-suave">
+              {data < hoje
+                ? 'Este dia já passou. Escolha o horário para registrar o atendimento.'
+                : 'Horários de hoje que já passaram, para registrar um atendimento.'}
+            </p>
+            {horariosPassados === null && <Esqueleto classes="h-32 w-full" />}
+            {horariosPassados !== null && horariosPassados.length === 0 && (
+              <p className="font-semibold">Nenhum horário livre que já passou. Para registrar mesmo assim, use Outro horário (encaixe).</p>
+            )}
+            {horariosPassados !== null && horariosPassados.length > 0 && (
+              <GradeDeHorarios
+                horarios={horariosPassados}
+                minutosEscolhidos={horarioNoPassado ? horario.minutos : null}
+                aoEscolher={(livre) => {
+                  conferirSozinho.current = false
+                  setHorario({ data, minutos: livre.minutos, origem: 'passado' })
+                  setEncaixe(null)
+                  setHoraDoEncaixe('')
+                }}
+              />
+            )}
+            {horariosPassados !== null && horario && horario.origem === 'passado' && horario.data === data && !horarioNoPassado && (
+              <MensagemErro
+                texto={'O horário ' + formatarMinutos(horario.minutos) + ' não está livre para esses serviços. Escolha outro.'}
+              />
+            )}
+          </div>
+        )}
 
         {podeVerHorarios && (
           <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-texto-suave p-3">
@@ -861,6 +1038,9 @@ function NovoAgendamento() {
                       {encaixe.foraDoExpediente && (
                         <span className="block font-normal text-texto">Fica fora do expediente do profissional.</span>
                       )}
+                      {encaixe.passou && (
+                        <span className="block font-normal text-texto">Esse horário já passou: ao salvar, você registra o atendimento.</span>
+                      )}
                     </span>
                   </p>
                 )}
@@ -873,7 +1053,7 @@ function NovoAgendamento() {
         )}
       </Secao>
 
-      <Secao id="secao-extras" numero="5" titulo="Observação e pagamento">
+      <Secao id="secao-extras" numero="5" titulo={modoPassado ? 'Observação' : 'Observação e pagamento'}>
         <CampoTexto
           id="campo-observacao-salao"
           rotulo="Observação"
@@ -884,7 +1064,7 @@ function NovoAgendamento() {
           multilinha
           limite={200}
         />
-        {pixDoBalcao !== null ? (
+        {modoPassado ? null : pixDoBalcao !== null ? (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 font-medium">Pagamento</legend>
             {[
@@ -912,15 +1092,17 @@ function NovoAgendamento() {
         )}
       </Secao>
 
-      <Secao id="secao-repeticao" numero="6" titulo="Repetir" erro={mostrarErro('repeticao')}>
-        <EscolhaDaRepeticao
-          nome="novo"
-          repeticao={repeticao}
-          aoMudar={setRepeticao}
-          hoje={hoje}
-          primeiraData={data}
-        />
-      </Secao>
+      {!modoPassado && (
+        <Secao id="secao-repeticao" numero="6" titulo="Repetir" erro={mostrarErro('repeticao')}>
+          <EscolhaDaRepeticao
+            nome="novo"
+            repeticao={repeticao}
+            aoMudar={setRepeticao}
+            hoje={hoje}
+            primeiraData={data}
+          />
+        </Secao>
+      )}
 
       <RodapeFixo>
         <p className="text-center">
@@ -933,12 +1115,12 @@ function NovoAgendamento() {
             {(resumo.quantidade > 0 ? resumo.itens.map((item) => item.nome).join(' + ') : 'Sem serviço') +
               ' · ' +
               formatarDuracao(duracao) +
-              (repeticao.frequencia ? ' · repete ' + textoDaFrequencia(repeticao.frequencia) : '')}
+              (repeticao.frequencia && !modoPassado ? ' · repete ' + textoDaFrequencia(repeticao.frequencia) : '')}
           </span>
         </p>
         {erroGeral && <MensagemErro texto={erroGeral} />}
         <Botao larguraTotal grande carregando={salvando} aoClicar={() => agendar()}>
-          {salvando ? 'Agendando...' : 'Agendar'}
+          {salvando ? 'Salvando...' : noPassado ? 'Registrar' : 'Agendar'}
         </Botao>
       </RodapeFixo>
 
@@ -959,10 +1141,14 @@ function NovoAgendamento() {
         aoFechar={() => setCalendarioAberto(false)}
         hoje={hoje}
         limite={limite}
+        primeiroDia={primeiroDiaParaRegistrar(hoje)}
         dataSelecionada={data}
         balcao
         chaveDosDias={JSON.stringify([profissionalId, chaveDosItens])}
-        carregarDias={(datas) => (semServico ? situacaoSemServico(profissionalId, datas) : listarSituacaoDosDiasDoSalao(profissionalId, JSON.parse(chaveDosItens), datas))}
+        carregarDias={(todas) => {
+          const datas = todas.filter((dia) => dia >= hoje)
+          return semServico ? situacaoSemServico(profissionalId, datas) : listarSituacaoDosDiasDoSalao(profissionalId, JSON.parse(chaveDosItens), datas)
+        }}
         aoEscolher={escolherNoCalendario}
       />
 
@@ -1024,6 +1210,42 @@ function NovoAgendamento() {
             Marcar mesmo assim
           </Botao>
         </div>
+      </Dialogo>
+
+      <Dialogo
+        aberto={Boolean(registrando)}
+        titulo={
+          registrando && registrando.emAndamento
+            ? 'Esse horário já começou. Registrar como atendimento feito?'
+            : 'Esse horário já passou. Registrar como atendimento feito?'
+        }
+        aoFechar={() => setRegistrando(null)}
+      >
+        {registrando && horario && (
+          <>
+            <p className="text-texto-suave">
+              {(cliente ? cliente.nome : nomeNovo) + ' · ' + formatarDataCurta(data) + ' · ' + formatarMinutos(horario.minutos)}.
+              Concluído, ele entra no caixa, no faturamento, nas comissões e na ficha do cliente.
+            </p>
+            <ValorCobrado
+              agendamento={atendimentoDoRegistro}
+              salvando={salvando}
+              rotuloDoBotao="Registrar como concluído"
+              aoVoltar={() => setRegistrando(null)}
+              aoConfirmar={(recebimento) => agendar(true, false, { status: 'concluido', valor: recebimento.valor, forma: recebimento.forma })}
+            >
+              <Botao variante="secundario" larguraTotal desabilitado={salvando} aoClicar={() => agendar(true, false, { status: 'faltou' })}>
+                Registrar como faltou
+              </Botao>
+              {registrando.emAndamento && (
+                <Botao variante="secundario" larguraTotal desabilitado={salvando} aoClicar={() => agendar(true, false, { soAgendar: true })}>
+                  Só agendar, sem concluir
+                </Botao>
+              )}
+            </ValorCobrado>
+            {erroGeral && <MensagemErro texto={erroGeral} />}
+          </>
+        )}
       </Dialogo>
 
       <Dialogo aberto={Boolean(previaDaSerie)} titulo="Confira as datas" aoFechar={() => setPreviaDaSerie(null)}>

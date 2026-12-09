@@ -451,8 +451,18 @@ select pg_temp.igual('encaixe às 20:00: livre, fora do expediente', 'authentica
   $c$select public.conferir_encaixe(1, %L, 30)$c$, pg_temp.momento(3, '20:00')), '{"livre": true, "fora_do_expediente": true}');
 select pg_temp.igual('encaixe às 13:10 (fora da grade, dentro do expediente): livre, no expediente', 'authenticated', 'a0000000-0000-4000-8000-000000000001', format(
   $c$select public.conferir_encaixe(1, %L, 30)$c$, pg_temp.momento(3, '13:10')), '{"livre": true, "fora_do_expediente": false}');
-select pg_temp.igual('encaixe no passado: ja_passou', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
-  $c$select public.conferir_encaixe(1, now() - interval '2 hours', 30)$c$, '{"erro": "ja_passou"}');
+select pg_temp.confere('encaixe no passado (até 30 dias): livre e marcado como passou',
+  (select r -> 'resultado' @> '{"livre": true, "passou": true}' from pg_temp.rodar('authenticated', 'a0000000-0000-4000-8000-000000000001',
+    $c$select public.conferir_encaixe(1, now() - interval '2 hours', 30)$c$) r));
+select pg_temp.igual('encaixe a mais de 30 dias: muito_antigo', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  $c$select public.conferir_encaixe(1, now() - interval '32 days', 30)$c$, '{"erro": "muito_antigo"}');
+select pg_temp.recusa('encaixe no passado: quem não é da equipe não chega', 'authenticated', 'a0000000-0000-4000-8000-000000000099',
+  $c$select public.conferir_encaixe(1, now() - interval '2 hours', 30)$c$, 'sem_permissao');
+select pg_temp.recusa('encaixe: anon não executa', 'anon', null,
+  $c$select public.conferir_encaixe(1, now() - interval '2 hours', 30)$c$, 'permission denied');
+select pg_temp.recusa('vitrine no passado continua recusada', 'service_role', null, format(
+  $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Pessoa Teste', '00900000073')$c$,
+  now() - interval '2 hours'), 'antecedencia_minima');
 select pg_temp.aceita('Ana confere encaixe na própria agenda', 'authenticated', 'a0000000-0000-4000-8000-000000000002', format(
   $c$select public.conferir_encaixe(2, %L, 30)$c$, pg_temp.momento(3, '09:00')));
 

@@ -3,6 +3,7 @@ import { diaDaSemana, somarDias } from './fuso.js'
 
 export const quantidadeDeDiasDaFaixa = 21
 export const prazoPadraoDoCliente = 90
+export const diasParaRegistrar = 30
 
 export function limiteDoCliente(hoje, prazoEmDias) {
   return somarDias(hoje, Number.isInteger(prazoEmDias) && prazoEmDias > 0 ? prazoEmDias : prazoPadraoDoCliente)
@@ -12,6 +13,14 @@ export function limiteDoBalcao(hoje) {
   const [ano, mes, dia] = hoje.split('-')
   const diaDoLimite = mes === '02' && dia === '29' ? '28' : dia
   return Number(ano) + 1 + '-' + mes + '-' + diaDoLimite
+}
+
+export function primeiroDiaParaRegistrar(hoje) {
+  return somarDias(hoje, -diasParaRegistrar)
+}
+
+export function diasQuePassaram(hoje) {
+  return Array.from({ length: diasParaRegistrar }, (_, indice) => somarDias(hoje, indice - diasParaRegistrar))
 }
 
 export function limiteParaTras(hoje) {

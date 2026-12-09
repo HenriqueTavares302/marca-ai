@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase.js'
-import { horariosQueCabem, montarListaDoDia, situacaoDoDiaNaAgenda } from '../../utils/agenda.js'
+import { horariosQueCabem, horariosQuePassaram, montarListaDoDia, situacaoDoDiaNaAgenda } from '../../utils/agenda.js'
 import { resumirAvaliacoes } from '../../utils/avaliacao.js'
 import { lerAniversario } from '../../utils/aniversario.js'
 import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
@@ -206,7 +206,7 @@ export async function listarAgendaDoDia(data, profissionalId) {
   }
 }
 
-export async function listarHorariosSemServico(data, profissionalId, duracao) {
+export async function listarHorariosSemServico(data, profissionalId, duracao, passados = false) {
   const filtro = await filtroDoProfissional(profissionalId)
   const [dia, vitrine] = await Promise.all([listarAgendaDoDia(data, filtro), buscarVitrine()])
   if (vitrine.erro) throw new ErroDosDados(vitrine.erro)
@@ -222,7 +222,7 @@ export async function listarHorariosSemServico(data, profissionalId, duracao) {
     hoje: agora.data,
     agoraMinutos: agora.minutosDoDia,
   })
-  return horariosQueCabem(lista, intervalo, duracao).map((minutos) => ({
+  return (passados ? horariosQuePassaram(lista, intervalo, duracao) : horariosQueCabem(lista, intervalo, duracao)).map((minutos) => ({
     minutos,
     hora: String(Math.floor(minutos / 60)).padStart(2, '0') + ':' + String(minutos % 60).padStart(2, '0'),
     profissionalId: filtro,
@@ -487,7 +487,7 @@ export async function verificarEncaixe(profissionalId, data, minutos, duracaoMin
   if (resultado.erro) return { erro: resultado.erro }
   const dados = resultado.dados || {}
   if (dados.erro) return { erro: dados.erro, conflito: dados.conflito }
-  return { livre: dados.livre === true, foraDoExpediente: dados.fora_do_expediente === true }
+  return { livre: dados.livre === true, foraDoExpediente: dados.fora_do_expediente === true, passou: dados.passou === true }
 }
 
 export async function listarHorariosLivresDoSalao(data, profissionalId, itens) {
@@ -496,6 +496,48 @@ export async function listarHorariosLivresDoSalao(data, profissionalId, itens) {
   return traduzirHorariosLivres(
     await ler((c) => c.rpc('salao_horarios_livres', { p_itens: itens, p_profissional_id: filtro, p_data: data })),
   )
+}
+
+export async function listarHorariosPassados(data, profissionalId, itens) {
+  if (!itens || itens.length === 0) return []
+  const filtro = await filtroDoProfissional(profissionalId)
+  return traduzirHorariosLivres(
+    await ler((c) => c.rpc('salao_horarios_passados', { p_itens: itens, p_profissional_id: filtro, p_data: data })),
+  )
+}
+
+function itemDaLista(item) {
+  return {
+    id: item.id,
+    inicio: item.inicio,
+    fim: item.fim,
+    status: item.status,
+    valorTotal: numeroOuNulo(item.valor_total),
+    valorACombinar: item.valor_a_combinar === true,
+    temSobConsulta: item.tem_sob_consulta === true,
+    cliente: item.cliente || 'Cliente',
+    clienteRemovido: item.cliente_removido === true,
+    profissionalId: item.profissional_id,
+    profissional: item.profissional || '',
+    servicos: item.servicos || '',
+  }
+}
+
+export async function listarAgendaEmLista({ filtro, busca, profissionalId, depoisDe = null, limite = 30 }) {
+  const parametros = {
+    p_filtro: filtro,
+    p_busca: busca || null,
+    p_profissional_id: await filtroDoProfissional(profissionalId),
+    p_limite: limite,
+  }
+  if (depoisDe) {
+    parametros.p_depois_de_inicio = depoisDe.inicio
+    parametros.p_depois_de_id = depoisDe.id
+  }
+  const resultado = await executar((c) => c.rpc('agenda_em_lista', parametros))
+  if (resultado.erro) return { erro: resultado.erro }
+  const dados = resultado.dados || {}
+  return { itens: (Array.isArray(dados.itens) ? dados.itens : []).map(itemDaLista), temMais: dados.tem_mais === true }
 }
 
 export async function listarDatasAbertasDoSalao(profissionalId, datas) {
@@ -573,6 +615,39 @@ export async function criarAgendamentoNoSalao({
   const catalogo = await lerCatalogoDoSalao()
   const [agendamento] = await lerAgendamentos((q) => q.eq('id', resultado.dados))
   return { agendamento: agendamento ? completarAgendamento(agendamento, catalogo) : { id: resultado.dados } }
+}
+
+export async function registrarAtendimento({
+  clienteId,
+  nome,
+  telefone,
+  profissionalId,
+  inicio,
+  itens,
+  duracaoMin,
+  observacoes,
+  status,
+  valor,
+  forma,
+}) {
+  const eu = await quemSouEu()
+  const resultado = await executar((c) =>
+    c.rpc('salao_registrar_atendimento', {
+      p_itens: itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id })),
+      p_profissional_id: eu.papel === 'dono' ? profissionalId : eu.id,
+      p_inicio: inicio,
+      p_cliente_id: clienteId || null,
+      p_nome: clienteId ? null : nome,
+      p_telefone: clienteId ? null : apenasDigitosDoCelular(telefone) || null,
+      p_observacoes: observacoes || null,
+      p_duracao_min: itens.length === 0 ? duracaoMin : null,
+      p_status: status,
+      p_valor: status === 'concluido' ? Number(valor) : null,
+      p_forma_recebida: status === 'concluido' ? forma : null,
+    }),
+  )
+  if (resultado.erro) return { erro: resultado.erro }
+  return { id: resultado.dados }
 }
 
 function servicoDoSalao(catalogo, servico, usados) {
