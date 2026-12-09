@@ -33,10 +33,12 @@ const diasDaSemana = [
   ['S', 'sábado'],
 ]
 
-function CasaDoDia({ data, hoje, primeiroDia, situacao, selecionado, balcao, agenda, lotadoTocavel, aoEscolher }) {
+function CasaDoDia({ data, hoje, primeiroDia, situacao, selecionado, balcao, agenda, lotadoTocavel, fechadoTocavel, aoEscolher }) {
   const palavra = agenda ? palavraNaAgenda(situacao, data, hoje) : palavraDaSituacao(situacao)
   const passadoTocavel = balcao && Boolean(primeiroDia) && situacao === 'passou' && data >= primeiroDia
-  const tocavel = agenda ? situacao !== 'fora_do_prazo' : diaTocavel(situacao, balcao, lotadoTocavel) || passadoTocavel
+  const tocavel = agenda
+    ? situacao !== 'fora_do_prazo'
+    : diaTocavel(situacao, balcao, lotadoTocavel, fechadoTocavel) || passadoTocavel
   const conteudo = (
     <>
       <span aria-hidden="true" className={`text-lg leading-6 ${situacao === 'livre' ? 'font-semibold' : ''}`}>
@@ -91,6 +93,7 @@ function CalendarioDoMes({
   dataSelecionada,
   balcao = false,
   lotadoTocavel = false,
+  fechadoTocavel = false,
   listaDeEspera = true,
   modo = 'agendar',
   primeiroDia,
@@ -202,6 +205,7 @@ function CalendarioDoMes({
                           balcao={balcao}
                           agenda={agenda}
                           lotadoTocavel={lotadoTocavel}
+                          fechadoTocavel={fechadoTocavel}
                           aoEscolher={() => aoEscolher(data, situacao(data, dias))}
                         />
                       )}
@@ -225,6 +229,7 @@ function CalendarioDoMes({
               (listaDeEspera
                 ? ' Nos dias lotados, dá para entrar na lista de espera.'
                 : ' Nos dias lotados, dá para pedir um encaixe pelo WhatsApp.')}
+            {fechadoTocavel && !balcao && ' Toque num dia fechado para ver o motivo.'}
           </p>
         )}
       </div>

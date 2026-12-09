@@ -3,6 +3,7 @@ import { horariosQueCabem, horariosQuePassaram, montarListaDoDia, situacaoDoDiaN
 import { resumirAvaliacoes } from '../../utils/avaliacao.js'
 import { lerAniversario } from '../../utils/aniversario.js'
 import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
+import { motivosParaOCliente } from '../../utils/diaFechado.js'
 import { agendamentosForaDoHorario, errosDosHorarios, horariosDosDias } from '../../utils/expediente.js'
 import { diaDaSemana, hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import {
@@ -842,7 +843,13 @@ export async function salvarHorariosDoProfissional(profissionalId, dias) {
 
 export async function listarBloqueiosFuturos() {
   const [bloqueios, profissionais] = await Promise.all([
-    ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim, motivo').gt('fim', new Date().toISOString()).order('inicio')),
+    ler((c) =>
+      c
+        .from('bloqueios')
+        .select('id, profissional_id, inicio, fim, motivo, motivo_para_cliente')
+        .gt('fim', new Date().toISOString())
+        .order('inicio'),
+    ),
     ler((c) => c.from('profissionais').select('id, nome, foto_url, papel, ativo')),
   ])
   return bloqueios.map((bloqueio) => ({
@@ -861,13 +868,14 @@ export async function conflitosDoBloqueio(profissionalId, inicio, fim) {
   return agendamentos.map((agendamento) => completarAgendamento(agendamento, catalogo))
 }
 
-export async function criarBloqueio({ profissionalId, inicio, fim, motivo }) {
+export async function criarBloqueio({ profissionalId, inicio, fim, motivo, motivoParaCliente = 'outro' }) {
   const inicioMs = new Date(inicio).getTime()
   const fimMs = new Date(fim).getTime()
   const motivoLimpo = typeof motivo === 'string' ? motivo.trim().slice(0, 40) : ''
   if (!Number.isFinite(inicioMs) || !Number.isFinite(fimMs) || fimMs <= inicioMs) return { erro: 'invalido' }
   if (fimMs <= Date.now()) return { erro: 'ja_passou' }
   if (!motivoLimpo) return { erro: 'invalido' }
+  if (!motivosParaOCliente.some((item) => item.valor === motivoParaCliente)) return { erro: 'invalido' }
   const eu = await quemSouEu()
   const resultado = await executar((c) =>
     c
@@ -878,8 +886,9 @@ export async function criarBloqueio({ profissionalId, inicio, fim, motivo }) {
         inicio: new Date(inicioMs).toISOString(),
         fim: new Date(fimMs).toISOString(),
         motivo: motivoLimpo,
+        motivo_para_cliente: motivoParaCliente,
       })
-      .select('id, profissional_id, inicio, fim, motivo')
+      .select('id, profissional_id, inicio, fim, motivo, motivo_para_cliente')
       .single(),
   )
   if (resultado.erro) return { erro: resultado.erro }

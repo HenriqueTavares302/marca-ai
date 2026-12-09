@@ -382,9 +382,10 @@ select pg_temp.confere('--- VISITANTE: dias abertos', true);
 
 select pg_temp.guarde('dias', pg_temp.aceita('visitante lista 21 dias', 'anon', null,
   $c$select public.dias_abertos('salao-exemplo', '[{"servico_id": 1}]', null, current_date, current_date + 20)$c$));
-select pg_temp.confere('vem um item por dia, só com data, aberto e tem_horario_livre',
+select pg_temp.confere('vem um item por dia, só com data, aberto e tem_horario_livre (e o motivo no dia fechado)',
   jsonb_array_length(pg_temp.lido('dias')::jsonb) = 21
-  and (select bool_and((select array_agg(k order by k) from jsonb_object_keys(d) k) = array['aberto', 'data', 'tem_horario_livre'])
+  and (select bool_and((select array_agg(k order by k) from jsonb_object_keys(d - 'motivo') k) = array['aberto', 'data', 'tem_horario_livre']
+         and (not (d ? 'motivo') or not (d ->> 'aberto')::boolean))
        from jsonb_array_elements(pg_temp.lido('dias')::jsonb) d));
 select pg_temp.confere('domingo fechado, terça a sábado abertos',
   (select bool_and(case when extract(dow from (d ->> 'data')::date) = 0 then not (d ->> 'aberto')::boolean
@@ -453,7 +454,7 @@ select pg_temp.igual('encaixe às 13:10 (fora da grade, dentro do expediente): l
   $c$select public.conferir_encaixe(1, %L, 30)$c$, pg_temp.momento(3, '13:10')), '{"livre": true, "fora_do_expediente": false}');
 select pg_temp.confere('encaixe no passado (até 30 dias): livre e marcado como passou',
   (select r -> 'resultado' @> '{"livre": true, "passou": true}' from pg_temp.rodar('authenticated', 'a0000000-0000-4000-8000-000000000001',
-    $c$select public.conferir_encaixe(1, now() - interval '2 hours', 30)$c$) r));
+    $c$select public.conferir_encaixe(1, (((now() at time zone 'America/Sao_Paulo')::date - 1) + time '22:00') at time zone 'America/Sao_Paulo', 30)$c$) r));
 select pg_temp.igual('encaixe a mais de 30 dias: muito_antigo', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
   $c$select public.conferir_encaixe(1, now() - interval '32 days', 30)$c$, '{"erro": "muito_antigo"}');
 select pg_temp.recusa('encaixe no passado: quem não é da equipe não chega', 'authenticated', 'a0000000-0000-4000-8000-000000000099',

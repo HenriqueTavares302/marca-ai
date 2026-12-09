@@ -12,6 +12,7 @@ import OpcaoDeEscolha from '../../components/OpcaoDeEscolha.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
 import { conflitosDoBloqueio, criarBloqueio, listarProfissionaisAtivos } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { motivoParaOClienteDoTexto, motivosParaOCliente } from '../../utils/diaFechado.js'
 import {
   diasEntre,
   errosDoBloqueio,
@@ -33,6 +34,7 @@ function formularioInicial(profissionalId, hoje) {
     horaFim: '',
     motivo: 'Folga',
     outroMotivo: '',
+    motivoParaCliente: null,
   }
 }
 
@@ -84,6 +86,8 @@ function NovoBloqueio() {
   }
 
   const erros = errosDoBloqueio(formulario, agora)
+  const motivoParaCliente = formulario.motivoParaCliente || motivoParaOClienteDoTexto(motivoDoBloqueio(formulario))
+  const textoNaVitrine = motivosParaOCliente.find((item) => item.valor === motivoParaCliente).vitrine
   const mostrar = (chave) => (tentouCriar && erros[chave] ? erros[chave] : '')
   const profissional = profissionais.find((item) => item.id === formulario.profissionalId) || null
   const primeiroNome = profissional ? profissional.nome.split(' ')[0] : ''
@@ -131,6 +135,7 @@ function NovoBloqueio() {
       inicio: new Date(periodo.inicio).toISOString(),
       fim: new Date(periodo.fim).toISOString(),
       motivo: motivoDoBloqueio(formulario),
+      motivoParaCliente,
     })
     if (resultado.erro) {
       setSalvando(false)
@@ -283,6 +288,38 @@ function NovoBloqueio() {
             limite={40}
           />
         )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <p className="font-medium" id="rotulo-motivo-para-cliente">
+          Motivo para o cliente
+        </p>
+        <p className="text-texto-suave" id="explicacao-motivo-para-cliente">
+          É o que o cliente vê na vitrine. O texto fica só para a equipe.
+        </p>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-labelledby="rotulo-motivo-para-cliente"
+          aria-describedby="explicacao-motivo-para-cliente"
+        >
+          {motivosParaOCliente.map((item) => (
+            <Chip
+              key={item.valor}
+              selecionado={motivoParaCliente === item.valor}
+              aoClicar={() => mudar('motivoParaCliente', item.valor)}
+            >
+              {item.nome}
+            </Chip>
+          ))}
+        </div>
+        <p className="rounded-2xl border-2 border-borda bg-superficie p-3">
+          <span className="block text-texto-suave">O cliente vê:</span>
+          {textoNaVitrine}
+          {formulario.tipo === 'periodo' && (
+            <span className="block text-texto-suave">Só quando o bloqueio fecha o dia inteiro do profissional.</span>
+          )}
+        </p>
       </div>
 
       {resumo && (

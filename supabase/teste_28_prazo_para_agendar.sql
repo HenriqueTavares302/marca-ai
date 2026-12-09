@@ -245,8 +245,9 @@ insert into public.bloqueios (salao_id, profissional_id, inicio, fim, motivo)
 values ('00000000-0000-4000-8000-000000000001', 1,
   (pg_temp.lido('d170')::date + time '08:00') at time zone 'America/Sao_Paulo',
   (pg_temp.lido('d170')::date + time '20:00') at time zone 'America/Sao_Paulo', 'Compromisso');
-select pg_temp.confere('um dia daqui a 170 dias sem nenhum horário aparece lotado (aberto, sem horário livre)',
-  (pg_temp.dia(pg_temp.lido('d170')::date) ->> 'aberto')::boolean and not (pg_temp.dia(pg_temp.lido('d170')::date) ->> 'tem_horario_livre')::boolean,
+select pg_temp.confere('um dia daqui a 170 dias com o expediente todo bloqueado aparece fechado, com o motivo (dentro do prazo)',
+  not (pg_temp.dia(pg_temp.lido('d170')::date) ->> 'aberto')::boolean and not (pg_temp.dia(pg_temp.lido('d170')::date) ->> 'tem_horario_livre')::boolean
+    and pg_temp.dia(pg_temp.lido('d170')::date) ->> 'motivo' = 'outro',
   pg_temp.dia(pg_temp.lido('d170')::date)::text);
 
 select pg_temp.confere('--- o domingo escolhido não tem horário da semana',

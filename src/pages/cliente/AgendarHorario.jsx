@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Hourglass, Info, MessageCircle, RotateCcw } from 'lucide-react'
+import { ArrowRight, CalendarDays, Hourglass, Info, MessageCircle, RotateCcw, UserRound, Users } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
 import Card from '../../components/Card.jsx'
@@ -18,6 +18,7 @@ import {
   buscarSalao,
   listarDatasAbertas,
   listarDiasEncerrados,
+  listarDiasFechados,
   listarDiasLotados,
   listarHorariosLivres,
   listarProfissionaisComServicos,
@@ -41,6 +42,12 @@ import {
   textoDoValorTotal,
 } from '../../utils/agendamento.js'
 import { diasDaFaixa, limiteDoCliente, quantidadeDeDiasDaFaixa } from '../../utils/calendarioDoMes.js'
+import {
+  mensagemDoDiaFechado,
+  mensagemDoProfissionalAusente,
+  textoDoDiaCheio,
+  textoEmbaixoDaGrade,
+} from '../../utils/diaFechado.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { destinoDoErro } from '../../utils/errosDoAgendamento.js'
@@ -50,12 +57,13 @@ import { caminho } from '../../lib/salao.js'
 
 async function carregarFaixa(inicio, limite, profissionalId, servicoIds, itens, ignorarAgendamentoId) {
   const dias = diasDaFaixa(inicio, limite)
-  const [diasAbertos, lotados, encerrados] = await Promise.all([
+  const [diasAbertos, lotados, encerrados, fechados] = await Promise.all([
     listarDatasAbertas(profissionalId, servicoIds, dias, itens, ignorarAgendamentoId),
     listarDiasLotados(profissionalId, itens, dias, ignorarAgendamentoId),
     listarDiasEncerrados(profissionalId, itens, dias, ignorarAgendamentoId),
+    listarDiasFechados(profissionalId, itens, dias, ignorarAgendamentoId),
   ])
-  return { dias, diasAbertos, lotados, encerrados }
+  return { dias, diasAbertos, lotados, encerrados, fechados }
 }
 
 async function buscarDiaComVaga(dias, aPartirDe, dados) {
@@ -231,6 +239,10 @@ function AgendarHorario() {
     async function carregarHorarios() {
       setHorarios(null)
       setErroDosHorarios(null)
+      if (!dados.diasAbertos.includes(dataSelecionada)) {
+        setHorarios([])
+        return
+      }
       try {
         const livres = await listarHorariosLivres(
           dataSelecionada,
@@ -290,6 +302,15 @@ function AgendarHorario() {
       const codigo = codigoDoProblema(problema)
       if (!mandarDeVolta(codigo, navegar)) setErroDosHorarios(codigo)
     }
+  }
+
+  function verComQualquerProfissional() {
+    salvarProfissional(null)
+    salvarHorario(null)
+    dataDaEspera.current = dataSelecionada
+    setEscolhido(null)
+    setDados(null)
+    setTentativa(tentativa + 1)
   }
 
   async function verProximoDiaComVaga() {
@@ -363,20 +384,16 @@ function AgendarHorario() {
     ? textoDoValorTotal(resumirEscolha(dados.escolha, dados.servicos, idDoTotal))
     : textoDaFaixa(faixa)
   const totalMudaComOProfissional = !dados.profissionalId && faixa.temValor && faixa.menor !== faixa.maior
-  const oferecerAlternativa = !dados.remarcacao
-  const comListaDeEspera = oferecerAlternativa && dados.listaDeEspera
-  const diaComAlternativa =
-    oferecerAlternativa && dados.diasAbertos.includes(dataSelecionada) && !dados.encerrados.includes(dataSelecionada)
-  const conviteParaEncaixe = (
-    <>
-      <p className="text-texto-suave">Nenhum horário serve? Entre em contato pelo WhatsApp para um possível encaixe.</p>
-      {dados.whatsappDoSalao && (
-        <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(dados.whatsappDoSalao)}>
-          <MessageCircle className="size-5" aria-hidden="true" />
-          Chamar no WhatsApp
-        </Botao>
-      )}
-    </>
+  const comListaDeEspera = !dados.remarcacao && dados.listaDeEspera
+  const diaFechado = !dados.diasAbertos.includes(dataSelecionada)
+  const diaCheio = !diaFechado && !dados.encerrados.includes(dataSelecionada)
+  const fechamento = (dados.fechados && dados.fechados[dataSelecionada]) || { motivo: 'outro', outrosAtendem: false }
+  const outrosAtendem = diaFechado && fechamento.outrosAtendem && Boolean(dados.profissionalId) && !dados.remarcacao
+  const botaoDoWhatsapp = dados.whatsappDoSalao && (
+    <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(dados.whatsappDoSalao)}>
+      <MessageCircle className="size-5" aria-hidden="true" />
+      Chamar no WhatsApp
+    </Botao>
   )
 
   return (
@@ -418,8 +435,9 @@ function AgendarHorario() {
                 aberto={dados.diasAbertos.includes(data)}
                 lotado={dados.lotados.includes(data)}
                 encerrado={dados.encerrados.includes(data)}
-                lotadoTocavel={oferecerAlternativa}
-                listaDeEspera={dados.listaDeEspera}
+                fechadoTocavel
+                lotadoTocavel
+                listaDeEspera={comListaDeEspera}
                 selecionado={data === dataSelecionada}
                 aoEscolher={() => {
                   setSemVagaNaFaixa(false)
@@ -445,11 +463,33 @@ function AgendarHorario() {
 
         {horarios !== null && horarios.length === 0 && (
           <Card>
-            <p className="font-semibold">{diaComAlternativa ? 'Este dia está lotado.' : 'Sem horários livres neste dia.'}</p>
-            {diaComAlternativa && !comListaDeEspera && conviteParaEncaixe}
-            {diaComAlternativa && comListaDeEspera && (
+            {diaFechado && outrosAtendem && (
               <>
-                <p className="text-texto-suave">Entre na lista de espera e avisamos se abrir um horário.</p>
+                <p className="font-semibold">
+                  {mensagemDoProfissionalAusente(fechamento.motivo, dataSelecionada, dados.nomeDoProfissional)}
+                </p>
+                <p className="text-texto-suave">Escolha outro profissional ou veja os horários com qualquer profissional.</p>
+                <Botao larguraTotal aoClicar={verComQualquerProfissional}>
+                  <Users className="size-5" aria-hidden="true" />
+                  Ver com qualquer profissional
+                </Botao>
+                <Botao variante="secundario" larguraTotal para={caminho('/agendar')}>
+                  <UserRound className="size-5" aria-hidden="true" />
+                  Escolher outro profissional
+                </Botao>
+              </>
+            )}
+            {diaFechado && !outrosAtendem && (
+              <p className="font-semibold">
+                {mensagemDoDiaFechado(fechamento.motivo, dataSelecionada, dados.profissionalId ? dados.nomeDoProfissional : null)}
+              </p>
+            )}
+            {diaCheio && <p className="font-semibold">{textoDoDiaCheio}</p>}
+            {!diaFechado && !diaCheio && <p className="font-semibold">Sem horários livres neste dia.</p>}
+            {(diaFechado || diaCheio) && botaoDoWhatsapp}
+            {diaCheio && comListaDeEspera && (
+              <>
+                <p className="text-texto-suave">Ou entre na lista de espera e avisamos se abrir um horário.</p>
                 <Botao larguraTotal aoClicar={() => setEsperando(true)}>
                   <Hourglass className="size-5" aria-hidden="true" />
                   Entrar na lista de espera
@@ -484,18 +524,21 @@ function AgendarHorario() {
           />
         )}
 
-        {horarios !== null && horarios.length > 0 && diaComAlternativa && !comListaDeEspera && (
-          <div className="flex flex-col gap-3">{conviteParaEncaixe}</div>
+        {horarios !== null && horarios.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <p className="text-texto-suave">{textoEmbaixoDaGrade}</p>
+            {botaoDoWhatsapp}
+          </div>
         )}
 
-        {horarios !== null && horarios.length > 0 && diaComAlternativa && comListaDeEspera && (
+        {horarios !== null && horarios.length > 0 && comListaDeEspera && (
           <button
             type="button"
             onClick={() => setEsperando(true)}
             className="flex min-h-12 items-center justify-center gap-2 px-1 font-semibold text-principal underline underline-offset-4"
           >
             <Hourglass className="size-5" aria-hidden="true" />
-            Nenhum horário serve? Entrar na lista de espera
+            Entrar na lista de espera
           </button>
         )}
       </section>
@@ -508,8 +551,9 @@ function AgendarHorario() {
         dataSelecionada={dataSelecionada}
         chaveDosDias={JSON.stringify([dados.profissionalId, dados.itens, dados.ignorarAgendamentoId])}
         carregarDias={(datas) => listarSituacaoDosDias(dados.profissionalId, dados.itens, datas, dados.ignorarAgendamentoId)}
-        lotadoTocavel={oferecerAlternativa}
-        listaDeEspera={dados.listaDeEspera}
+        fechadoTocavel
+        lotadoTocavel
+        listaDeEspera={comListaDeEspera}
         aoEscolher={(data) => escolherNoCalendario(data)}
       />
 

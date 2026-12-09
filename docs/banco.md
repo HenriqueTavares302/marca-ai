@@ -56,7 +56,7 @@ Regras gerais:
 | `profissional_servicos` e `profissional_variacoes` | Quem faz cada serviço e o preço próprio de cada profissional. |
 | `horarios_trabalho` | Uma linha por intervalo de trabalho em cada dia da semana (o almoço é o espaço entre dois intervalos). |
 | `horarios_especiais` | Intervalos de um dia específico, no lugar do horário da semana. |
-| `bloqueios` | Folgas, férias e compromissos. |
+| `bloqueios` | Folgas, férias e compromissos. O `motivo` é o texto da equipe; o `motivo_para_cliente` (folga, férias, feriado, compromisso, curso ou outro) é o único que a vitrine usa. |
 | `clientes` | Nome, celular (único por salão, pode ficar vazio), observações (só a equipe vê), aniversário (dia e mês, opcional) e marcas de remoção. |
 | `agendamentos` | Horário, profissional, cliente, status (agendado, concluído, faltou, cancelado), valores, o valor combinado à mão (`valor_combinado`) ou "a combinar" (`valor_a_combinar`), forma de pagamento, Pix, o hash do código secreto, a série (`serie_id`), quando repete, e quando o app concluiu sozinho (`concluido_sozinho_em`). |
 | `series` | Agendamentos que repetem: o salão e a frequência. As datas são os agendamentos com o mesmo `serie_id`. |
@@ -143,6 +143,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `38_concluir_sozinho` | Concluir sozinho os atendimentos agendados que terminaram (1 hora, 3 horas ou no fim do dia), ligado pelo dono, pelo `pg_cron` a cada 10 minutos; lista dos que faltam concluir na Agenda; Faltou direto de um concluído. |
 | `40_lista_e_atendimento_passado` | Agenda em lista (Próximos, Recentes e Todos, com busca e páginas) e registro de um atendimento que já passou, até 30 dias atrás, como concluído ou falta. |
 | `39_lista_de_espera_opcional` | Opção do dono para oferecer ou não a lista de espera; desligada, o banco recusa entrar na lista e a vitrine mostra o convite para pedir encaixe pelo WhatsApp. |
+| `41_motivo_do_dia_fechado` | Motivo para o cliente em cada bloqueio (os que já existem ganham a categoria pelo texto da equipe) e o motivo do dia fechado no `dias_abertos`: o dia em que nenhum profissional possível atende (sem expediente, bloqueio do dia inteiro ou expediente todo bloqueado) vem fechado com `motivo`, e com o profissional escolhido também `outros_atendem`. Nunca manda o texto da equipe, horários do bloqueio ou quantos agendamentos há. |
 
 ## Fuso e datas
 

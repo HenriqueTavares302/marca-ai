@@ -128,6 +128,16 @@ export async function listarDatasAbertas(profissionalId, servicoIds, datas, iten
   return datas.filter((data) => dias.some((dia) => dia.data === data && dia.aberto))
 }
 
+export async function listarDiasFechados(profissionalId, itens, datas, remarcarId = null) {
+  if (!itens || datas.length === 0) return {}
+  const dias = await buscarDias(profissionalId, itens, datas, remarcarId)
+  return Object.fromEntries(
+    dias
+      .filter((dia) => datas.includes(dia.data) && !dia.aberto && dia.motivo)
+      .map((dia) => [dia.data, { motivo: dia.motivo, outrosAtendem: dia.outrosAtendem }]),
+  )
+}
+
 async function diasSemVaga(profissionalId, itens, datas, remarcarId) {
   if (!itens || datas.length === 0) return { lotados: [], encerrados: [] }
   const dias = await buscarDias(profissionalId, itens, datas, remarcarId)

@@ -121,9 +121,29 @@ Em **Dados do salão**, o dono pode ligar **Concluir sozinho os atendimentos que
 
 Em **Dados do salão**, o dono pode desmarcar **Oferecer lista de espera aos clientes**. Vem marcada.
 
-- Desmarcada, o cliente não entra mais na lista. Nos dias lotados e embaixo dos horários aparece **Nenhum horário serve? Entre em contato pelo WhatsApp para um possível encaixe.** com o botão **Chamar no WhatsApp**, que abre a conversa com o salão sem mensagem pronta. Sem o WhatsApp do salão cadastrado, aparece só a frase.
+- Desmarcada, o cliente não entra mais na lista. Os dias lotados e os horários continuam com o botão **Chamar no WhatsApp** (veja abaixo).
 - Quem já estava na lista continua nela até o dia passar: a **Lista de espera (N)** da Agenda continua aparecendo e o aviso de vaga continua saindo.
 - Marcando de novo, tudo volta a ser como antes.
+
+## O que o cliente vê nos dias sem horário
+
+Na vitrine, o dia fechado continua na faixa de dias e no calendário, escrito **Fechado**. Tocando nele, o cliente vê o motivo:
+
+| Situação | O cliente lê |
+|---|---|
+| Folga ou férias de todos | O salão não atende neste dia (folga). / (férias). |
+| Feriado | Fechado neste dia (feriado). |
+| Compromisso ou curso | O profissional não está atendendo neste dia. |
+| Outro, ou motivos diferentes entre os profissionais | Fechado neste dia. |
+| Ninguém do salão trabalha nesse dia da semana | O salão não abre às segundas. |
+| O profissional escolhido não trabalha nesse dia da semana | Ana não atende às segundas. |
+| Dia cheio de agendamentos | Este dia está com a agenda cheia. Chame no WhatsApp para um possível encaixe. |
+
+- Quando o cliente escolheu um profissional que não atende no dia, mas outro atende, aparece **Ana não atende neste dia.** com **Ver com qualquer profissional** e **Escolher outro profissional**.
+- Todas as mensagens têm o botão **Chamar no WhatsApp**, que abre só a conversa com o salão. Nos dias com horários, embaixo da grade aparece **Não encontrou um horário bom? Chame no WhatsApp para um possível encaixe.**
+- Com a lista de espera ligada, ela continua aparecendo no dia cheio e embaixo dos horários.
+- O cliente nunca vê o texto que a equipe escreveu no bloqueio, nem os horários dele, nem quantos agendamentos o dia tem. O dia fechado só mostra a mensagem: ninguém consegue agendar nele pela vitrine.
+- Um bloqueio de algumas horas não fecha o dia. Se ele cobrir todo o horário de trabalho do profissional, o dia fecha com o motivo dele.
 
 ## Editar um agendamento
 
@@ -266,7 +286,7 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 | **Equipe** (só o dono) | Cadastrar profissionais, mandar o convite por e-mail e configurar a comissão de cada um. |
 | **Horários de trabalho** | Os dias e as horas de cada um. O almoço é o espaço entre dois horários. |
 | **Horários especiais** | Abrir um dia fechado ou mudar o horário de um dia só. |
-| **Folgas e bloqueios** | Férias, folgas e compromissos. Cada bloqueio pode ter até 1 ano. Agendamentos que já existem não são cancelados sozinhos: o app avisa quem falar. |
+| **Folgas e bloqueios** | Férias, folgas e compromissos. Cada bloqueio pode ter até 1 ano. Agendamentos que já existem não são cancelados sozinhos: o app avisa quem falar. O **Motivo para o cliente** (Folga, Férias, Feriado, Compromisso, Curso ou Outro) é o que aparece na vitrine; o texto do motivo fica só para a equipe. |
 | **Galeria de trabalhos** | Fotos que aparecem na vitrine. |
 | **Pagamento pelo Pix** (só o dono) | Chave Pix, sinal e um QR Code de teste de R$ 1,00. |
 | **Ver como cliente** | Abre a vitrine do salão. |

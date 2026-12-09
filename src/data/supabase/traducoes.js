@@ -119,6 +119,8 @@ export function traduzirDias(resposta) {
     data: dia.data,
     aberto: dia.aberto === true,
     temHorarioLivre: dia.tem_horario_livre === true,
+    motivo: typeof dia.motivo === 'string' ? dia.motivo : null,
+    outrosAtendem: dia.outros_atendem === true,
   }))
 }
 

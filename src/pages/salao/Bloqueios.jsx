@@ -16,6 +16,7 @@ import {
   removerBloqueio,
 } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
+import { nomeDoMotivoParaOCliente } from '../../utils/diaFechado.js'
 import { descreverBloqueio } from '../../utils/expediente.js'
 
 function Bloqueios() {
@@ -126,6 +127,7 @@ function Bloqueios() {
                     <span className="font-semibold">{bloqueio.motivo || 'Bloqueio'}</span>
                     <span>{descricao.datas}</span>
                     <span className="text-texto-suave">{descricao.horario}</span>
+                    <span className="text-texto-suave">Cliente vê: {nomeDoMotivoParaOCliente(bloqueio.motivo_para_cliente)}</span>
                   </span>
                   <button
                     type="button"

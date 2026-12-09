@@ -66,6 +66,7 @@ export {
   listarDespesasFixas,
   listarDatasAbertas,
   listarDiasEncerrados,
+  listarDiasFechados,
   listarDiasLotados,
   listarHorarioDoSalao,
   listarHorariosDoProfissional,
