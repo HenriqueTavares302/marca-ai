@@ -39,7 +39,7 @@ import {
 } from '../../utils/agendamento.js'
 import { apenasDigitosDoCelular, erroDoCelular, erroDoNome, formatarCelular } from '../../utils/cliente.js'
 import { carregarResumoDoFluxo } from '../../utils/fluxo.js'
-import { destinoDoErro, errosComWhatsapp, mensagemDoLimite } from '../../utils/errosDoAgendamento.js'
+import { destinoDoErro, errosComWhatsapp, limiteDoErro, mensagemDoLimite } from '../../utils/errosDoAgendamento.js'
 import { formatarDataLonga, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { instanteEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
@@ -122,7 +122,7 @@ function AgendarConfirmacao() {
   const [avisoDeTroca, setAvisoDeTroca] = useState('')
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
   const [tentativa, setTentativa] = useState(0)
-  const [passouDoLimite, setPassouDoLimite] = useState(false)
+  const [limiteAtingido, setLimiteAtingido] = useState(null)
   const [pixIndisponivel, setPixIndisponivel] = useState(false)
   const [pedirWhatsapp, setPedirWhatsapp] = useState(false)
   const [foraDoPrazo, setForaDoPrazo] = useState(false)
@@ -177,9 +177,9 @@ function AgendarConfirmacao() {
       navegar(caminho(destino.para), { state: { aviso: destino.aviso } })
       return
     }
-    if (codigo === 'limite_de_agendamentos') {
-      setPassouDoLimite(true)
-      setErro(mensagemDoLimite)
+    if (limiteDoErro(codigo) !== null) {
+      setLimiteAtingido(limiteDoErro(codigo))
+      setErro(mensagemDoLimite(limiteDoErro(codigo)))
     } else if (codigo === 'forma_de_pagamento_invalida') {
       setFormaPagamento('salao')
       setPixIndisponivel(true)
@@ -205,7 +205,7 @@ function AgendarConfirmacao() {
     enviando.current = true
     setConfirmando(true)
     setErro('')
-    setPassouDoLimite(false)
+    setLimiteAtingido(null)
     setPedirWhatsapp(false)
     setForaDoPrazo(false)
 
@@ -561,7 +561,7 @@ function AgendarConfirmacao() {
             Falar com o salão pelo WhatsApp
           </Botao>
         )}
-        {passouDoLimite && (
+        {limiteAtingido !== null && (
           <div className="grid grid-cols-2 gap-2">
             <Botao para={caminho('/meus-agendamentos')}>
               <CalendarDays className="size-5" aria-hidden="true" />
@@ -570,7 +570,7 @@ function AgendarConfirmacao() {
             {salao.whatsapp && (
               <Botao
                 variante="secundario"
-                linkExterno={linkDoWhatsapp(salao.whatsapp, 'Olá! Quero marcar mais um horário e o app diz que já tenho 3.')}
+                linkExterno={linkDoWhatsapp(salao.whatsapp, 'Olá! Quero marcar mais um horário e o app diz que já tenho ' + limiteAtingido + '.')}
               >
                 <MessageCircle className="size-5" aria-hidden="true" />
                 WhatsApp
@@ -579,7 +579,7 @@ function AgendarConfirmacao() {
           </div>
         )}
         <Botao
-          variante={passouDoLimite ? 'secundario' : 'principal'}
+          variante={limiteAtingido !== null ? 'secundario' : 'principal'}
           aoClicar={confirmar}
           carregando={confirmando}
           larguraTotal

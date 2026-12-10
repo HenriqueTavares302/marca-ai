@@ -425,9 +425,11 @@ select pg_temp.aceita('mesmo celular: 2º agendamento futuro', 'service_role', n
 select pg_temp.aceita('mesmo celular: 3º agendamento futuro', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Visitante Um', '00900000090')$c$,
   pg_temp.momento(3, '16:30')));
+update public.salao set limite_de_agendamentos_futuros = 3 where slug = 'salao-exemplo';
 select pg_temp.recusa('mesmo celular: 4º agendamento futuro', 'service_role', null, format(
   $c$select public.criar_agendamento('salao-exemplo', '[{"servico_id": 1}]', 1, %L, 'Visitante Um', '00900000090')$c$,
-  pg_temp.momento(3, '17:00')), 'limite_de_agendamentos');
+  pg_temp.momento(3, '17:00')), 'limite_de_agendamentos_3');
+update public.salao set limite_de_agendamentos_futuros = null where slug = 'salao-exemplo';
 
 select pg_temp.igual('meus agendamentos com o código certo', 'anon', null, format(
   $c$select to_jsonb(jsonb_array_length(public.meus_agendamentos(array[%L])))$c$, pg_temp.lido('ag1')::jsonb ->> 'codigo'), '1');

@@ -71,7 +71,7 @@ Toque em **Agendar N vezes**. A Agenda avisa quantos foram marcados e quantas da
 **Na Agenda**, os agendamentos que repetem têm a marca **Repete**. Nos detalhes aparece, por exemplo, **Repete toda semana**. Cada data é um agendamento normal: dá para concluir, marcar falta, cancelar e remarcar cada um. O lembrete de amanhã e a ficha também funcionam em cada um.
 
 - A profissional só repete na própria agenda. O dono repete em qualquer uma.
-- O cliente não cria repetição pela vitrine. Os agendamentos que repetem não contam no limite de 3 horários que o cliente pode marcar sozinho pelo celular.
+- O cliente não cria repetição pela vitrine. Os agendamentos que repetem não contam no limite de horários que o cliente pode marcar sozinho pelo celular (veja [Agendamentos futuros por cliente](#agendamentos-futuros-por-cliente)).
 
 ## Durante e depois do atendimento
 
@@ -128,6 +128,17 @@ Em **Dados do salão**, o dono pode ligar **Concluir sozinho os atendimentos que
 - A combinar, sob consulta e sem serviço não são concluídos sozinhos: ficam em **atendimentos para concluir**, na Agenda.
 - Conta como um concluído normal no Resumo, no Caixa e nas Comissões. O cliente não recebe aviso.
 - Nos detalhes aparece **Concluído automaticamente.** Se o cliente não veio, toque em **Faltou**. Se a comissão já foi paga, o dono desfaz o pagamento antes.
+
+## Agendamentos futuros por cliente
+
+Em **Dados do salão**, em **Regras do agendamento**, o dono escolhe quantos horários marcados à frente o mesmo celular pode ter pela vitrine: **Sem limite** (o padrão), **1 horário**, **2**, **3**, **5** ou **10 horários**.
+
+- Com **Sem limite**, o cliente marca quantas vezes quiser.
+- Com um número, quem já tem esse tanto de horários marcados vê "Este celular já tem 3 horários marcados. Para marcar outro, cancele um em Meus agendamentos ou fale com o salão.", com o número escolhido.
+- Não contam os horários cancelados, os que já passaram e os agendamentos que repetem. Remarcar continua liberado.
+- Pelo balcão, o salão marca quantos quiser.
+- Diminuir o número não cancela nada: quem já tinha mais continua com os horários, só não marca outro pela vitrine.
+- A proteção contra robôs continua igual, com o limite de pedidos por conexão e por hora.
 
 ## Lista de espera
 
@@ -315,7 +326,7 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 
 | Item | Para quê |
 |---|---|
-| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. Também **Lista de espera** (veja [Lista de espera](#lista-de-espera)) e **Concluir atendimentos** (veja [Concluir sozinho](#concluir-sozinho)). |
+| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar, agendamentos futuros por cliente e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. Também **Lista de espera** (veja [Lista de espera](#lista-de-espera)) e **Concluir atendimentos** (veja [Concluir sozinho](#concluir-sozinho)). |
 | **Divulgar o salão** | Compartilhar ou copiar o link do salão e mostrar ou baixar o QR Code. |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Despesas** (só o dono) | Lançar, mudar e apagar o que o salão pagou, e parar as despesas que se repetem. |

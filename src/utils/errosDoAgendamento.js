@@ -51,5 +51,14 @@ export function destinoDoErro(codigo, nomeDoProfissional = '') {
 
 export const errosComWhatsapp = ['verificacao_indisponivel', 'muitos_pedidos', 'agenda_movimentada']
 
-export const mensagemDoLimite =
-  'Este celular já tem 3 horários marcados. Para marcar outro, cancele um em Meus agendamentos ou fale com o salão.'
+export function limiteDoErro(codigo) {
+  const achado = /^limite_de_agendamentos_(1|2|3|5|10)$/.exec(codigo || '')
+  return achado ? Number(achado[1]) : null
+}
+
+export function mensagemDoLimite(limite) {
+  if (limite === 1) {
+    return 'Este celular já tem 1 horário marcado. Para marcar outro, cancele esse horário em Meus agendamentos ou fale com o salão.'
+  }
+  return 'Este celular já tem ' + limite + ' horários marcados. Para marcar outro, cancele um em Meus agendamentos ou fale com o salão.'
+}

@@ -735,6 +735,7 @@ select pg_temp.confere('o cliente tem mais de 3 agendamentos futuros, todos de s
      and a.inicio > now() and a.serie_id is not null) > 3);
 update public.agendamentos a set status = 'cancelado'
 where a.cliente_id = pg_temp.n('cliente') and a.status = 'agendado' and a.inicio > now() and a.serie_id is null;
+update public.salao set limite_de_agendamentos_futuros = 3 where slug = 'salao-exemplo';
 select pg_temp.aceita('mesmo assim ele agenda pela vitrine (as séries não contam no limite de 3)', current_user, null,
   format($c$select public.criar_agendamento('salao-exemplo', %L, %s, %L, 'Cliente Série Exemplo', '00900003101')$c$,
     jsonb_build_array(jsonb_build_object('servico_id', pg_temp.n('corte'))), pg_temp.n('x'), pg_temp.as(pg_temp.segunda(1), '17:00')));
@@ -747,7 +748,8 @@ select pg_temp.aceita('terceiro pela vitrine', current_user, null,
 select pg_temp.recusa('o quarto pela vitrine continua barrado', current_user, null,
   format($c$select public.criar_agendamento('salao-exemplo', %L, %s, %L, 'Cliente Série Exemplo', '00900003101')$c$,
     jsonb_build_array(jsonb_build_object('servico_id', pg_temp.n('corte'))), pg_temp.n('x'), pg_temp.as(pg_temp.segunda(1), '14:00')),
-  'limite_de_agendamentos');
+  'limite_de_agendamentos_3');
+update public.salao set limite_de_agendamentos_futuros = null where slug = 'salao-exemplo';
 
 
 select pg_temp.confere('--- UM SALÃO NUNCA MEXE NA SÉRIE DO OUTRO', true);

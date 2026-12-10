@@ -42,6 +42,17 @@ export function opcoesDoCancelamento(atual) {
   return montarOpcoes([0, 60, 120, 240, 720, 1440, 2880], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
 }
 
+const valoresDoLimiteDeAgendamentos = [1, 2, 3, 5, 10]
+
+export const opcoesDoLimiteDeAgendamentos = [
+  { valor: 0, texto: 'Sem limite' },
+  ...valoresDoLimiteDeAgendamentos.map((valor) => ({ valor, texto: valor === 1 ? '1 horário' : valor + ' horários' })),
+]
+
+export function limiteDeAgendamentosValido(valor) {
+  return valoresDoLimiteDeAgendamentos.includes(valor) ? valor : null
+}
+
 export const faixaPadraoDaAgenda = { desde: 6 * 60, ate: 23 * 60 }
 
 export const opcoesDoConcluirSozinho = [
@@ -106,6 +117,7 @@ export function dadosParaOBanco(dados) {
     antecedencia_minima_minutos: Number(dados.antecedencia),
     cancelamento_minimo_minutos: Number(dados.cancelamento),
     prazo_para_agendar_dias: Number(dados.prazoParaAgendar),
+    limite_de_agendamentos_futuros: limiteDeAgendamentosValido(Number(dados.limiteDeAgendamentos)),
     mostrar_avaliacoes: dados.mostrarAvaliacoes === true,
     agenda_desde: dados.agendaDesde === null ? null : textoDaHora(dados.agendaDesde),
     agenda_ate: dados.agendaDesde === null ? null : textoDaHora(dados.agendaAte),

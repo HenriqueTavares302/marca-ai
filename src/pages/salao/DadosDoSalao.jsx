@@ -28,6 +28,7 @@ import {
   opcoesDoFimDaAgenda,
   opcoesDoInicioDaAgenda,
   opcoesDoIntervalo,
+  opcoesDoLimiteDeAgendamentos,
   opcoesDoPrazoParaAgendar,
   whatsappParaOFormulario,
 } from '../../utils/dadosDoSalao.js'
@@ -413,6 +414,13 @@ function DadosDoSalao() {
           valor={dados.prazoParaAgendar}
           opcoes={opcoes.prazoParaAgendar}
           aoMudar={(valor) => mudar('prazoParaAgendar', valor)}
+        />
+        <Seletor
+          rotulo="Agendamentos futuros por cliente"
+          ajuda="Quantos horários marcados à frente o mesmo celular pode ter pela vitrine. Pelo balcão não há limite."
+          valor={dados.limiteDeAgendamentos}
+          opcoes={opcoesDoLimiteDeAgendamentos}
+          aoMudar={(valor) => mudar('limiteDeAgendamentos', valor)}
         />
         <Seletor
           rotulo="Cancelar ou remarcar pelo app até"
