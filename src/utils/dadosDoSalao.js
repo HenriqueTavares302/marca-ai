@@ -39,7 +39,7 @@ export function opcoesDoPrazoParaAgendar(atual) {
 }
 
 export function opcoesDoCancelamento(atual) {
-  return montarOpcoes([0, 60, 120, 240, 720, 1440, 2880], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
+  return montarOpcoes([0, 30, 60, 120, 240, 720, 1440, 2880], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
 }
 
 const valoresDoLimiteDeAgendamentos = [1, 2, 3, 5, 10]

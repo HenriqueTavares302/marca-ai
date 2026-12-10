@@ -95,11 +95,12 @@ Regras gerais:
 - Link do salão de 3 a 60 letras, fora da lista de links reservados; WhatsApp `55` + DDD + número; foto da capa só do Storage do próprio salão.
 - Comissão: percentual de 0 a 100 com até 2 casas; uma regra por profissional e serviço (o padrão é a regra sem serviço). Só atendimento concluído gera comissão, sobre o valor cobrado, dividido entre os serviços pelo preço guardado. Atendimento de comissão já paga não muda de status, valor ou profissional pela equipe até o dono desfazer o pagamento. O profissional só lê as próprias comissões.
 - Valor combinado: de R$ 0,00 (cortesia) a R$ 100.000, com até 2 casas; nunca junto com "a combinar". Enquanto o atendimento está agendado, um gatilho mantém o `valor_total` igual ao combinado (vazio quando é "a combinar"), também ao remarcar, voltar para agendado e repetir. Editar um concluído muda o `valor_total` (Faturamento e Caixa) e recalcula a comissão com os percentuais do dia em que foi concluído.
+- Prazo para cancelar ou remarcar pelo app (`cancelamento_minimo_minutos`): qualquer número de minutos a partir de 0, conferido por `cancelar_agendamento`, `remarcar_agendamento` e pelo `pode_alterar` de Meus agendamentos. A tela oferece até a hora do horário, 30 minutos, 1, 2, 4 e 12 horas, 1 e 2 dias antes.
 - `salao_prazo_para_agendar`: o cliente marca até 7, 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 ou 365 dias à frente. O banco confere esse prazo em todo pedido do cliente (dias e horários livres, agendar, remarcar e lista de espera), também chamando a API direto; o balcão vai até 1 ano.
 
 ## Scripts
 
-Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. A issue de origem fica entre parênteses.
+Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. A issue de origem fica entre parênteses. O `teste_45_prazo_de_30_minutos.sql` não tem script: confere o prazo de 30 minutos para cancelar e remarcar, que o banco já aceitava.
 
 | Script | O que faz |
 |---|---|

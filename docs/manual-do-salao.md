@@ -190,7 +190,8 @@ Para o cliente não achar que o dia está cheio, a vitrine explica o que esconde
 
 ## Prazo para cancelar e Pix, no app do cliente
 
-- Quando o prazo para cancelar ou remarcar já passou, **Meus agendamentos** mostra **O prazo para cancelar ou remarcar pelo app terminou. Chame no WhatsApp.** com o botão **Chamar no WhatsApp** (só a conversa). O banco continua recusando o cancelamento e a remarcação fora do prazo.
+- Em **Dados do salão**, em **Regras do agendamento**, o dono escolhe até quando o cliente cancela ou remarca pelo app: **Até a hora do horário**, **30 minutos antes**, **1 hora**, **2**, **4** ou **12 horas antes**, **1 dia** ou **2 dias antes**.
+- Quando o prazo para cancelar ou remarcar já passou, **Meus agendamentos** mostra **O prazo para cancelar ou remarcar pelo app terminou (até 30 min antes do horário). Chame no WhatsApp.**, com o prazo escolhido pelo salão ("30 min", "1 h", "2 h", "1 dia"), e o botão **Chamar no WhatsApp** (só a conversa). A mesma frase aparece quando o cliente tenta cancelar ou confirmar a remarcação depois do prazo. O banco continua recusando o cancelamento e a remarcação fora do prazo.
 - Quando o cliente escolheu Pix e o salão ainda não marcou como pago, aparece **Pix a confirmar** com **O salão confirma o Pix assim que receber.** A janela do Pix se chama **Pix do agendamento**.
 
 ## Editar um agendamento

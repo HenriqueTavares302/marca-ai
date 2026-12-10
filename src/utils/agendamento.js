@@ -290,7 +290,19 @@ export function textoDaQuantidade(quantidade) {
   return quantidade === 1 ? '1 serviço' : quantidade + ' serviços'
 }
 
-export const textoForaDoPrazo = 'O prazo para cancelar ou remarcar pelo app terminou. Chame no WhatsApp.'
+export function textoDoPrazo(minutos) {
+  if (minutos < 60) return minutos + ' min'
+  if (minutos % 1440 === 0) return minutos === 1440 ? '1 dia' : minutos / 1440 + ' dias'
+  const horas = Math.floor(minutos / 60)
+  return minutos % 60 === 0 ? horas + ' h' : horas + ' h ' + (minutos % 60) + ' min'
+}
+
+export function textoForaDoPrazo(minutos) {
+  if (!Number.isInteger(minutos) || minutos <= 0) {
+    return 'O prazo para cancelar ou remarcar pelo app terminou. Chame no WhatsApp.'
+  }
+  return 'O prazo para cancelar ou remarcar pelo app terminou (até ' + textoDoPrazo(minutos) + ' antes do horário). Chame no WhatsApp.'
+}
 
 export function textoDoValorTotal(resumo) {
   if (!resumo.temValor) return 'valor a combinar'

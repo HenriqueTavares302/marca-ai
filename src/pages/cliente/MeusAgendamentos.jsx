@@ -195,7 +195,7 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
         <>
           <p className="mt-2 flex items-start gap-2 rounded-2xl border-2 border-borda p-3">
             <Clock className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
-            {textoForaDoPrazo}
+            {textoForaDoPrazo(salao.cancelamento_minimo_minutos)}
           </p>
           {salao.whatsapp && (
             <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(salao.whatsapp)}>
@@ -245,11 +245,11 @@ function AvisoDosHorariosDeTeste({ salao, aoFechar }) {
 }
 
 const mensagensDoCancelamento = {
-  fora_do_prazo: textoForaDoPrazo,
   nao_encontrado: 'Não encontramos esse agendamento. Ele pode ter sido cancelado pelo salão.',
 }
 
-function mensagemDoCancelamento(codigo) {
+function mensagemDoCancelamento(codigo, prazo) {
+  if (codigo === 'fora_do_prazo') return textoForaDoPrazo(prazo)
   if (mensagensDoCancelamento[codigo]) return mensagensDoCancelamento[codigo]
   if (['sem_internet', 'servidor_indisponivel', 'muitas_tentativas'].includes(codigo)) return mensagemDoErro(codigo)
   return 'Não conseguimos cancelar. Tente de novo.'
@@ -433,7 +433,7 @@ function MeusAgendamentos() {
       setAviso({
         id: Date.now(),
         tipo: 'erro',
-        mensagem: mensagemDoCancelamento(resultado.erro),
+        mensagem: mensagemDoCancelamento(resultado.erro, dados.salao.cancelamento_minimo_minutos),
         link:
           resultado.erro === 'fora_do_prazo' && dados.salao.whatsapp
             ? { texto: 'Chamar no WhatsApp', endereco: linkDoWhatsapp(dados.salao.whatsapp) }

@@ -186,7 +186,7 @@ function AgendarConfirmacao() {
       setErro('O pagamento por Pix não está disponível agora. Ficou "Pagar no salão": confira e confirme de novo.')
     } else if (codigo === 'fora_do_prazo') {
       setForaDoPrazo(true)
-      setErro(textoForaDoPrazo)
+      setErro(textoForaDoPrazo(dados.salao.cancelamento_minimo_minutos))
     } else if (codigo === 'precisa_de_toque') {
       setErro('Toque no quadrado "Confirme que você é humano", acima do botão, e depois confirme de novo.')
     } else if (errosComWhatsapp.includes(codigo)) {
