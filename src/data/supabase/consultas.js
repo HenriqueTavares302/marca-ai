@@ -318,6 +318,7 @@ export {
   conferirHorariosDoProfissional,
   conflitosDoBloqueio,
   criarBloqueio,
+  listarTurnosDoProfissional,
   editarAgendamento,
   listarAgendaDoDia,
   listarAgendaEmLista,

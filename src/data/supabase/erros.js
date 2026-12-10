@@ -4,6 +4,7 @@ export const codigosDoBanco = [
   'atendimento_cancelado',
   'autorizacao_obrigatoria',
   'avaliacao_invalida',
+  'bloqueio_longo_demais',
   'busca_invalida',
   'categoria_invalida',
   'chave_pix_invalida',
@@ -85,6 +86,7 @@ export const codigosDoBanco = [
   'tamanho_invalido',
   'telefone_invalido',
   'tem_agendamento_futuro',
+  'tem_agendamento_no_periodo',
   'valor_invalido',
   'ultimo_dono',
 ]

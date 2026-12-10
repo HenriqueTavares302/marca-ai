@@ -25,6 +25,18 @@ Onde aparece **(só o dono)**, a profissional não vê aquele botão.
 - **3 atendimentos para concluir**: aparece quando algum atendimento dos últimos 30 dias já terminou e ninguém concluiu nem marcou falta. Toque para ver a lista e, em cada um, **Concluir** (o valor vem preenchido; sem valor, você digita) ou **Faltou**. O dono vê os de todos; o profissional, só os seus.
 - A agenda **atualiza sozinha** quando um cliente marca ou cancela pelo celular.
 
+## Fechar horários
+
+Para segurar um período sem agendar ninguém (uma reunião, um encaixe combinado por fora, um tempo livre):
+
+- Toque num horário **Livre** (ou num **Fechado para clientes**) e escolha **Fechar horários**. Também há o botão **Fechar horários** no topo da Agenda, de hoje em diante.
+- Confira o dia e o **Início** e escolha **Por quanto tempo**: 15 min, 30 min, 1 h, 2 h, 3 h, 4 h, **Até o fim do dia** ou **Outro** (de 5 min a 20 h, minutos de 5 em 5). A tela mostra o resultado, por exemplo **Fechar das 13:30 às 19:00**.
+- A **Observação para a equipe** é opcional. Sem ela, a Agenda mostra **Fechado pela agenda**.
+- Em **Todos**, o dono escolhe **De quem** fechar.
+- Se já houver cliente marcado no período, o app não fecha: **Já tem clientes marcados nesse período: 14:00 e 15:30. Remarque ou cancele antes de fechar.** O mesmo vale para **Folgas e bloqueios**, que lista no máximo 5 dias e horários e depois "e mais X".
+- Para o cliente, o período fechado aparece só como horários ocupados: sem aviso, sem motivo, e o dia todo fechado assim aparece como **Lotado**, nunca como **Fechado**.
+- Tocar na linha **Fechado pela agenda** mostra o período e **Abrir de novo** (o dono, ou o próprio profissional). Depois da confirmação, os horários voltam a ficar livres para os clientes. Os bloqueios de **Folgas e bloqueios** também aparecem na Agenda e podem ser abertos de novo do mesmo jeito.
+
 ## Agendar pelo balcão
 
 1. Na Agenda, toque no **+** do horário livre (ou em **Novo agendamento**).
@@ -137,13 +149,13 @@ Na vitrine, o dia fechado continua na faixa de dias e no calendário, escrito **
 | Outro, ou motivos diferentes entre os profissionais | Fechado neste dia. |
 | Ninguém do salão trabalha nesse dia da semana | O salão não abre às segundas. |
 | O profissional escolhido não trabalha nesse dia da semana | Ana não atende às segundas. |
-| Dia cheio de agendamentos | Este dia está com a agenda cheia. Chame no WhatsApp para um possível encaixe. |
+| Dia cheio de agendamentos ou de horários fechados pela Agenda (escrito **Lotado**) | Este dia está com a agenda cheia. Chame no WhatsApp para um possível encaixe. |
 
 - Quando o cliente escolheu um profissional que não atende no dia, mas outro atende, aparece **Ana não atende neste dia.** com **Ver com qualquer profissional** e **Escolher outro profissional**.
-- Todas as mensagens têm o botão **Chamar no WhatsApp**, que abre só a conversa com o salão. Nos dias com horários, embaixo da grade aparece **Não encontrou nenhum horário adequado? Chame no WhatsApp para um possível encaixe.**
+- O dia **Fechado** mostra só o motivo, sem WhatsApp, com **Ver o próximo dia com vaga**. O dia **Lotado** mostra só a frase da agenda cheia com **Chamar no WhatsApp**, que abre só a conversa com o salão. Nos dias com horários, embaixo da grade aparece **Não encontrou nenhum horário adequado? Chame no WhatsApp para um possível encaixe.**
 - Com a lista de espera ligada, ela continua aparecendo no dia cheio e embaixo dos horários.
 - O cliente nunca vê o texto que a equipe escreveu no bloqueio nem quantos agendamentos o dia tem. Do bloqueio de parte do dia ele vê só o pedaço dentro do horário de trabalho e a categoria (veja abaixo). O dia fechado só mostra a mensagem: ninguém consegue agendar nele pela vitrine.
-- Um bloqueio de algumas horas não fecha o dia. Se ele cobrir todo o horário de trabalho do profissional, o dia fecha com o motivo dele.
+- Um bloqueio de algumas horas não fecha o dia. Se ele cobrir todo o horário de trabalho do profissional, o dia fecha com o motivo dele. Os horários fechados pela Agenda (**Fechar horários**) nunca fecham o dia: sem horário livre, ele fica **Lotado**.
 
 ## Avisos acima dos horários
 
@@ -156,12 +168,13 @@ Para o cliente não achar que o dia está cheio, a vitrine explica o que esconde
 | Bloqueio desde o começo do horário de trabalho | Até as 11:00 o profissional não atende (curso). |
 | Motivo "Outro" | Das 14:00 às 16:00 o profissional não atende. (sem o motivo) |
 | Sem preferência, com 2 ou mais profissionais que fazem os serviços, e nenhum atende | A partir das 15:00 nenhum profissional atende (feriado). |
-| Sem horário livre por causa dos agendamentos, com um bloqueio | Os horários deste dia estão ocupados, e a partir das 13:30 o profissional não atende (compromisso). Chame no WhatsApp para um possível encaixe. |
 | Hoje, quando a antecedência esconde horários | Para hoje, horários a partir das 11:00 (o salão pede 2 h de antecedência). |
 | Serviços que somam 1h30 ou mais | Mostrando só os horários em que cabe o atendimento (3 h). |
 
 - O horário mostrado é só o pedaço dentro do horário de trabalho: um bloqueio das 7:00 às 10:30 aparece como **Até as 10:30**. Bloqueios que se encostam viram um aviso só, e aparecem no máximo 3 avisos por dia. Bloqueios de menos de 1 hora não aparecem.
 - Com um profissional escolhido, valem os bloqueios dele. Em **Sem preferência**, o aviso só aparece no pedaço em que ninguém que faz os serviços atende; com um profissional só, o texto continua "o profissional não atende".
+- Os avisos só aparecem quando sobra algum horário no dia; sem horário livre, o cliente vê só a frase da agenda cheia.
+- Os horários fechados pela Agenda não geram aviso: para o cliente, eles são horários ocupados.
 - Na remarcação, os avisos aparecem do mesmo jeito.
 
 ## Prazo para cancelar e Pix, no app do cliente
@@ -310,7 +323,7 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 | **Equipe** (só o dono) | Cadastrar profissionais, mandar o convite por e-mail e configurar a comissão de cada um. |
 | **Horários de trabalho** | Os dias e as horas de cada um. O almoço é o espaço entre dois horários. |
 | **Horários especiais** | Abrir um dia fechado ou mudar o horário de um dia só. |
-| **Folgas e bloqueios** | Férias, folgas e compromissos. Cada bloqueio pode ter até 1 ano. Agendamentos que já existem não são cancelados sozinhos: o app avisa quem falar. O **Motivo para o cliente** (Folga, Férias, Feriado, Compromisso, Curso ou Outro) é o que aparece na vitrine; o texto do motivo fica só para a equipe. |
+| **Folgas e bloqueios** | Férias, folgas e compromissos. Cada bloqueio pode ter até 1 ano. Com cliente marcado no período, o app não cria o bloqueio: remarque ou cancele antes. O **Motivo para o cliente** (Folga, Férias, Feriado, Compromisso, Curso ou Outro) é o que aparece na vitrine; o texto do motivo fica só para a equipe. |
 | **Galeria de trabalhos** | Fotos que aparecem na vitrine. |
 | **Pagamento pelo Pix** (só o dono) | Chave Pix, sinal e um QR Code de teste de R$ 1,00. |
 | **Ver como cliente** | Abre a vitrine do salão. |

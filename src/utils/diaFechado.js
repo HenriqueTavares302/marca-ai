@@ -44,6 +44,7 @@ export function motivoParaOClienteDoTexto(texto) {
 }
 
 export function nomeDoMotivoParaOCliente(valor) {
+  if (valor === 'ocupado') return 'horário ocupado'
   const achado = motivosParaOCliente.find((motivo) => motivo.valor === valor)
   return achado ? achado.nome : 'Outro'
 }

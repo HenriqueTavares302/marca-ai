@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate } from 'react-router-dom'
 import { CalendarOff } from 'lucide-react'
-import AgendamentosAfetados from '../../components/AgendamentosAfetados.jsx'
 import Botao from '../../components/Botao.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
@@ -20,6 +19,7 @@ import {
   motivosDeBloqueio,
   periodoDoBloqueio,
 } from '../../utils/expediente.js'
+import { textoDosClientesMarcados } from '../../utils/fecharHorarios.js'
 import { formatarDataCurta } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo } from '../../utils/fuso.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
@@ -137,11 +137,24 @@ function NovoBloqueio() {
       motivo: motivoDoBloqueio(formulario),
       motivoParaCliente,
     })
+    if (resultado.erro === 'tem_agendamento_no_periodo') {
+      setSalvando(false)
+      try {
+        await procurarConflitos(periodo)
+      } catch {
+        setErroGeral('Já tem clientes marcados nesse período. Remarque ou cancele antes de criar o bloqueio.')
+      }
+      return
+    }
     if (resultado.erro) {
       setSalvando(false)
       setConflitos(null)
       setErroGeral(
-        resultado.erro === 'ja_passou' ? 'Esse período já passou.' : 'Não conseguimos criar o bloqueio. Tente de novo.',
+        resultado.erro === 'ja_passou'
+          ? 'Esse período já passou.'
+          : resultado.erro === 'bloqueio_longo_demais'
+            ? 'Use no máximo 365 dias por bloqueio.'
+            : 'Não conseguimos criar o bloqueio. Tente de novo.',
       )
       return
     }
@@ -155,18 +168,24 @@ function NovoBloqueio() {
     })
   }
 
-  async function aoCriar() {
-    setTentouCriar(true)
-    setErroGeral('')
-    if (focarPrimeiroErro()) return
-    const periodo = periodoDoBloqueio(formulario)
+  async function procurarConflitos(periodo) {
     const encontrados = await conflitosDoBloqueio(
       formulario.profissionalId,
       new Date(periodo.inicio).toISOString(),
       new Date(periodo.fim).toISOString(),
     )
-    if (encontrados.length > 0) {
-      setConflitos(encontrados)
+    setConflitos(encontrados.length > 0 ? encontrados : null)
+    return encontrados.length > 0
+  }
+
+  async function aoCriar() {
+    setTentouCriar(true)
+    setErroGeral('')
+    if (focarPrimeiroErro()) return
+    try {
+      if (await procurarConflitos(periodoDoBloqueio(formulario))) return
+    } catch {
+      setErroGeral('Não conseguimos conferir a agenda. Tente de novo.')
       return
     }
     criar()
@@ -340,31 +359,18 @@ function NovoBloqueio() {
 
       <RodapeFixo>
         {erroGeral && <MensagemErro texto={erroGeral} />}
-        <Botao larguraTotal grande carregando={salvando && conflitos === null} aoClicar={aoCriar}>
+        <Botao larguraTotal grande carregando={salvando} aoClicar={aoCriar}>
           {salvando ? 'Criando...' : 'Criar bloqueio'}
         </Botao>
       </RodapeFixo>
 
-      <Dialogo aberto={conflitos !== null} titulo="Criar mesmo assim?" aoFechar={() => setConflitos(null)}>
+      <Dialogo aberto={conflitos !== null} titulo="Não dá para bloquear" aoFechar={() => setConflitos(null)}>
         {conflitos && (
           <>
-            <p>
-              Este bloqueio bate com{' '}
-              <strong>{conflitos.length === 1 ? '1 agendamento' : conflitos.length + ' agendamentos'}</strong> de{' '}
-              {primeiroNome}:
-            </p>
-            <AgendamentosAfetados agendamentos={conflitos} />
-            <p className="text-texto-suave">
-              Eles não são cancelados sozinhos. Depois de criar, avise os clientes pelo WhatsApp para remarcar.
-            </p>
-            <div className="flex flex-col gap-2">
-              <Botao variante="secundario" larguraTotal aoClicar={() => setConflitos(null)}>
-                Voltar e mudar
-              </Botao>
-              <Botao variante="perigo" larguraTotal carregando={salvando} aoClicar={criar}>
-                Criar mesmo assim
-              </Botao>
-            </div>
+            <p>{textoDosClientesMarcados(conflitos, null, 'criar o bloqueio')}</p>
+            <Botao variante="secundario" larguraTotal aoClicar={() => setConflitos(null)}>
+              Voltar
+            </Botao>
           </>
         )}
       </Dialogo>

@@ -6,8 +6,6 @@ const nomesDosMotivos = {
   curso: 'curso',
 }
 
-export const textoDoEncaixe = 'Chame no WhatsApp para um possível encaixe.'
-
 export function duracaoEmPalavras(minutos) {
   if (minutos < 60) return minutos + ' min'
   if (minutos % 1440 === 0) return minutos === 1440 ? '1 dia' : minutos / 1440 + ' dias'
@@ -23,12 +21,6 @@ export function textoDaPausa(pausa, candidatos, comProfissionalEscolhido) {
   if (pausa.ateOFim && !pausa.desdeOInicio) return 'A partir das ' + pausa.inicio + ' ' + quem + final
   if (pausa.desdeOInicio && !pausa.ateOFim) return 'Até as ' + pausa.fim + ' ' + quem + final
   return 'Das ' + pausa.inicio + ' às ' + pausa.fim + ' ' + quem + final
-}
-
-export function textoDoDiaOcupado(pausas, candidatos, comProfissionalEscolhido) {
-  if (pausas.length !== 1) return null
-  const pausa = textoDaPausa(pausas[0], candidatos, comProfissionalEscolhido)
-  return 'Os horários deste dia estão ocupados, e ' + pausa.charAt(0).toLowerCase() + pausa.slice(1) + ' ' + textoDoEncaixe
 }
 
 export function textoDaAntecedencia(antecedencia) {

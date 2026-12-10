@@ -19,6 +19,17 @@ const itensDoSalao = [
     voltarPara: '/salao',
   },
   {
+    caminho: '/salao/fechar-horarios',
+    titulo: 'Fechar horários',
+    foraDaBarra: true,
+    semBarra: true,
+    comVoltar: true,
+    voltarPara: () => {
+      const data = new URLSearchParams(window.location.search).get('data') || ''
+      return /^\d{4}-\d{2}-\d{2}$/.test(data) ? '/salao?data=' + data : '/salao'
+    },
+  },
+  {
     caminho: '/salao/resumo',
     titulo: 'Resumo',
     foraDaBarra: true,

@@ -5,6 +5,7 @@ import { lerAniversario } from '../../utils/aniversario.js'
 import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
 import { motivosParaOCliente } from '../../utils/diaFechado.js'
 import { agendamentosForaDoHorario, errosDosHorarios, horariosDosDias } from '../../utils/expediente.js'
+import { limiteDoFechamento } from '../../utils/fecharHorarios.js'
 import { diaDaSemana, hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import {
   errosDoHorarioEspecial,
@@ -171,7 +172,7 @@ export async function listarAgendaDoDia(data, profissionalId) {
   const ate = inicioDoDiaSeguinte(data)
   const [agendamentos, bloqueios, semana, especiais, horasDaAgenda] = await Promise.all([
     lerAgendamentos((q) => q.in('profissional_id', ids).gte('inicio', de).lt('inicio', ate).is('removido_da_agenda_em', null)),
-    ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim, motivo').in('profissional_id', ids).lt('inicio', ate).gt('fim', de).order('inicio')),
+    ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim, motivo, motivo_para_cliente').in('profissional_id', ids).lt('inicio', ate).gt('fim', de).order('inicio')),
     ler((c) => c.from('horarios_trabalho').select('id, profissional_id, dia_semana, inicio, fim').in('profissional_id', ids).eq('dia_semana', diaDaSemana(data)).order('inicio')),
     ler((c) => c.from('horarios_especiais').select('id, profissional_id, data, inicio, fim').in('profissional_id', ids).eq('data', data).order('inicio')),
     ler((c) => c.from('salao').select('agenda_desde, agenda_ate').single()),
@@ -875,7 +876,8 @@ export async function criarBloqueio({ profissionalId, inicio, fim, motivo, motiv
   if (!Number.isFinite(inicioMs) || !Number.isFinite(fimMs) || fimMs <= inicioMs) return { erro: 'invalido' }
   if (fimMs <= Date.now()) return { erro: 'ja_passou' }
   if (!motivoLimpo) return { erro: 'invalido' }
-  if (!motivosParaOCliente.some((item) => item.valor === motivoParaCliente)) return { erro: 'invalido' }
+  if (motivoParaCliente !== 'ocupado' && !motivosParaOCliente.some((item) => item.valor === motivoParaCliente)) return { erro: 'invalido' }
+  if (motivoParaCliente === 'ocupado' && fimMs - inicioMs > limiteDoFechamento * 60000) return { erro: 'invalido' }
   const eu = await quemSouEu()
   const resultado = await executar((c) =>
     c
@@ -893,6 +895,14 @@ export async function criarBloqueio({ profissionalId, inicio, fim, motivo, motiv
   )
   if (resultado.erro) return { erro: resultado.erro }
   return { bloqueio: resultado.dados }
+}
+
+export async function listarTurnosDoProfissional(data, profissionalId) {
+  const [semana, especiais] = await Promise.all([
+    ler((c) => c.from('horarios_trabalho').select('id, profissional_id, dia_semana, inicio, fim').eq('profissional_id', profissionalId).eq('dia_semana', diaDaSemana(data)).order('inicio')),
+    ler((c) => c.from('horarios_especiais').select('id, profissional_id, data, inicio, fim').eq('profissional_id', profissionalId).eq('data', data).order('inicio')),
+  ])
+  return intervalosDoProfissionalNaData(semana, especiais, profissionalId, data)
 }
 
 export async function removerBloqueio(id) {

@@ -42,7 +42,7 @@ import {
   textoDaFaixa,
   textoDoValorTotal,
 } from '../../utils/agendamento.js'
-import { textoDaAntecedencia, textoDaDuracao, textoDaPausa, textoDoDiaOcupado, textoDoEncaixe } from '../../utils/avisosDosHorarios.js'
+import { textoDaAntecedencia, textoDaDuracao, textoDaPausa } from '../../utils/avisosDosHorarios.js'
 import { diasDaFaixa, limiteDoCliente, quantidadeDeDiasDaFaixa } from '../../utils/calendarioDoMes.js'
 import {
   mensagemDoDiaFechado,
@@ -389,16 +389,14 @@ function AgendarHorario() {
   const fechamento = (dados.fechados && dados.fechados[dataSelecionada]) || { motivo: 'outro', outrosAtendem: false }
   const outrosAtendem = diaFechado && fechamento.outrosAtendem && Boolean(dados.profissionalId) && !dados.remarcacao
   const comProfissionalEscolhido = Boolean(dados.profissionalId)
-  const pausas = avisos && !diaFechado ? avisos.pausas : []
-  const linhasDasPausas = pausas.map((pausa) => textoDaPausa(pausa, avisos.candidatos, comProfissionalEscolhido))
-  const diaOcupadoComPausa = horarios !== null && horarios.length === 0 && diaCheio && pausas.length > 0
+  const pausas = avisos && !diaFechado && horarios !== null && horarios.length > 0 ? avisos.pausas : []
   const avisosDoDia = []
   if (avisos && !diaFechado && avisos.antecedencia) {
     avisosDoDia.push({ chave: 'antecedencia', icone: Clock, texto: textoDaAntecedencia(avisos.antecedencia) })
   }
-  if (!diaOcupadoComPausa) {
-    linhasDasPausas.forEach((texto, indice) => avisosDoDia.push({ chave: 'pausa-' + indice, icone: Info, texto }))
-  }
+  pausas.forEach((pausa, indice) =>
+    avisosDoDia.push({ chave: 'pausa-' + indice, icone: Info, texto: textoDaPausa(pausa, avisos.candidatos, comProfissionalEscolhido) }),
+  )
   const duracaoNaTela = avisos && horarios !== null && horarios.length > 0 ? textoDaDuracao(avisos.duracao) : null
   if (duracaoNaTela) avisosDoDia.push({ chave: 'duracao', icone: Timer, texto: duracaoNaTela })
   const botaoDoWhatsapp = dados.whatsappDoSalao && (
@@ -507,26 +505,9 @@ function AgendarHorario() {
                 {mensagemDoDiaFechado(fechamento.motivo, dataSelecionada, dados.profissionalId ? dados.nomeDoProfissional : null)}
               </p>
             )}
-            {diaCheio && pausas.length === 0 && <p className="font-semibold">{textoDoDiaCheio}</p>}
-            {diaCheio && pausas.length === 1 && (
-              <p className="font-semibold">{textoDoDiaOcupado(pausas, avisos.candidatos, comProfissionalEscolhido)}</p>
-            )}
-            {diaCheio && pausas.length > 1 && (
-              <>
-                <p className="font-semibold">Os horários deste dia estão ocupados.</p>
-                <ul className="flex flex-col gap-2">
-                  {linhasDasPausas.map((texto) => (
-                    <li key={texto} className="flex items-start gap-2">
-                      <Info className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
-                      {texto}
-                    </li>
-                  ))}
-                </ul>
-                <p className="font-semibold">{textoDoEncaixe}</p>
-              </>
-            )}
+            {diaCheio && <p className="font-semibold">{textoDoDiaCheio}</p>}
             {!diaFechado && !diaCheio && <p className="font-semibold">Sem horários livres neste dia.</p>}
-            {(diaFechado || diaCheio) && botaoDoWhatsapp}
+            {diaCheio && botaoDoWhatsapp}
             {diaCheio && comListaDeEspera && (
               <>
                 <p className="text-texto-suave">Ou entre na lista de espera e avisamos se abrir um horário.</p>

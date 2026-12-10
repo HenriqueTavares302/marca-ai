@@ -16,6 +16,7 @@ import {
   Cake,
   Hourglass,
   Lock,
+  LockOpen,
   MessageCircle,
   MessageSquareText,
   Phone,
@@ -51,6 +52,7 @@ import {
   listarParaConcluir,
   listarProfissionaisAtivos,
   listarSituacaoDosDiasDaAgenda,
+  removerBloqueio,
   removerDaAgenda,
 } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
@@ -62,6 +64,8 @@ import { montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '
 import { aniversariantes, fazAniversarioHoje } from '../../utils/aniversario.js'
 import { limiteDoBalcao, limiteParaTras, primeiroDiaParaRegistrar } from '../../utils/calendarioDoMes.js'
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
+import { nomeDoMotivoParaOCliente } from '../../utils/diaFechado.js'
+import { descreverBloqueio } from '../../utils/expediente.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
@@ -191,85 +195,52 @@ function ConteudoDoAtendimento({ item, dia, ehHoje, mostrarProfissional, aoAbrir
   )
 }
 
-function LinhaLivre({ item, data, nomes, mostrarNomes, aoEscolherProfissional }) {
+function LinhaLivre({ item, nomes, mostrarNomes, aoAbrir }) {
   const hora = formatarMinutos(item.inicio)
   const quem = item.profissionalIds.map((id) => nomes[id]).join(', ')
   const varios = item.profissionalIds.length > 1
-  const classes =
-    'flex min-h-14 w-full items-center gap-4 rounded-2xl border-2 border-dashed border-texto-suave bg-superficie px-4 text-left'
-  const conteudo = (
-    <>
+  return (
+    <button
+      type="button"
+      onClick={() => aoAbrir(item)}
+      aria-haspopup="dialog"
+      aria-label={'Livre às ' + hora + (mostrarNomes ? ': ' + quem : '') + '. Agendar ou fechar'}
+      className="flex min-h-14 w-full items-center gap-4 rounded-2xl border-2 border-dashed border-texto-suave bg-superficie px-4 text-left"
+    >
       <span className="text-2xl font-semibold">{hora}</span>
       <span className="min-w-0 flex-1 text-lg text-texto-suave">
         {mostrarNomes ? (varios ? 'Livres: ' : 'Livre: ') + quem : 'Livre'}
       </span>
       <Plus className="size-8 shrink-0 text-principal" aria-hidden="true" />
-    </>
-  )
-
-  if (varios) {
-    return (
-      <button
-        type="button"
-        onClick={() => aoEscolherProfissional(item)}
-        aria-haspopup="dialog"
-        aria-label={'Agendar às ' + hora + '. Livres: ' + quem}
-        className={classes}
-      >
-        {conteudo}
-      </button>
-    )
-  }
-
-  return (
-    <Link
-      to={enderecoDoNovo(data, item.inicio, item.profissionalIds[0])}
-      aria-label={'Agendar às ' + hora + (mostrarNomes ? ' com ' + quem : '')}
-      className={classes}
-    >
-      {conteudo}
-    </Link>
+    </button>
   )
 }
 
-function LinhaFechada({ item, data, nomes, mostrarNomes, aoEscolherProfissional }) {
+function LinhaFechada({ item, nomes, mostrarNomes, aoAbrir }) {
   const hora = formatarMinutos(item.inicio)
   const quem = item.profissionalIds.map((id) => nomes[id]).join(', ')
-  const varios = item.profissionalIds.length > 1
-  const classes =
-    'flex min-h-12 w-full items-center gap-4 rounded-2xl border-2 border-borda bg-fundo px-4 text-left text-texto-suave'
-  const conteudo = (
-    <>
+  return (
+    <button
+      type="button"
+      onClick={() => aoAbrir(item)}
+      aria-haspopup="dialog"
+      aria-label={'Fechado para clientes às ' + hora + (mostrarNomes ? ': ' + quem : '') + '. Encaixar ou fechar'}
+      className="flex min-h-12 w-full items-center gap-4 rounded-2xl border-2 border-borda bg-fundo px-4 text-left text-texto-suave"
+    >
       <span className="text-xl font-semibold text-texto">{hora}</span>
       <span className="min-w-0 flex-1">Fechado para clientes</span>
       <Lock className="size-5 shrink-0" aria-hidden="true" />
-    </>
+    </button>
   )
-  const rotulo = 'Encaixar às ' + hora + ', fechado para clientes'
+}
 
-  if (varios) {
-    return (
-      <button
-        type="button"
-        onClick={() => aoEscolherProfissional(item)}
-        aria-haspopup="dialog"
-        aria-label={rotulo + '. Fora do horário de: ' + quem}
-        className={classes}
-      >
-        {conteudo}
-      </button>
-    )
-  }
+function enderecoDoFechar(data, minutos, profissionalId) {
+  return '/salao/fechar-horarios?data=' + data + (minutos === null ? '' : '&hora=' + formatarMinutos(minutos)) + (profissionalId ? '&profissional=' + profissionalId : '')
+}
 
-  return (
-    <Link
-      to={enderecoDoNovo(data, item.inicio, item.profissionalIds[0], true)}
-      aria-label={rotulo + (mostrarNomes ? ', com ' + quem : '')}
-      className={classes}
-    >
-      {conteudo}
-    </Link>
-  )
+function nomeDoBloqueio(item) {
+  if (!item.atalho) return item.motivo
+  return item.motivo === 'Fechado pela agenda' ? 'Fechado pela agenda' : 'Fechado pela agenda · ' + item.motivo
 }
 
 function LinhaQuePassou({ item, data, podeRegistrar, nomes, mostrarNomes, aoEscolherProfissional }) {
@@ -325,13 +296,33 @@ function LinhaQuePassou({ item, data, podeRegistrar, nomes, mostrarNomes, aoEsco
   )
 }
 
-function ItemSimples({ item, nomeDoProfissional }) {
+function ItemSimples({ item, nomeDoProfissional, aoAbrir }) {
   const horario = item.diaInteiro ? 'Dia inteiro' : formatarMinutos(item.inicio) + ' às ' + formatarMinutos(item.fim)
   const quem = nomeDoProfissional ? ' · ' + nomeDoProfissional : ''
-  const Icone = item.tipo === 'intervalo' ? Coffee : CalendarOff
+  if (item.tipo === 'bloqueio') {
+    return (
+      <button
+        type="button"
+        onClick={() => aoAbrir(item)}
+        aria-haspopup="dialog"
+        className="flex min-h-12 w-full items-center gap-2 rounded-2xl bg-borda px-4 py-2 text-left text-lg text-texto"
+      >
+        {item.atalho ? (
+          <Lock className="size-5 shrink-0" aria-hidden="true" />
+        ) : (
+          <CalendarOff className="size-5 shrink-0" aria-hidden="true" />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="font-semibold">{nomeDoBloqueio(item)}</span> · {horario}
+          {quem}
+        </span>
+        <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+      </button>
+    )
+  }
   return (
     <p className="flex min-h-12 items-center gap-2 rounded-2xl bg-borda px-4 text-lg text-texto">
-      <Icone className="size-5 shrink-0" aria-hidden="true" />
+      <Coffee className="size-5 shrink-0" aria-hidden="true" />
       <span>
         <span className="font-semibold">{item.motivo}</span> · {horario}
         {quem}
@@ -404,6 +395,10 @@ function AgendaDoDia({ topo }) {
   const recargaVista = useRef(0)
   const [esconderLivres, setEsconderLivres] = useState(lerEsconderLivres)
   const [escolhendo, setEscolhendo] = useState(null)
+  const [acoes, setAcoes] = useState(null)
+  const [bloqueioAberto, setBloqueioAberto] = useState(null)
+  const [abrindo, setAbrindo] = useState(null)
+  const [salvandoAbertura, setSalvandoAbertura] = useState(false)
   const [calendarioAberto, setCalendarioAberto] = useState(false)
   const [lembrando, setLembrando] = useState(false)
   const [esperas, setEsperas] = useState({ data: null, lista: [] })
@@ -568,6 +563,19 @@ function AgendaDoDia({ topo }) {
     setVersao((atual) => atual + 1)
   }
 
+  async function confirmarAbrirDeNovo() {
+    setSalvandoAbertura(true)
+    const resultado = await removerBloqueio(abrindo.bloqueio.id)
+    setSalvandoAbertura(false)
+    setAbrindo(null)
+    setAviso({
+      id: Date.now(),
+      tipo: resultado.erro ? 'erro' : 'sucesso',
+      mensagem: resultado.erro ? 'Não conseguimos abrir de novo. Confira a agenda e tente de novo.' : 'Horários abertos de novo.',
+    })
+    setVersao((atual) => atual + 1)
+  }
+
   const listaDoDia = carregado
     ? montarListaDoDia({
         data,
@@ -684,6 +692,16 @@ function AgendaDoDia({ topo }) {
               {esconderLivres ? <Eye className="size-5" aria-hidden="true" /> : <EyeOff className="size-5" aria-hidden="true" />}
               {esconderLivres ? 'Mostrar horários livres' : 'Esconder horários livres'}
             </button>
+
+            {data >= hoje && (
+              <Link
+                to={enderecoDoFechar(data, null, filtro)}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
+              >
+                <Lock className="size-5" aria-hidden="true" />
+                Fechar horários
+              </Link>
+            )}
 
             <BotaoParaConcluir quantidade={pendentes.total} aoAbrir={() => setVendoPendentes(true)} />
 
@@ -826,10 +844,9 @@ function AgendaDoDia({ topo }) {
                     <LinhaFechada
                       key={item.chave}
                       item={item}
-                      data={data}
                       nomes={nomes}
                       mostrarNomes={filtro === null}
-                      aoEscolherProfissional={setEscolhendo}
+                      aoAbrir={setAcoes}
                     />
                   )
                 }
@@ -838,10 +855,9 @@ function AgendaDoDia({ topo }) {
                     <LinhaLivre
                       key={item.chave}
                       item={item}
-                      data={data}
                       nomes={nomes}
                       mostrarNomes={filtro === null}
-                      aoEscolherProfissional={setEscolhendo}
+                      aoAbrir={setAcoes}
                     />
                   )
                 }
@@ -850,6 +866,7 @@ function AgendaDoDia({ topo }) {
                     key={item.chave}
                     item={item}
                     nomeDoProfissional={filtro !== null ? '' : nomes[item.profissionalId]}
+                    aoAbrir={setBloqueioAberto}
                   />
                 )
               })}
@@ -981,6 +998,114 @@ function AgendaDoDia({ topo }) {
           </div>
         )}
       </PainelInferior>
+
+      <PainelInferior
+        aberto={Boolean(acoes)}
+        titulo={
+          acoes
+            ? 'Às ' + formatarMinutos(acoes.inicio) + (filtro === null && acoes.profissionalIds.length === 1 ? ' · ' + nomes[acoes.profissionalIds[0]] : '')
+            : ''
+        }
+        aoFechar={() => setAcoes(null)}
+      >
+        {acoes && (
+          <div className="flex flex-col gap-2">
+            {acoes.profissionalIds.length === 1 ? (
+              <Botao larguraTotal grande para={enderecoDoNovo(data, acoes.inicio, acoes.profissionalIds[0], acoes.tipo === 'fechado')}>
+                <Plus className="size-6" aria-hidden="true" />
+                {acoes.tipo === 'fechado' ? 'Encaixar' : 'Novo agendamento'}
+              </Botao>
+            ) : (
+              <Botao
+                larguraTotal
+                grande
+                aoClicar={() => {
+                  const item = acoes
+                  setAcoes(null)
+                  setEscolhendo(item)
+                }}
+              >
+                <Plus className="size-6" aria-hidden="true" />
+                {acoes.tipo === 'fechado' ? 'Encaixar' : 'Novo agendamento'}
+              </Botao>
+            )}
+            <Botao
+              variante="secundario"
+              larguraTotal
+              grande
+              para={enderecoDoFechar(data, acoes.inicio, acoes.profissionalIds.length === 1 ? acoes.profissionalIds[0] : filtro)}
+            >
+              <Lock className="size-5" aria-hidden="true" />
+              Fechar horários
+            </Botao>
+            <p className="text-texto-suave">Fechar deixa o período ocupado para os clientes, sem agendar ninguém.</p>
+          </div>
+        )}
+      </PainelInferior>
+
+      <PainelInferior
+        aberto={Boolean(bloqueioAberto)}
+        titulo={bloqueioAberto ? (bloqueioAberto.atalho ? 'Fechado pela agenda' : bloqueioAberto.motivo) : ''}
+        aoFechar={() => setBloqueioAberto(null)}
+      >
+        {bloqueioAberto && (
+          <div className="flex flex-col gap-3">
+            <p>
+              <span className="block font-semibold">{descreverBloqueio(bloqueioAberto.bloqueio).datas}</span>
+              <span className="block">{descreverBloqueio(bloqueioAberto.bloqueio).horario}</span>
+              {filtro === null && <span className="block text-texto-suave">De {nomes[bloqueioAberto.profissionalId]}</span>}
+            </p>
+            {bloqueioAberto.atalho && bloqueioAberto.motivo !== 'Fechado pela agenda' && (
+              <p>
+                <span className="text-texto-suave">Observação: </span>
+                {bloqueioAberto.motivo}
+              </p>
+            )}
+            <p className="text-texto-suave">
+              {bloqueioAberto.atalho
+                ? 'Para o cliente, esses horários aparecem como ocupados.'
+                : 'Cliente vê: ' + nomeDoMotivoParaOCliente(bloqueioAberto.bloqueio.motivo_para_cliente)}
+            </p>
+            {(papelLogado() === 'dono' || bloqueioAberto.profissionalId === idLogado) &&
+              new Date(bloqueioAberto.bloqueio.fim).getTime() > agora && (
+                <Botao
+                  variante="secundario"
+                  larguraTotal
+                  aoClicar={() => {
+                    const item = bloqueioAberto
+                    setBloqueioAberto(null)
+                    setAbrindo(item)
+                  }}
+                >
+                  <LockOpen className="size-5" aria-hidden="true" />
+                  Abrir de novo
+                </Botao>
+              )}
+          </div>
+        )}
+      </PainelInferior>
+
+      <Dialogo aberto={Boolean(abrindo)} titulo="Abrir de novo?" aoFechar={() => setAbrindo(null)}>
+        {abrindo && (
+          <>
+            <p>
+              {partesEmSaoPaulo(abrindo.bloqueio.inicio).data !== partesEmSaoPaulo(new Date(abrindo.bloqueio.fim).getTime() - 1).data
+                ? abrindo.bloqueio.motivo + ' de ' + descreverBloqueio(abrindo.bloqueio).datas + ' sai inteiro, em todos os dias.'
+                : (abrindo.atalho ? 'O fechamento' : abrindo.bloqueio.motivo) + ' de ' + descreverBloqueio(abrindo.bloqueio).datas + ' (' + descreverBloqueio(abrindo.bloqueio).horario + ') sai da agenda.'}{' '}
+              Os horários voltam a ficar livres para os clientes.
+            </p>
+            <div className="flex flex-col gap-2">
+              <Botao variante="secundario" larguraTotal aoClicar={() => setAbrindo(null)}>
+                Voltar
+              </Botao>
+              <Botao larguraTotal carregando={salvandoAbertura} aoClicar={confirmarAbrirDeNovo}>
+                {!salvandoAbertura && <LockOpen className="size-5" aria-hidden="true" />}
+                Abrir de novo
+              </Botao>
+            </div>
+          </>
+        )}
+      </Dialogo>
 
       <Dialogo
         aberto={Boolean(removendo)}

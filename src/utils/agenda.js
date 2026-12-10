@@ -70,7 +70,9 @@ export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profis
       fim: minutosNoDia(bloqueio.fim, data),
       profissionalId: bloqueio.profissional_id,
       motivo: bloqueio.motivo || 'Bloqueado',
+      atalho: bloqueio.motivo_para_cliente === 'ocupado',
       diaInteiro: minutosNoDia(bloqueio.inicio, data) === 0 && minutosNoDia(bloqueio.fim, data) === 24 * 60,
+      bloqueio,
     })
   }
 

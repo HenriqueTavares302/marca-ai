@@ -47,6 +47,7 @@ export {
   conflitosDoBloqueio,
   criarAgendamento,
   criarBloqueio,
+  listarTurnosDoProfissional,
   editarAgendamento,
   listarProximosDaSerie,
   previaDaEdicao,
