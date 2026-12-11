@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase.js'
 import { horariosQueCabem, horariosQuePassaram, montarListaDoDia, situacaoDoDiaNaAgenda } from '../../utils/agenda.js'
+import { abertosDoProfissional, juntarTurnosComAbertos } from '../../utils/abrirHorario.js'
 import { resumirAvaliacoes } from '../../utils/avaliacao.js'
 import { lerAniversario } from '../../utils/aniversario.js'
 import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
@@ -172,19 +173,28 @@ export async function listarAgendaDoDia(data, profissionalId) {
   const ids = doDia.map((profissional) => profissional.id)
   const de = inicioDoDia(data)
   const ate = inicioDoDiaSeguinte(data)
-  const [agendamentos, bloqueios, semana, especiais, horasDaAgenda] = await Promise.all([
+  const ativos = catalogo.profissionais.filter((profissional) => profissional.ativo).map((profissional) => profissional.id)
+  const [agendamentos, bloqueios, semana, especiais, horasDaAgenda, abertosDoSalao] = await Promise.all([
     lerAgendamentos((q) => q.in('profissional_id', ids).gte('inicio', de).lt('inicio', ate).is('removido_da_agenda_em', null)),
     ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim, motivo, motivo_para_cliente').in('profissional_id', ids).lt('inicio', ate).gt('fim', de).order('inicio')),
     ler((c) => c.from('horarios_trabalho').select('id, profissional_id, dia_semana, inicio, fim').in('profissional_id', ids).eq('dia_semana', diaDaSemana(data)).order('inicio')),
     ler((c) => c.from('horarios_especiais').select('id, profissional_id, data, inicio, fim').in('profissional_id', ids).eq('data', data).order('inicio')),
     ler((c) => c.from('salao').select('agenda_desde, agenda_ate').single()),
+    ler((c) => c.from('horarios_abertos').select('id, profissional_id, data, inicio, fim').in('profissional_id', ativos).eq('data', data).order('inicio')),
   ])
-  const turnos = ids.flatMap((id) =>
-    intervalosDoProfissionalNaData(semana, especiais, id, data).map((turno) => ({ ...turno, dia_semana: diaDaSemana(data) })),
+  const abertos = abertosDoSalao.filter((aberto) => ids.includes(aberto.profissional_id))
+  const turnosNormais = ids.flatMap((id) =>
+    intervalosDoProfissionalNaData(semana, especiais, id, data).map((turno) => ({ inicio: turno.inicio, fim: turno.fim, profissional_id: id })),
   )
-  const ativos = catalogo.profissionais.filter((profissional) => profissional.ativo).map((profissional) => profissional.id)
+  const turnos = ids.flatMap((id) =>
+    juntarTurnosComAbertos(
+      turnosNormais.filter((turno) => turno.profissional_id === id),
+      abertosDoProfissional(abertos, id, data),
+    ).map((turno) => ({ inicio: turno.inicio, fim: turno.fim, profissional_id: id, dia_semana: diaDaSemana(data) })),
+  )
   const salaoAberto =
     turnos.length > 0 ||
+    abertosDoSalao.length > 0 ||
     (vitrine.dados ? intervalosDoSalaoNaData(vitrine.dados.horarios_trabalho, vitrine.dados.horarios_especiais, ativos, data).length > 0 : false)
   const comFicha = new Set(
     agendamentos.length === 0
@@ -205,6 +215,8 @@ export async function listarAgendaDoDia(data, profissionalId) {
     })),
     bloqueios,
     turnos,
+    turnosNormais,
+    abertos,
     salaoAberto,
     faixa: faixaDaAgenda(horasDaAgenda),
   }
@@ -245,7 +257,7 @@ export async function listarSituacaoDosDiasDaAgenda(datas, profissionalId) {
   const ultima = ordenadas[ordenadas.length - 1]
   const de = inicioDoDia(primeira)
   const ate = inicioDoDiaSeguinte(ultima)
-  const [agendamentos, bloqueios, semana, especiais] = await Promise.all([
+  const [agendamentos, bloqueios, semana, especiais, abertos] = await Promise.all([
     lerTodas((c) =>
       c.from('agendamentos').select('id, profissional_id, inicio, fim, status').in('profissional_id', ids)
         .gte('inicio', de).lt('inicio', ate).neq('status', 'cancelado').order('inicio').order('id'),
@@ -253,6 +265,7 @@ export async function listarSituacaoDosDiasDaAgenda(datas, profissionalId) {
     ler((c) => c.from('bloqueios').select('id, profissional_id, inicio, fim').in('profissional_id', ids).lt('inicio', ate).gt('fim', de)),
     ler((c) => c.from('horarios_trabalho').select('profissional_id, dia_semana, inicio, fim').in('profissional_id', ids)),
     ler((c) => c.from('horarios_especiais').select('profissional_id, data, inicio, fim').in('profissional_id', ids).gte('data', primeira).lte('data', ultima)),
+    ler((c) => c.from('horarios_abertos').select('profissional_id, data, inicio, fim').in('profissional_id', ids).gte('data', primeira).lte('data', ultima)),
   ])
   const hoje = hojeEmSaoPaulo()
   const agoraMinutos = partesEmSaoPaulo(Date.now()).minutosDoDia
@@ -263,7 +276,9 @@ export async function listarSituacaoDosDiasDaAgenda(datas, profissionalId) {
       agendamentos: agendamentos.filter((agendamento) => partesEmSaoPaulo(agendamento.inicio).data === data),
       bloqueios,
       turnos: ids.flatMap((id) =>
-        intervalosDoProfissionalNaData(semana, especiais, id, data).map((turno) => ({ ...turno, profissional_id: id })),
+        juntarTurnosComAbertos(intervalosDoProfissionalNaData(semana, especiais, id, data), abertosDoProfissional(abertos, id, data)).map(
+          (turno) => ({ inicio: turno.inicio, fim: turno.fim, profissional_id: id }),
+        ),
       ),
       profissionais,
       intervalo: vitrine.dados.salao.intervalo_minutos,
@@ -551,15 +566,23 @@ export async function listarDatasAbertasDoSalao(profissionalId, datas) {
   if (vitrine.erro) throw new ErroDosDados(vitrine.erro)
   const ids = filtro ? [filtro] : vitrine.dados.profissionais.map((profissional) => profissional.id)
   const ordenadas = [...datas].sort()
-  const bloqueios = ordenadas.length
-    ? await ler((c) =>
-        c.from('bloqueios').select('profissional_id, inicio, fim').in('profissional_id', ids)
-          .lt('inicio', inicioDoDiaSeguinte(ordenadas[ordenadas.length - 1])).gt('fim', inicioDoDia(ordenadas[0])),
-      )
-    : []
+  const [bloqueios, abertos] = ordenadas.length
+    ? await Promise.all([
+        ler((c) =>
+          c.from('bloqueios').select('profissional_id, inicio, fim').in('profissional_id', ids)
+            .lt('inicio', inicioDoDiaSeguinte(ordenadas[ordenadas.length - 1])).gt('fim', inicioDoDia(ordenadas[0])),
+        ),
+        ler((c) =>
+          c.from('horarios_abertos').select('profissional_id, data').in('profissional_id', ids)
+            .gte('data', ordenadas[0]).lte('data', ordenadas[ordenadas.length - 1]),
+        ),
+      ])
+    : [[], []]
   return datas.filter((data) =>
     ids.some((id) => {
-      const atende = intervalosDoProfissionalNaData(vitrine.dados.horarios_trabalho, vitrine.dados.horarios_especiais, id, data).length > 0
+      const atende =
+        intervalosDoProfissionalNaData(vitrine.dados.horarios_trabalho, vitrine.dados.horarios_especiais, id, data).length > 0 ||
+        abertosDoProfissional(abertos, id, data).length > 0
       const bloqueadoODia = bloqueios.some(
         (b) =>
           b.profissional_id === id &&
@@ -901,11 +924,33 @@ export async function criarBloqueio({ profissionalId, inicio, fim, motivo, motiv
 }
 
 export async function listarTurnosDoProfissional(data, profissionalId) {
-  const [semana, especiais] = await Promise.all([
+  const [semana, especiais, abertos] = await Promise.all([
     ler((c) => c.from('horarios_trabalho').select('id, profissional_id, dia_semana, inicio, fim').eq('profissional_id', profissionalId).eq('dia_semana', diaDaSemana(data)).order('inicio')),
     ler((c) => c.from('horarios_especiais').select('id, profissional_id, data, inicio, fim').eq('profissional_id', profissionalId).eq('data', data).order('inicio')),
+    ler((c) => c.from('horarios_abertos').select('id, profissional_id, data, inicio, fim').eq('profissional_id', profissionalId).eq('data', data).order('inicio')),
   ])
-  return intervalosDoProfissionalNaData(semana, especiais, profissionalId, data)
+  return juntarTurnosComAbertos(intervalosDoProfissionalNaData(semana, especiais, profissionalId, data), abertos)
+}
+
+export async function listarBloqueiosNoPeriodo(profissionalId, inicio, fim) {
+  return ler((c) =>
+    c.from('bloqueios').select('id, profissional_id, inicio, fim, motivo, motivo_para_cliente').eq('profissional_id', profissionalId)
+      .lt('inicio', new Date(fim).toISOString()).gt('fim', new Date(inicio).toISOString()).order('inicio'),
+  )
+}
+
+export async function abrirHorario({ profissionalId, data, hora, duracao }) {
+  const resultado = await executar((c) =>
+    c.rpc('abrir_horario', { p_profissional_id: profissionalId, p_data: data, p_inicio: hora, p_duracao_min: duracao }),
+  )
+  if (resultado.erro) return { erro: resultado.erro }
+  return { aberto: resultado.dados }
+}
+
+export async function fecharHorarioAberto(id) {
+  const resultado = await executar((c) => c.rpc('fechar_horario_aberto', { p_id: id }))
+  if (resultado.erro) return { erro: resultado.erro }
+  return { fechado: true }
 }
 
 export async function removerBloqueio(id) {

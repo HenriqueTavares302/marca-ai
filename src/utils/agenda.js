@@ -2,7 +2,7 @@ import { formatarPreco } from './formatos.js'
 import { partesEmSaoPaulo } from './fuso.js'
 import { minutosDaHora } from './horariosLivres.js'
 
-const ordemDosTipos = { bloqueio: 0, intervalo: 0, atendimento: 1, livre: 2, passou: 2, fechado: 2 }
+const ordemDosTipos = { aberto: 0, bloqueio: 0, intervalo: 0, atendimento: 1, livre: 2, passou: 2, fechado: 2 }
 
 function minutosNoDia(dataIso, data) {
   const partes = partesEmSaoPaulo(dataIso)
@@ -48,8 +48,20 @@ function horariosFechadosDoProfissional({ data, profissionalId, agendamentos, bl
   return fechados
 }
 
-export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profissionais, intervalo, hoje, agoraMinutos, faixa = null }) {
+export function montarListaDoDia({ data, agendamentos, bloqueios, turnos, profissionais, intervalo, hoje, agoraMinutos, faixa = null, abertos = [] }) {
   const itens = []
+
+  for (const aberto of abertos) {
+    if (!profissionais.some((profissional) => profissional.id === aberto.profissional_id)) continue
+    itens.push({
+      tipo: 'aberto',
+      chave: 'aberto-' + aberto.id,
+      inicio: minutosDaHora(aberto.inicio),
+      fim: minutosDaHora(aberto.fim),
+      profissionalId: aberto.profissional_id,
+      aberto,
+    })
+  }
 
   for (const agendamento of agendamentos) {
     itens.push({

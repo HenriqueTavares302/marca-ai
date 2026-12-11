@@ -47,6 +47,7 @@ import PainelInferior from '../../components/PainelInferior.jsx'
 import ParaConcluir, { BotaoParaConcluir } from '../../components/ParaConcluir.jsx'
 import {
   buscarSalao,
+  fecharHorarioAberto,
   listarAgendaDoDia,
   listarListaDeEsperaDoDia,
   listarParaConcluir,
@@ -60,14 +61,23 @@ import { useAniversariantes } from '../../hooks/useAniversariantes.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
 import { useRetornos } from '../../hooks/useRetornos.js'
 import { useTelaGrande } from '../../hooks/useTelaGrande.js'
+import {
+  abertosDoProfissional,
+  clientesQueImpedem,
+  horaDoAberto,
+  juntarTurnosComAbertos,
+  mensagemDoErroAoFechar,
+  pedacosQueFecham,
+} from '../../utils/abrirHorario.js'
 import { montarListaDoDia, resumirDia, textoDoValor, valorDoAgendamento } from '../../utils/agenda.js'
 import { aniversariantes, fazAniversarioHoje } from '../../utils/aniversario.js'
 import { limiteDoBalcao, limiteParaTras, primeiroDiaParaRegistrar } from '../../utils/calendarioDoMes.js'
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
 import { nomeDoMotivoParaOCliente } from '../../utils/diaFechado.js'
 import { descreverBloqueio } from '../../utils/expediente.js'
+import { textoDosClientesMarcados } from '../../utils/fecharHorarios.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
-import { partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
+import { instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos } from '../../utils/horariosLivres.js'
 import { textoDaQuantidadeNaEspera } from '../../utils/listaDeEspera.js'
 import { retornosParaAvisar } from '../../utils/retorno.js'
@@ -238,6 +248,34 @@ function enderecoDoFechar(data, minutos, profissionalId) {
   return '/salao/fechar-horarios?data=' + data + (minutos === null ? '' : '&hora=' + formatarMinutos(minutos)) + (profissionalId ? '&profissional=' + profissionalId : '')
 }
 
+function enderecoDoAbrir(data, minutos, profissionalId) {
+  return '/salao/abrir-horario?data=' + data + (minutos === null ? '' : '&hora=' + formatarMinutos(minutos)) + (profissionalId ? '&profissional=' + profissionalId : '')
+}
+
+function inicioParaAbrir(item, ehHoje, agoraMinutos) {
+  if (!ehHoje || item.inicio > agoraMinutos) return item.inicio
+  return Math.ceil((agoraMinutos + 1) / 5) * 5
+}
+
+function LinhaAberta({ item, nomeDoProfissional, aoAbrir }) {
+  const quem = nomeDoProfissional ? ' · ' + nomeDoProfissional : ''
+  return (
+    <button
+      type="button"
+      onClick={() => aoAbrir(item)}
+      aria-haspopup="dialog"
+      className="flex min-h-12 w-full items-center gap-2 rounded-2xl border-2 border-principal bg-superficie px-4 py-2 text-left text-lg text-texto"
+    >
+      <LockOpen className="size-5 shrink-0 text-principal" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="font-semibold">Aberto para clientes</span> · {horaDoAberto(item.aberto)}
+        {quem}
+      </span>
+      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+    </button>
+  )
+}
+
 function nomeDoBloqueio(item) {
   if (!item.atalho) return item.motivo
   return item.motivo === 'Fechado pela agenda' ? 'Fechado pela agenda' : 'Fechado pela agenda · ' + item.motivo
@@ -296,7 +334,7 @@ function LinhaQuePassou({ item, data, podeRegistrar, nomes, mostrarNomes, aoEsco
   )
 }
 
-function ItemSimples({ item, nomeDoProfissional, aoAbrir }) {
+function ItemSimples({ item, nomeDoProfissional, aoAbrir, aoAbrirIntervalo = null }) {
   const horario = item.diaInteiro ? 'Dia inteiro' : formatarMinutos(item.inicio) + ' às ' + formatarMinutos(item.fim)
   const quem = nomeDoProfissional ? ' · ' + nomeDoProfissional : ''
   if (item.tipo === 'bloqueio') {
@@ -314,6 +352,23 @@ function ItemSimples({ item, nomeDoProfissional, aoAbrir }) {
         )}
         <span className="min-w-0 flex-1">
           <span className="font-semibold">{nomeDoBloqueio(item)}</span> · {horario}
+          {quem}
+        </span>
+        <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+      </button>
+    )
+  }
+  if (aoAbrirIntervalo) {
+    return (
+      <button
+        type="button"
+        onClick={() => aoAbrirIntervalo(item)}
+        aria-haspopup="dialog"
+        className="flex min-h-12 w-full items-center gap-2 rounded-2xl bg-borda px-4 py-2 text-left text-lg text-texto"
+      >
+        <Coffee className="size-5 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="font-semibold">{item.motivo}</span> · {horario}
           {quem}
         </span>
         <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
@@ -398,6 +453,10 @@ function AgendaDoDia({ topo }) {
   const [acoes, setAcoes] = useState(null)
   const [bloqueioAberto, setBloqueioAberto] = useState(null)
   const [abrindo, setAbrindo] = useState(null)
+  const [intervaloAberto, setIntervaloAberto] = useState(null)
+  const [horarioAberto, setHorarioAberto] = useState(null)
+  const [fechandoAberto, setFechandoAberto] = useState(null)
+  const [salvandoFechamento, setSalvandoFechamento] = useState(false)
   const [salvandoAbertura, setSalvandoAbertura] = useState(false)
   const [calendarioAberto, setCalendarioAberto] = useState(false)
   const [lembrando, setLembrando] = useState(false)
@@ -576,6 +635,31 @@ function AgendaDoDia({ topo }) {
     setVersao((atual) => atual + 1)
   }
 
+  function pedirFecharDeNovo(item) {
+    const doProfissional = abertosDoProfissional(dados.abertos, item.profissionalId, data).filter((aberto) => aberto.id !== item.aberto.id)
+    const normais = dados.turnosNormais.filter((turno) => turno.profissional_id === item.profissionalId)
+    const pedacos = pedacosQueFecham(item.aberto, juntarTurnosComAbertos(normais, doProfissional))
+    setHorarioAberto(null)
+    setFechandoAberto({ item, impedem: clientesQueImpedem(dados.agendamentos, item.aberto, pedacos, Date.now()) })
+  }
+
+  async function confirmarFecharDeNovo() {
+    setSalvandoFechamento(true)
+    const resultado = await fecharHorarioAberto(fechandoAberto.item.aberto.id)
+    setSalvandoFechamento(false)
+    setFechandoAberto(null)
+    setAviso({
+      id: Date.now(),
+      tipo: resultado.erro ? 'erro' : 'sucesso',
+      mensagem: resultado.erro
+        ? resultado.erro === 'tem_agendamento_no_periodo'
+          ? 'Já tem cliente marcado nesse período. Remarque ou cancele antes de fechar.'
+          : mensagemDoErroAoFechar(resultado.erro)
+        : 'Horário fechado de novo. Os clientes não veem mais esse período.',
+    })
+    setVersao((atual) => atual + 1)
+  }
+
   const listaDoDia = carregado
     ? montarListaDoDia({
         data,
@@ -587,6 +671,7 @@ function AgendaDoDia({ topo }) {
         hoje,
         agoraMinutos: agoraEmSaoPaulo.minutosDoDia,
         faixa: dados.faixa,
+        abertos: dados.abertos,
       })
     : []
 
@@ -694,13 +779,22 @@ function AgendaDoDia({ topo }) {
             </button>
 
             {data >= hoje && (
-              <Link
-                to={enderecoDoFechar(data, null, filtro)}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal"
-              >
-                <Lock className="size-5" aria-hidden="true" />
-                Fechar horários
-              </Link>
+              <div className="flex flex-col gap-2">
+                <Link
+                  to={enderecoDoFechar(data, null, filtro)}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 text-center font-semibold text-principal"
+                >
+                  <Lock className="size-5 shrink-0" aria-hidden="true" />
+                  Fechar horários
+                </Link>
+                <Link
+                  to={enderecoDoAbrir(data, null, filtro)}
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 text-center font-semibold text-principal"
+                >
+                  <LockOpen className="size-5 shrink-0" aria-hidden="true" />
+                  Abrir horário
+                </Link>
+              </div>
             )}
 
             <BotaoParaConcluir quantidade={pendentes.total} aoAbrir={() => setVendoPendentes(true)} />
@@ -784,6 +878,10 @@ function AgendaDoDia({ topo }) {
                       <CalendarClock className="size-5" aria-hidden="true" />
                       Abrir este dia
                     </Botao>
+                    <Botao variante="secundario" larguraTotal para={enderecoDoAbrir(data, null, filtro || idLogado)}>
+                      <LockOpen className="size-5" aria-hidden="true" />
+                      Abrir um horário
+                    </Botao>
                     <Botao
                       variante="secundario"
                       larguraTotal
@@ -861,12 +959,25 @@ function AgendaDoDia({ topo }) {
                     />
                   )
                 }
+                if (item.tipo === 'aberto') {
+                  return (
+                    <LinhaAberta
+                      key={item.chave}
+                      item={item}
+                      nomeDoProfissional={filtro !== null ? '' : nomes[item.profissionalId]}
+                      aoAbrir={setHorarioAberto}
+                    />
+                  )
+                }
+                const intervaloTocavel =
+                  item.tipo === 'intervalo' && (data > hoje || (ehHoje && item.fim > agoraEmSaoPaulo.minutosDoDia + 5))
                 return (
                   <ItemSimples
                     key={item.chave}
                     item={item}
                     nomeDoProfissional={filtro !== null ? '' : nomes[item.profissionalId]}
                     aoAbrir={setBloqueioAberto}
+                    aoAbrirIntervalo={intervaloTocavel ? setIntervaloAberto : null}
                   />
                 )
               })}
@@ -1039,9 +1150,101 @@ function AgendaDoDia({ topo }) {
               Fechar horários
             </Botao>
             <p className="text-texto-suave">Fechar deixa o período ocupado para os clientes, sem agendar ninguém.</p>
+            {acoes.tipo === 'fechado' && (
+              <>
+                <Botao
+                  variante="secundario"
+                  larguraTotal
+                  grande
+                  para={enderecoDoAbrir(data, acoes.inicio, acoes.profissionalIds.length === 1 ? acoes.profissionalIds[0] : filtro)}
+                >
+                  <LockOpen className="size-5" aria-hidden="true" />
+                  Abrir horário
+                </Botao>
+                <p className="text-texto-suave">Abrir deixa os clientes agendarem esse período pelo app, só neste dia.</p>
+              </>
+            )}
           </div>
         )}
       </PainelInferior>
+
+      <PainelInferior
+        aberto={Boolean(intervaloAberto)}
+        titulo={intervaloAberto ? 'Intervalo · ' + formatarMinutos(intervaloAberto.inicio) + ' às ' + formatarMinutos(intervaloAberto.fim) : ''}
+        aoFechar={() => setIntervaloAberto(null)}
+      >
+        {intervaloAberto && (
+          <div className="flex flex-col gap-2">
+            {filtro === null && <p className="text-texto-suave">De {nomes[intervaloAberto.profissionalId]}</p>}
+            <p>Nesse período os clientes não conseguem agendar.</p>
+            <Botao
+              larguraTotal
+              grande
+              para={enderecoDoAbrir(data, inicioParaAbrir(intervaloAberto, ehHoje, agoraEmSaoPaulo.minutosDoDia), intervaloAberto.profissionalId)}
+            >
+              <LockOpen className="size-5" aria-hidden="true" />
+              Abrir horário
+            </Botao>
+            <p className="text-texto-suave">Abrir deixa os clientes agendarem esse período pelo app, só neste dia.</p>
+          </div>
+        )}
+      </PainelInferior>
+
+      <PainelInferior
+        aberto={Boolean(horarioAberto)}
+        titulo="Aberto para clientes"
+        aoFechar={() => setHorarioAberto(null)}
+      >
+        {horarioAberto && (
+          <div className="flex flex-col gap-3">
+            <p>
+              <span className="block font-semibold">{formatarDataLonga(data)}</span>
+              <span className="block">{horaDoAberto(horarioAberto.aberto)}</span>
+              {filtro === null && <span className="block text-texto-suave">De {nomes[horarioAberto.profissionalId]}</span>}
+            </p>
+            <p className="text-texto-suave">Os clientes podem agendar esse período pelo app. Vale só para este dia.</p>
+            {(papelLogado() === 'dono' || horarioAberto.profissionalId === idLogado) &&
+              instanteEmSaoPaulo(data, horarioAberto.fim) > agora && (
+                <Botao variante="secundario" larguraTotal aoClicar={() => pedirFecharDeNovo(horarioAberto)}>
+                  <Lock className="size-5" aria-hidden="true" />
+                  Fechar de novo
+                </Botao>
+              )}
+          </div>
+        )}
+      </PainelInferior>
+
+      <Dialogo
+        aberto={Boolean(fechandoAberto)}
+        titulo={fechandoAberto && fechandoAberto.impedem.length > 0 ? 'Não dá para fechar' : 'Fechar de novo?'}
+        aoFechar={() => setFechandoAberto(null)}
+      >
+        {fechandoAberto && fechandoAberto.impedem.length > 0 && (
+          <>
+            <p>{textoDosClientesMarcados(fechandoAberto.impedem, data, 'fechar')}</p>
+            <Botao variante="secundario" larguraTotal aoClicar={() => setFechandoAberto(null)}>
+              Voltar
+            </Botao>
+          </>
+        )}
+        {fechandoAberto && fechandoAberto.impedem.length === 0 && (
+          <>
+            <p>
+              O período das {horaDoAberto(fechandoAberto.item.aberto)} deixa de aceitar agendamentos pelo app. O resto do
+              expediente não muda.
+            </p>
+            <div className="flex flex-col gap-2">
+              <Botao variante="secundario" larguraTotal aoClicar={() => setFechandoAberto(null)}>
+                Voltar
+              </Botao>
+              <Botao larguraTotal carregando={salvandoFechamento} aoClicar={confirmarFecharDeNovo}>
+                {!salvandoFechamento && <Lock className="size-5" aria-hidden="true" />}
+                Fechar de novo
+              </Botao>
+            </div>
+          </>
+        )}
+      </Dialogo>
 
       <PainelInferior
         aberto={Boolean(bloqueioAberto)}

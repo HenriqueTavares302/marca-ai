@@ -29,6 +29,7 @@ import FormularioDeProfissional from './pages/salao/FormularioDeProfissional.jsx
 import Galeria from './pages/salao/Galeria.jsx'
 import NovoAgendamento from './pages/salao/NovoAgendamento.jsx'
 import NovoBloqueio from './pages/salao/NovoBloqueio.jsx'
+import AbrirHorario from './pages/salao/AbrirHorario.jsx'
 import FecharHorarios from './pages/salao/FecharHorarios.jsx'
 import Resumo from './pages/salao/Resumo.jsx'
 import FormularioDeServico from './pages/salao/FormularioDeServico.jsx'
@@ -117,6 +118,7 @@ const rotas = createBrowserRouter(
         <Route path="galeria/enviar" element={<EnviarFotos />} />
         <Route path="novo" element={<NovoAgendamento />} />
         <Route path="fechar-horarios" element={<FecharHorarios />} />
+        <Route path="abrir-horario" element={<AbrirHorario />} />
         <Route path="resumo" element={<Resumo />} />
         <Route path="despesas" element={<Despesas />} />
         <Route path="comissoes" element={<Comissoes />} />

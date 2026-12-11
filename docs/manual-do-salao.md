@@ -37,6 +37,24 @@ Para segurar um período sem agendar ninguém (uma reunião, um encaixe combinad
 - Para o cliente, o período fechado aparece só como horários ocupados: sem aviso, sem motivo, e o dia todo fechado assim aparece como **Lotado**, nunca como **Fechado**.
 - Tocar na linha **Fechado pela agenda** mostra o período e **Abrir de novo** (o dono, ou o próprio profissional). Depois da confirmação, os horários voltam a ficar livres para os clientes. Os bloqueios de **Folgas e bloqueios** também aparecem na Agenda e podem ser abertos de novo do mesmo jeito.
 
+## Abrir horário
+
+Para deixar os clientes agendarem pelo app um período que normalmente fica fechado, só num dia (atender mais tarde numa sexta, abrir o almoço, atender num domingo):
+
+- Toque num **Fechado para clientes** ou no **Intervalo** e escolha **Abrir horário**. Também há o botão **Abrir horário** no topo da Agenda, de hoje em diante, e **Abrir um horário** no dia fechado.
+- Confira o dia e o **Início** e escolha **Por quanto tempo**: 30 min, 1 h, 2 h, 3 h ou **Outro** (de 5 min a 12 h, minutos de 5 em 5). A tela mostra o horário de trabalho do dia e o resultado, por exemplo **Abrir das 19:00 às 20:00 para os clientes**.
+- Em **Todos**, o dono escolhe **De quem** abrir. O profissional abre só a própria agenda.
+- Valem a antecedência, o prazo e os limites de sempre. Um bloqueio no período continua valendo, e a tela avisa.
+- A Agenda mostra **Aberto para clientes** no período. Tocar mostra **Fechar de novo** (o dono, ou o próprio profissional), com confirmação. Se houver cliente marcado no pedaço que volta a ficar fechado, o app não fecha e mostra os horários.
+
+Qual usar:
+
+| Para | Use |
+|---|---|
+| Marcar um cliente fora do horário, você mesmo | **Encaixar** (o cliente não vê o horário) |
+| Deixar os clientes marcarem pelo app um período a mais, num dia só | **Abrir horário** |
+| Trocar o horário inteiro de um dia (atender só à tarde, por exemplo) | **Horários especiais** em Ajustes |
+
 ## Agendar pelo balcão
 
 1. Na Agenda, toque no **+** do horário livre (ou em **Novo agendamento**).

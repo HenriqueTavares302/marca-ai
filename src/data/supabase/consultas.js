@@ -302,6 +302,7 @@ export async function remarcarAgendamento(id, profissionalId, novoInicio) {
 }
 
 export {
+  abrirHorario,
   alterarOrdemServico,
   apagarFichaDoAtendimento,
   apagarHorarioEspecial,
@@ -318,7 +319,9 @@ export {
   conferirHorariosDoProfissional,
   conflitosDoBloqueio,
   criarBloqueio,
+  fecharHorarioAberto,
   listarTurnosDoProfissional,
+  listarBloqueiosNoPeriodo,
   editarAgendamento,
   listarAgendaDoDia,
   listarAgendaEmLista,

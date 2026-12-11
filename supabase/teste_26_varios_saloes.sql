@@ -96,6 +96,7 @@ language sql as $$
     union all select 'profissional_variacoes' || to_jsonb(x)::text from public.profissional_variacoes x where x.salao_id = p_salao
     union all select 'horarios_trabalho' || to_jsonb(x)::text from public.horarios_trabalho x where x.salao_id = p_salao
     union all select 'horarios_especiais' || to_jsonb(x)::text from public.horarios_especiais x where x.salao_id = p_salao
+    union all select 'horarios_abertos' || to_jsonb(x)::text from public.horarios_abertos x where x.salao_id = p_salao
     union all select 'bloqueios' || to_jsonb(x)::text from public.bloqueios x where x.salao_id = p_salao
     union all select 'clientes' || to_jsonb(x)::text from public.clientes x where x.salao_id = p_salao
     union all select 'agendamentos' || to_jsonb(x)::text from public.agendamentos x where x.salao_id = p_salao
@@ -200,7 +201,7 @@ select pg_temp.igual('conta sem salão, ' || t || ': nenhuma linha', 'authentica
   format('select to_jsonb((select count(*) from public.%I))', t), '0')
 from unnest(array['salao', 'profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
   'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamento_servicos', 'horarios_especiais',
-  'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes']) t;
+  'horarios_abertos', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes']) t;
 select pg_temp.igual('conta sem salão, agendamentos: nenhuma linha', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
   'select to_jsonb((select count(id) from public.agendamentos))', '0');
 select pg_temp.recusa('conta sem salão não vê a equipe', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
@@ -464,6 +465,12 @@ with x as (insert into privado.lista_de_espera (salao_id, data, profissional_id,
   values ('00000000-0000-4000-8000-000000000001', current_date + 2, null, '[{"servico_id": 1}]', 'qualquer', 'Espera Aexemplo',
           '00900000965', extensions.digest(pg_temp.codigo('a-espera'), 'sha256')) returning id)
 select pg_temp.guarde('a_espera', id::text) from x;
+with x as (insert into public.horarios_abertos (salao_id, profissional_id, data, inicio, fim)
+  values (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, current_date + 12, '20:00', '21:00') returning id)
+select pg_temp.guarde('b_aberto', id::text) from x;
+with x as (insert into public.horarios_abertos (salao_id, profissional_id, data, inicio, fim)
+  values ('00000000-0000-4000-8000-000000000001', 1, current_date + 12, '20:00', '21:00') returning id)
+select pg_temp.guarde('a_aberto', id::text) from x;
 
 with x as (insert into public.despesas_fixas (salao_id, descricao, valor, forma_pagamento, categoria, dia, lancada_ate)
   values (pg_temp.salao_b(), 'Aluguel Bexemplo', 900, 'boleto', 'aluguel', 5, date_trunc('month', current_date)::date) returning id)
@@ -512,6 +519,7 @@ insert into pg_temp.alvos values
   ('B', 'despesa', pg_temp.id('b_despesa')),
   ('B', 'despesa_fixa', pg_temp.id('b_despesa_fixa')),
   ('B', 'pagamento', pg_temp.id('b_pagamento')),
+  ('B', 'aberto', pg_temp.id('b_aberto')),
   ('B', 'arquivo', pg_temp.id('b_arquivo')),
   ('B', 'meu_slug', 'salao-exemplo'),
   ('B', 'meu_ag', pg_temp.id('a_ag')),
@@ -533,6 +541,7 @@ insert into pg_temp.alvos values
   ('A', 'despesa', pg_temp.id('a_despesa')),
   ('A', 'despesa_fixa', pg_temp.id('a_despesa_fixa')),
   ('A', 'pagamento', pg_temp.id('a_pagamento')),
+  ('A', 'aberto', pg_temp.id('a_aberto')),
   ('A', 'arquivo', pg_temp.id('a_arquivo')),
   ('A', 'meu_slug', 'salao-b-exemplo'),
   ('A', 'meu_ag', pg_temp.id('b_ag')),
@@ -597,7 +606,7 @@ select pg_temp.zero(a.nome || ' lê 0 linhas de ' || t || ' do salão ' || a.vit
 from pg_temp.atacantes a,
   unnest(array['profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
     'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamentos', 'agendamento_servicos',
-    'horarios_especiais', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes', 'despesas', 'despesas_fixas', 'series',
+    'horarios_especiais', 'horarios_abertos', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes', 'despesas', 'despesas_fixas', 'series',
     'regras_de_comissao', 'comissoes', 'pagamentos_de_comissao']) t
 order by a.vitima, a.nome, t;
 select pg_temp.zero(a.nome || ' lê 0 linhas da tabela salao do salão ' || a.vitima, a.papel, a.usuario,
@@ -618,6 +627,8 @@ from pg_temp.atacantes a, unnest(array[
   $c$delete from public.bloqueios where salao_id = '{salao}'$c$,
   $c$delete from public.horarios_trabalho where salao_id = '{salao}'$c$,
   $c$delete from public.horarios_especiais where salao_id = '{salao}'$c$,
+  $c$update public.horarios_abertos set fim = '23:00' where salao_id = '{salao}'$c$,
+  $c$delete from public.horarios_abertos where salao_id = '{salao}'$c$,
   $c$delete from public.profissional_variacoes where salao_id = '{salao}'$c$,
   $c$delete from public.profissional_servicos where salao_id = '{salao}'$c$,
   $c$delete from public.servico_variacoes where salao_id = '{salao}'$c$,
@@ -643,6 +654,7 @@ from pg_temp.atacantes a, unnest(array[
   $c$servicos|insert into public.servicos (salao_id, categoria_id, nome, duracao_min) select '{salao}', c.id, 'Invasor', 30 from public.categorias c limit 1$c$,
   $c$horarios_trabalho|insert into public.horarios_trabalho (salao_id, profissional_id, dia_semana, inicio, fim) values ('{salao}', {prof}, 1, '08:00', '09:00')$c$,
   $c$horarios_especiais|insert into public.horarios_especiais (salao_id, profissional_id, data, inicio, fim) values ('{salao}', {prof}, current_date + 40, '08:00', '09:00')$c$,
+  $c$horarios_abertos|insert into public.horarios_abertos (salao_id, profissional_id, data, inicio, fim) values ('{salao}', {prof}, current_date + 40, '20:00', '21:00')$c$,
   $c$bloqueios|insert into public.bloqueios (salao_id, profissional_id, inicio, fim, motivo) values ('{salao}', {prof}, now() + interval '50 days', now() + interval '50 days 1 hour', 'Invasor')$c$,
   $c$profissional_servicos|insert into public.profissional_servicos (salao_id, profissional_id, servico_id) values ('{salao}', {meu_prof}, {servico})$c$,
   $c$servicos com categoria de fora|insert into public.servicos (salao_id, categoria_id, nome, duracao_min) values ('{minha_pasta}', {categoria}, 'Invasor', 30)$c$,
@@ -699,6 +711,8 @@ insert into pg_temp.ataques values
   ('salvar_ficha_do_atendimento', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_ficha_do_atendimento({ag_passado}, '{"como_foi_feito": "Invadido"}')::text)$c$),
   ('salvar_horarios_do_profissional', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_horarios_do_profissional({prof}, '[]')::text)$c$),
   ('salvar_horarios_especiais', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_horarios_especiais({prof}, current_date + 30, '[]')::text)$c$),
+  ('abrir_horario', 'equipe', 'recusa', $c$select to_jsonb(public.abrir_horario({prof}, current_date + 10, '20:00', 60)::text)$c$),
+  ('fechar_horario_aberto', 'equipe', 'recusa', $c$select to_jsonb(public.fechar_horario_aberto({aberto})::text)$c$),
   ('salvar_servico', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_servico(jsonb_build_object('id', {servico}, 'nome', 'Invadido', 'categoria', 'Invadida', 'descricao', '', 'tipo_preco', 'fixo', 'preco', 10, 'duracao_min', 30))::text)$c$),
   ('trocar_ordem_servico', 'equipe', 'recusa', $c$select to_jsonb(public.trocar_ordem_servico({servico}, 'subir')::text)$c$),
   ('conferir_encaixe', 'equipe', 'recusa', $c$select to_jsonb(public.conferir_encaixe({prof}, '{futuro}', 30)::text)$c$),
