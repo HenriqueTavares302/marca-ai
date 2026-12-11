@@ -12,6 +12,30 @@ export function ehIphone() {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
+const appsComNavegador = [
+  { nome: 'WhatsApp', padrao: /WhatsApp/i },
+  { nome: 'Instagram', padrao: /Instagram/i },
+  { nome: 'Facebook', padrao: /FBAN|FBAV|FB_IAB|FBIOS/ },
+]
+
+export function appDoNavegador(identificacao = navigator.userAgent) {
+  const app = appsComNavegador.find((item) => item.padrao.test(identificacao || ''))
+  return app ? app.nome : null
+}
+
+export function linkParaCopiar(endereco = window.location) {
+  return endereco.origin + endereco.pathname
+}
+
+export async function copiarLink(link, navegador = globalThis.navigator) {
+  try {
+    await navegador.clipboard.writeText(link)
+    return 'copiado'
+  } catch {
+    return 'falhou'
+  }
+}
+
 function ehAndroid() {
   return /Android/.test(navigator.userAgent)
 }

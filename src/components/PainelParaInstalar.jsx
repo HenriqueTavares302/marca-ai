@@ -1,15 +1,9 @@
-import { useState } from 'react'
-import { Download, EllipsisVertical, Info, Share, SquarePlus } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Compass, Copy, Download, Ellipsis, EllipsisVertical, Info, Menu, Share, SquarePlus, TriangleAlert } from 'lucide-react'
 import Botao from './Botao.jsx'
 import PainelInferior from './PainelInferior.jsx'
 import { useInstalacao } from '../hooks/useInstalacao.js'
-import { pedirInstalacao } from '../utils/instalar.js'
-
-const passosDoIphone = [
-  { icone: Share, texto: 'Na barra do Safari, toque em Compartilhar (o quadrado com a seta para cima).' },
-  { icone: SquarePlus, texto: 'Role a lista e toque em Adicionar à Tela de Início.' },
-  { icone: null, texto: 'Toque em Adicionar. O ícone do Marca Aí aparece na tela de início.' },
-]
+import { appDoNavegador, copiarLink, linkParaCopiar, pedirInstalacao } from '../utils/instalar.js'
 
 const passosDoAndroid = [
   { icone: EllipsisVertical, texto: 'No navegador, toque nos três pontinhos, no canto de cima.' },
@@ -17,23 +11,75 @@ const passosDoAndroid = [
   { icone: null, texto: 'Confirme. O ícone do Marca Aí aparece na tela inicial.' },
 ]
 
+const botoesDoSafari = [
+  { icone: Share, texto: 'o quadrado com a seta para cima' },
+  { icone: Ellipsis, texto: 'os três pontinhos' },
+  { icone: Menu, texto: 'os três risquinhos' },
+]
+
+function Icone({ icone: Desenho }) {
+  return (
+    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-borda bg-fundo">
+      <Desenho className="size-5 text-principal" aria-hidden="true" />
+    </span>
+  )
+}
+
+function Numero({ children }) {
+  return (
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-principal font-semibold text-sobre-principal">
+      {children}
+    </span>
+  )
+}
+
 function Passos({ lista }) {
   return (
     <ol className="flex flex-col gap-3">
       {lista.map((passo, indice) => (
-        <li key={passo.texto} className="flex items-start gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-principal font-semibold text-sobre-principal">
-            {indice + 1}
-          </span>
-          <span className="flex-1 pt-0.5">
-            {passo.texto}
-            {passo.icone && <passo.icone className="ml-1 inline size-5 align-text-bottom text-principal" aria-hidden="true" />}
-          </span>
+        <li key={indice} className="flex items-start gap-3">
+          <Numero>{indice + 1}</Numero>
+          <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+            <span>
+              {passo.texto}
+              {passo.icone && <passo.icone className="ml-1 inline size-5 align-text-bottom text-principal" aria-hidden="true" />}
+            </span>
+            {passo.extra}
+          </div>
         </li>
       ))}
     </ol>
   )
 }
+
+const passosDoIphone = [
+  {
+    texto: 'Toque no botão do Safari, na barra de endereço ou na barra de baixo. Conforme o iPhone, ele é:',
+    extra: (
+      <ul className="flex flex-col gap-2">
+        {botoesDoSafari.map((botao) => (
+          <li key={botao.texto} className="flex items-center gap-2">
+            <Icone icone={botao.icone} />
+            <span>{botao.texto}</span>
+          </li>
+        ))}
+      </ul>
+    ),
+  },
+  { texto: 'Se abrir um menu, toque em Compartilhar.', icone: Share },
+  {
+    texto: 'Arraste a lista para cima até o fim e toque em Adicionar à Tela de Início.',
+    icone: SquarePlus,
+    extra: <span className="text-texto-suave">Fica abaixo de Adicionar à Lista de Leitura e Adicionar Favorito.</span>,
+  },
+  { texto: 'Toque em Adicionar. O ícone do Marca Aí aparece na tela de início.' },
+]
+
+const passosParaAbrirNoSafari = [
+  { texto: 'Abra o Safari (a bússola azul).', icone: Compass },
+  { texto: 'Toque na barra de endereço.' },
+  { texto: 'Toque em Colar e Ir.' },
+]
 
 function Observacao({ children }) {
   return (
@@ -44,9 +90,75 @@ function Observacao({ children }) {
   )
 }
 
+function CopiarLink({ variante = 'principal', aoCopiar }) {
+  const [resultado, setResultado] = useState('')
+  const link = linkParaCopiar()
+
+  async function copiar() {
+    const novo = await copiarLink(link)
+    setResultado(novo)
+    if (aoCopiar) aoCopiar()
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Botao variante={variante} larguraTotal aoClicar={copiar}>
+        <Copy className="size-5" aria-hidden="true" />
+        Copiar link
+      </Botao>
+      <p role="status" className={resultado ? '' : 'sr-only'}>
+        {resultado === 'copiado' && 'Link copiado.'}
+        {resultado === 'falhou' && (
+          <>
+            Não deu para copiar. Toque e segure no link para copiar:{' '}
+            <span className="font-semibold break-all select-all">{link}</span>
+          </>
+        )}
+      </p>
+    </div>
+  )
+}
+
+function DentroDeApp({ app }) {
+  const idDoTitulo = useId()
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border-2 border-principal p-4" aria-labelledby={idDoTitulo}>
+      <h3 id={idDoTitulo} className="flex items-start gap-2 font-sans text-lg font-semibold">
+        <TriangleAlert className="mt-1 size-5 shrink-0 text-principal" aria-hidden="true" />
+        Abra no Safari primeiro
+      </h3>
+      <p>Você abriu o link dentro do {app}. Aqui dentro não dá para instalar.</p>
+      <CopiarLink />
+      <Passos lista={passosParaAbrirNoSafari} />
+    </section>
+  )
+}
+
+function AvisoDoWhatsapp() {
+  const [aberto, setAberto] = useState(false)
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl bg-fundo p-3">
+      <p className="flex items-start gap-2">
+        <Info className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+        <span>Abriu pelo WhatsApp ou pelo Instagram? Lá dentro a opção não existe.</span>
+      </p>
+      <CopiarLink variante="secundario" aoCopiar={() => setAberto(true)} />
+      {aberto && (
+        <>
+          <Passos lista={passosParaAbrirNoSafari} />
+          <p className="font-semibold">Depois, no Safari, siga os passos abaixo.</p>
+        </>
+      )}
+    </div>
+  )
+}
+
 function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
   const situacao = useInstalacao()
   const [instalando, setInstalando] = useState(false)
+  const app = situacao === 'iphone' ? appDoNavegador() : null
 
   async function instalar() {
     setInstalando(true)
@@ -76,9 +188,13 @@ function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
 
       {situacao === 'iphone' && (
         <>
+          {app ? <DentroDeApp app={app} /> : <AvisoDoWhatsapp />}
+          {app && <p className="font-semibold">Depois, no Safari:</p>}
           <Passos lista={passosDoIphone} />
+          <Observacao>
+            Não achou Adicionar à Tela de Início? No fim da lista, toque em Editar Ações… e inclua a opção.
+          </Observacao>
           <Observacao>{observacaoDoIphone}</Observacao>
-          <p className="text-texto-suave">Se a opção não aparecer, abra este site no Safari.</p>
         </>
       )}
 

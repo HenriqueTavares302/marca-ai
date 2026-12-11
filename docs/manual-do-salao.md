@@ -243,6 +243,27 @@ O link do salão leva o cliente direto para a vitrine, onde ele marca sozinho.
 - **Mostrar QR Code:** mostra o QR Code grande, com o nome do salão embaixo. O cliente aponta a câmera do celular e abre a vitrine.
 - **Baixar imagem para imprimir:** guarda a imagem do QR Code com o nome e o link do salão, para imprimir e deixar no balcão ou no espelho. No celular, escolha **Salvar imagem** ou **Imprimir**.
 
+## Como o cliente instala no iPhone
+
+No app, o cliente vê esses passos em **Instalar o app** (no fim da vitrine) ou em **Como instalar**. Para mandar pelo WhatsApp, copie o texto abaixo.
+
+**Se você abriu o link pelo WhatsApp ou pelo Instagram**, lá dentro a opção não existe. Primeiro abra no Safari:
+
+1. Toque em **Copiar link** (no app) ou toque e segure no link e copie.
+2. Abra o **Safari** (a bússola azul).
+3. Toque na barra de endereço e em **Colar e Ir**.
+
+**No Safari:**
+
+1. Toque no botão do Safari, na barra de endereço ou na barra de baixo. Conforme o iPhone, ele é o quadrado com a seta para cima (Compartilhar), os três pontinhos (⋯) ou os três risquinhos (≡).
+2. Se abrir um menu, toque em **Compartilhar**.
+3. Arraste a lista para cima até o fim e toque em **Adicionar à Tela de Início** (fica abaixo de **Adicionar à Lista de Leitura** e **Adicionar Favorito**).
+4. Toque em **Adicionar**. O ícone do Marca Aí aparece na tela de início.
+
+Não achou **Adicionar à Tela de Início**? No fim da lista, toque em **Editar Ações…** e inclua a opção.
+
+Os horários marcados pelo Safari continuam no Safari: os próximos, o cliente marca pelo app. Quem já tem o app instalado não vê esses passos, e no Android o app mostra os passos do Chrome.
+
 ## Avisos no celular para a equipe
 
 O celular avisa quando um cliente **agenda, remarca, cancela ou entra na lista de espera pelo app** (vitrine, Meus agendamentos ou link), mesmo com o app fechado.
@@ -255,7 +276,7 @@ O celular avisa quando um cliente **agenda, remarca, cancela ou entra na lista d
 - **Lista de espera:** o aviso **Lista de espera: qui 10/12 · Corte masculino · com Ana** vai para o profissional escolhido ou, sem preferência, para quem faz os serviços pedidos (e para o dono com **Avisos de todos os profissionais**). Tocar abre a Agenda do dia com a lista de espera aberta. Entrar de novo no mesmo dia ou sair da lista não avisa.
 - O que a equipe faz pelo balcão (agendar, cancelar, concluir) **não** gera aviso.
 - Profissional desativado ou que perdeu o acesso para de receber na hora.
-- **No iPhone:** os avisos só chegam com o app **instalado na tela de início** (iOS 16.4 ou mais novo). Abra o app pelo Safari, toque em **Compartilhar → Adicionar à Tela de Início**, abra pelo ícone novo, entre e só então ligue os avisos. No Android, funciona pelo Chrome ou pelo app instalado.
+- **No iPhone:** os avisos só chegam com o app **instalado na tela de início** (iOS 16.4 ou mais novo). Instale pelo Safari (passos em **Como o cliente instala no iPhone**), abra pelo ícone novo, entre e só então ligue os avisos. No Android, funciona pelo Chrome ou pelo app instalado.
 
 ## Clientes
 
