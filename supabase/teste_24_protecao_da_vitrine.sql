@@ -393,10 +393,10 @@ select pg_temp.recusa('repetir a chave de um agendamento cancelado é recusado',
 select pg_temp.confere('--- LIMITE POR CONEXÃO', true);
 
 delete from privado.envios_da_vitrine;
-select pg_temp.semear('agendamento', pg_temp.lido('ip_a'), 9);
-select pg_temp.aceita('o 10º agendamento da mesma conexão na hora passa', 'service_role', null,
+select pg_temp.semear('agendamento', pg_temp.lido('ip_a'), 49);
+select pg_temp.aceita('o 50º agendamento da mesma conexão na hora passa', 'service_role', null,
   pg_temp.agendar(pg_temp.lido('ip_a'), pg_temp.chave(), '00900000811', pg_temp.momento(21, '14:00')));
-select pg_temp.recusa('o 11º da mesma conexão é recusado', 'service_role', null,
+select pg_temp.recusa('o 51º da mesma conexão é recusado', 'service_role', null,
   pg_temp.agendar(pg_temp.lido('ip_a'), pg_temp.chave(), '00900000812', pg_temp.momento(21, '14:30')), 'muitos_pedidos');
 select pg_temp.aceita('outra conexão passa', 'service_role', null,
   pg_temp.agendar(pg_temp.lido('ip_b'), pg_temp.chave(), '00900000812', pg_temp.momento(21, '14:30')));

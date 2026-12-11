@@ -133,8 +133,8 @@ select pg_temp.confere('--- A FUNÇÃO', true);
 select pg_temp.confere('o fusível do salão agora para em 100',
   pg_temp.definicao() like '%) >= 100 then%raise exception ''agenda_movimentada''%'
   and pg_temp.definicao() not like '%>= 30 then%');
-select pg_temp.confere('continua com 10 por conexão e com a trava na linha do salão',
-  pg_temp.definicao() like '%) >= 10 then%raise exception ''muitos_pedidos''%'
+select pg_temp.confere('o limite por conexão segue o script 47 e continua a trava na linha do salão',
+  pg_temp.definicao() like '%) >= (case when p_tipo = ''agendamento'' then 50 else 10 end) then%raise exception ''muitos_pedidos''%'
   and pg_temp.definicao() like '%from public.salao s where s.id = p_salao_id for update%'
   and pg_temp.definicao() like '%interval ''1 hour''%interval ''1 hour''%');
 select pg_temp.confere('continua security definer e com search_path vazio',
@@ -179,8 +179,8 @@ select pg_temp.aceita('depois de 60 minutos, o salão volta a receber pelo app',
 select pg_temp.confere('--- O QUE NÃO MUDA', true);
 
 delete from privado.envios_da_vitrine;
-select pg_temp.semear(repeat('a', 64), 10);
-select pg_temp.recusa('o 11º da mesma conexão na hora é recusado', 'service_role', null,
+select pg_temp.semear(repeat('a', 64), 50);
+select pg_temp.recusa('o 51º da mesma conexão na hora é recusado', 'service_role', null,
   pg_temp.pela_vitrine(repeat('a', 64), '00900004605', 1, '09:00'), 'muitos_pedidos');
 select pg_temp.aceita('outra conexão passa', 'service_role', null,
   pg_temp.pela_vitrine(repeat('b', 64), '00900004605', 1, '09:00'));

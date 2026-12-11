@@ -253,8 +253,8 @@ select pg_temp.mudar_limite(null);
 delete from privado.envios_da_vitrine;
 insert into privado.envios_da_vitrine (salao_id, tipo, ip_hash, telefone, criado_em)
 select '00000000-0000-4000-8000-000000000001', 'agendamento', decode(repeat('a', 64), 'hex'), '00900004499', now() - interval '5 minutes'
-from generate_series(1, 10);
-select pg_temp.recusa('o 11º da mesma conexão na hora é recusado', 'service_role', null,
+from generate_series(1, 50);
+select pg_temp.recusa('o 51º da mesma conexão na hora é recusado', 'service_role', null,
   pg_temp.pela_vitrine(repeat('a', 64), encode(extensions.gen_random_bytes(32), 'hex'), '00900004410', 0, '19:00'), 'muitos_pedidos');
 
 delete from privado.envios_da_vitrine;
