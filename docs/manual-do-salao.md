@@ -357,6 +357,7 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 |---|---|
 | "Sem conexão" | Confira a internet e toque em **Tentar de novo**. |
 | O app pede para entrar de novo | A sessão venceu: entre com e-mail e senha. |
+| O cliente vê "O salão recebeu muitos agendamentos agora" | O app aceita até 100 agendamentos pela vitrine por hora no salão inteiro, contando os últimos 60 minutos. Peça para ele tentar de novo em alguns minutos ou marque pelo balcão, que não conta nesse limite. |
 | O cliente não acha horário | Confira os horários de trabalho, as folgas e o prazo de antecedência em Dados do salão. |
 | O cliente não consegue marcar um dia mais distante | Em **Dados do salão**, veja **Até quando o cliente pode marcar** (de 1 semana a 1 ano). Pelo balcão, o salão marca até 1 ano à frente. |
 | Marcou no horário errado | Abra o atendimento e toque em **Remarcar**. |

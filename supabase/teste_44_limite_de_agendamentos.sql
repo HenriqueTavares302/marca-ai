@@ -260,8 +260,8 @@ select pg_temp.recusa('o 11º da mesma conexão na hora é recusado', 'service_r
 delete from privado.envios_da_vitrine;
 insert into privado.envios_da_vitrine (salao_id, tipo, ip_hash, telefone, criado_em)
 select '00000000-0000-4000-8000-000000000001', 'agendamento', decode(repeat('d', 64), 'hex'), '00900004499', now() - interval '5 minutes'
-from generate_series(1, 30);
-select pg_temp.recusa('o 31º pelo app na hora é recusado', 'service_role', null,
+from generate_series(1, 100);
+select pg_temp.recusa('o 101º pelo app na hora é recusado', 'service_role', null,
   pg_temp.pela_vitrine(repeat('b', 64), encode(extensions.gen_random_bytes(32), 'hex'), '00900004410', 0, '19:00'), 'agenda_movimentada');
 
 select pg_temp.confere('criar_agendamento continua só com o service_role',

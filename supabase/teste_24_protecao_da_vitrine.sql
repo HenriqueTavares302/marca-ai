@@ -424,10 +424,10 @@ select pg_temp.recusa('a lista de espera continua com as regras dela', 'service_
 select pg_temp.confere('--- FUSÍVEL DO SALÃO', true);
 
 delete from privado.envios_da_vitrine;
-select pg_temp.semear('agendamento', repeat('d', 64), 29);
-select pg_temp.aceita('o 30º agendamento pelo app na hora passa', 'service_role', null,
+select pg_temp.semear('agendamento', repeat('d', 64), 99);
+select pg_temp.aceita('o 100º agendamento pelo app na hora passa', 'service_role', null,
   pg_temp.agendar(pg_temp.lido('ip_a'), pg_temp.chave(), '00900000831', pg_temp.momento(23, '14:00')));
-select pg_temp.recusa('o 31º é recusado, de qualquer conexão', 'service_role', null,
+select pg_temp.recusa('o 101º é recusado, de qualquer conexão', 'service_role', null,
   pg_temp.agendar(pg_temp.lido('ip_b'), pg_temp.chave(), '00900000832', pg_temp.momento(23, '14:30')), 'agenda_movimentada');
 select pg_temp.recusa('... e também sem conexão conhecida', 'service_role', null,
   pg_temp.agendar(null, pg_temp.chave(), '00900000832', pg_temp.momento(23, '14:30')), 'agenda_movimentada');

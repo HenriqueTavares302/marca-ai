@@ -372,7 +372,7 @@ select pg_temp.confere('o aparelho desligado sai da lista',
   not exists (select 1 from privado.aparelhos_da_equipe a where a.endpoint = pg_temp.endpoint('ana-3')));
 
 select pg_temp.aceita('o cliente agenda para deixar um aviso na fila', 'service_role', null,
-  pg_temp.agendar(2, '00900000297', pg_temp.as_hora(pg_temp.dia_util(17), '14:00')));
+  pg_temp.agendar(2, '00900000297', pg_temp.as_hora(pg_temp.dia_util(19), '14:00')));
 select pg_temp.aceita('o dono entra no mesmo aparelho da profissional e liga', 'authenticated', 'a0000000-0000-4000-8000-000000000291',
   pg_temp.ligar('ana-4'));
 select pg_temp.confere('o aparelho passa para o dono sem levar os avisos da profissional',
@@ -412,10 +412,10 @@ select '00000000-0000-4000-8000-000000000001', a.id, 'Novo agendamento', 'Teste'
 from privado.aparelhos_da_equipe a, generate_series(1, 300)
 where a.endpoint = pg_temp.endpoint('ana-10');
 select pg_temp.aceita('o cliente agenda com a fila cheia', 'service_role', null,
-  pg_temp.agendar(2, '00900000298', pg_temp.as_hora(pg_temp.dia_util(17), '16:00')));
+  pg_temp.agendar(2, '00900000298', pg_temp.as_hora(pg_temp.dia_util(19), '16:00')));
 select pg_temp.confere('com 300 avisos na última hora o salão para de enfileirar, mas o agendamento vale',
   pg_temp.quantos_avisos(2) = 300
-  and exists (select 1 from public.agendamentos a where a.inicio = pg_temp.as_hora(pg_temp.dia_util(17), '16:00') and a.status = 'agendado'));
+  and exists (select 1 from public.agendamentos a where a.inicio = pg_temp.as_hora(pg_temp.dia_util(19), '16:00') and a.status = 'agendado'));
 select pg_temp.limpar_avisos();
 
 select pg_temp.recusa('a fila recusa link fora da agenda',

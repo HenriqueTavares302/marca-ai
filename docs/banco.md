@@ -100,7 +100,7 @@ Regras gerais:
 
 ## Scripts
 
-Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. A issue de origem fica entre parênteses. O `teste_45_prazo_de_30_minutos.sql` não tem script: confere o prazo de 30 minutos para cancelar e remarcar, que o banco já aceitava.
+Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. A issue de origem fica entre parênteses. O `teste_45_prazo_de_30_minutos.sql` não tem script: confere o prazo de 30 minutos para cancelar e remarcar, que o banco já aceitava. Por isso o script seguinte é o 46.
 
 | Script | O que faz |
 |---|---|
@@ -148,6 +148,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `42_avisos_dos_horarios` | O `horarios_livres` da vitrine passa a mandar `pausas` (no máximo 3 pedaços de bloqueio de 1 hora ou mais, já cortados no horário de trabalho, com a categoria e se começam no início ou vão até o fim do expediente; em "Sem preferência", só onde nenhum candidato atende), `candidatos` (só o número de profissionais que fazem os serviços) e `antecedencia` (só hoje, quando a antecedência esconde algum horário: o primeiro horário possível e os minutos). Nunca o texto da equipe, o horário real do bloqueio ou dados de agendamentos. A agenda da equipe não muda. |
 | `43_fechar_horarios` | Categoria `ocupado` no motivo para o cliente, usada pelo atalho **Fechar horários** da Agenda (até 20 horas): para a vitrine é só horário ocupado, sem pausa nem motivo, e as funções do 41 e do 42 a ignoram, então o dia nunca fica fechado por ela, só lotado. O gatilho `conferir_bloqueio` recusa bloqueio novo feito pela equipe (ou com início, fim ou profissional mudados) por cima de agendamento marcado (`tem_agendamento_no_periodo`), pegando antes a mesma trava da linha do salão do agendar da vitrine, e recusa bloqueio de mais de 365 dias e atalho de mais de 20 horas (`bloqueio_longo_demais`). |
 | `44_limite_de_agendamentos` | Agendamentos futuros por cliente pela vitrine: `salao.limite_de_agendamentos_futuros` (vazio = sem limite, o padrão de todos os salões; ou 1, 2, 3, 5 ou 10), escolhido só pelo dono e nunca enviado pela vitrine. `criar_agendamento` só conta os agendamentos futuros do celular quando há limite e recusa com `limite_de_agendamentos_N`. A verificação contra robôs, os limites por conexão e do salão, a remarcação e o balcão não mudam. |
+| `46_fusivel_de_100_por_hora` | O fusível do salão (`privado.conferir_limites_da_vitrine`, script 24) passa de 30 para 100 agendamentos pelo app por hora, contando os últimos 60 minutos (`agenda_movimentada`). A função é recriada igual, com as mesmas permissões (ninguém da API executa; só o `agendar_pela_vitrine` chama). Continuam iguais os 10 por hora por conexão, os limites da lista de espera, a verificação contra robôs, o limite de agendamentos futuros do 44 e o balcão, que não conta. |
 
 ## Fuso e datas
 
