@@ -314,6 +314,7 @@ function AgendarConfirmacao() {
       id: agendamento.id,
       inicio: agendamento.inicio,
       fim: agendamento.fim,
+      criadoEm: agendamento.criado_em,
       servicos: dados.resumo.itens.map((item) => item.nome),
       profissional: agendamento.profissional.nome,
       valor: valorFinal(agendamento),

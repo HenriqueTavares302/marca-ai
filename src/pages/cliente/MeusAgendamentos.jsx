@@ -58,6 +58,7 @@ import {
 } from '../../utils/agendamento.js'
 import { formatarDataLonga, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
+import { textoDoMarcadoEm } from '../../utils/marcadoEm.js'
 import { mensagemParaOSalao } from '../../utils/mensagens.js'
 import { mensagemDoErroDaAvaliacao, nomeDaNota, podeSerAvaliado } from '../../utils/avaliacao.js'
 import { caminho } from '../../lib/salao.js'
@@ -131,6 +132,7 @@ function PixAConfirmar({ agendamento }) {
 
 function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancelar, aoRemarcar }) {
   const quando = textoDoQuando(agendamento)
+  const marcadoEm = textoDoMarcadoEm(agendamento.criado_em)
   const servicos = nomesDosServicos(agendamento)
   const evento = {
     id: agendamento.id,
@@ -165,6 +167,7 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
         <span className="block">
           {quando.horas} · {formatarDuracao(agendamento.servicos.reduce((total, item) => total + item.duracao_min, 0))}
         </span>
+        {marcadoEm && <span className="mt-1 block text-texto-suave">{marcadoEm}</span>}
       </p>
       {agendamento.valor_a_combinar ? (
         <p>

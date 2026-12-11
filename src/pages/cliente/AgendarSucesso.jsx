@@ -9,6 +9,7 @@ import ConviteParaInstalar from '../../components/ConviteParaInstalar.jsx'
 import LembreteDoHorario from '../../components/LembreteDoHorario.jsx'
 import { buscarSalao } from '../../data/consultas.js'
 import { carregarUltimoAgendamento } from '../../utils/agendamento.js'
+import { textoDoMarcadoEm } from '../../utils/marcadoEm.js'
 import { formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
 import { mensagemDeQuemAgendou } from '../../utils/mensagens.js'
@@ -36,6 +37,7 @@ function AgendarSucesso() {
 
   const inicio = partesEmSaoPaulo(ultimo.inicio)
   const fim = partesEmSaoPaulo(ultimo.fim)
+  const marcadoEm = textoDoMarcadoEm(ultimo.criadoEm)
   const evento = salao && {
     id: ultimo.id,
     titulo: ultimo.servicos.join(' + ') + ' · ' + salao.nome,
@@ -75,6 +77,7 @@ function AgendarSucesso() {
             <span className="block">
               {inicio.hora} às {fim.hora}
             </span>
+            {marcadoEm && <span className="mt-1 block text-texto-suave">{marcadoEm}</span>}
           </span>
         </p>
         <p className="text-texto-suave">

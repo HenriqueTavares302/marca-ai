@@ -184,6 +184,7 @@ export function traduzirAgendamento(resposta, vitrine) {
     id: resposta.id,
     inicio: resposta.inicio,
     fim: resposta.fim,
+    criado_em: typeof resposta.criado_em === 'string' ? resposta.criado_em : null,
     status: resposta.status,
     valor_total: numeroOuNulo(resposta.valor_total),
     valor_combinado: numeroOuNulo(resposta.valor_combinado),

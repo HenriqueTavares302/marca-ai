@@ -94,6 +94,20 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Pedir avaliação pelo WhatsApp**: manda o link para o cliente dar a nota.
 - **Pix:** **Mostrar Pix** e **Marcar Pix como pago** (só o dono) quando o cliente escolheu pagar pelo app.
 
+## Horário do atendimento e "Marcado em"
+
+São duas informações diferentes:
+
+- **Horário do atendimento:** o dia e a hora em que o cliente vai ser atendido. Continua em destaque, como sempre, e é por ele que a Agenda, a Lista e o histórico ficam em ordem.
+- **Marcado em:** quando o agendamento foi feito, pelo cliente no app ou pela equipe no balcão, no horário de Brasília. Aparece embaixo do horário do atendimento, em letra mais discreta, sempre com as palavras "Marcado em".
+
+Exemplo: um cliente que marcou no dia 11 para ser atendido no dia 15 aparece com o dia 15 e a hora do atendimento em destaque e, embaixo, **Marcado em 11/12 às 14:32**.
+
+- **Na Agenda e na Lista**, os detalhes do atendimento mostram também de onde veio: **Marcado em 11/12 às 14:32 pelo app** (o cliente marcou pelo link do salão) ou **pelo balcão** (a equipe marcou, registrou ou repetiu).
+- **Remarcado em 12/12 às 09:10** aparece embaixo quando o horário do atendimento foi trocado, pelo cliente ou pela equipe. Só vale para remarcações feitas a partir desta versão.
+- **O cliente** vê só o **Marcado em** no cartão de Meus agendamentos e na tela de agendamento feito. Ele não vê "pelo app" nem "Remarcado em".
+- **Agendamentos antigos**, de antes desta versão, mostram só **Marcado em**, sem "pelo app" ou "pelo balcão", quando o app não tem como saber de onde vieram.
+
 ## Registrar um atendimento que já passou
 
 Esqueceu de marcar? Dá para registrar depois, até 30 dias atrás.

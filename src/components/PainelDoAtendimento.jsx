@@ -44,6 +44,7 @@ import { textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../utils/
 import { apenasDigitosDoCelular, formatarCelular } from '../utils/cliente.js'
 import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
 import { partesEmSaoPaulo } from '../utils/fuso.js'
+import { textoDoMarcadoEm, textoDoRemarcadoEm } from '../utils/marcadoEm.js'
 import { nomeDoItem, textoDoResultadoDaEdicao } from '../utils/edicao.js'
 import {
   mensagemDaEdicaoPelaEquipe,
@@ -137,9 +138,17 @@ function DetalheDoAtendimento({
   const editavel = podeEditar(agendamento)
   const confirmavel = Boolean(telefone) && podeRemarcar(agendamento)
   const proximos = useProximosDaSerie(agendamento, confirmavel)
+  const marcadoEm = textoDoMarcadoEm(agendamento.criado_em, agendamento.origem)
+  const remarcadoEm = textoDoRemarcadoEm(agendamento.remarcado_em)
 
   return (
     <div className="flex flex-col gap-4">
+      {(marcadoEm || remarcadoEm) && (
+        <div className="-mt-2 text-texto-suave">
+          {marcadoEm && <p>{marcadoEm}</p>}
+          {remarcadoEm && <p>{remarcadoEm}</p>}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ChipDeStatus valor={agendamento.status} />
         <span className="text-texto-suave">com {agendamento.profissional.nome}</span>
