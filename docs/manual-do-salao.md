@@ -18,8 +18,9 @@ Onde aparece **(só o dono)**, a profissional não vê aquele botão.
 - Cada linha é um horário. Os ocupados mostram o cliente e o serviço; os livres têm um **+**.
 - **‹** e **›** trocam o dia. **Hoje** volta para hoje. Tocar na data abre o **calendário do mês**, para ir a qualquer dia.
 - **Só eu / Todos** (só o dono, quando há mais de um profissional): ver só a sua agenda ou a de todos.
+- **Cores:** horário livre (inclusive o **Aberto para clientes**) fica em verde, com um ✓; horário fechado fica em vermelho, com um cadeado: **Fechado para clientes**, **Intervalo**, **Fechado pela agenda** e os bloqueios. Atendimentos e horários que já passaram continuam sem cor. O texto e o ícone sempre dizem o que é, então não é preciso enxergar a cor.
 - **Esconder horários livres** deixa na tela só os atendimentos.
-- **Fechado para clientes** (cinza, com um cadeado): horário fora do expediente, antes, depois ou no almoço. Só aparece quando o dono liga **Agenda da equipe** em Dados do salão. O cliente não vê esses horários; a equipe toca para marcar um encaixe.
+- **Fechado para clientes** (vermelho, com um cadeado): horário fora do expediente, antes, depois ou no almoço. Só aparece quando o dono liga **Agenda da equipe** em Dados do salão. O cliente não vê esses horários; a equipe toca para marcar um encaixe.
 - Horários que já passaram ficam apagados, escritos **passou** (ou **passou · fechado para clientes**, com o cadeado). Até 30 dias atrás eles têm um **+**: toque para registrar um atendimento que já aconteceu (veja abaixo). **Esconder horários livres** esconde também esses.
 - **Por dia / Lista**: a **Lista** mostra os atendimentos sem precisar ir dia por dia (veja **Agenda em lista**).
 - **3 atendimentos para concluir**: aparece quando algum atendimento dos últimos 30 dias já terminou e ninguém concluiu nem marcou falta. Toque para ver a lista e, em cada um, **Concluir** (o valor vem preenchido; sem valor, você digita) ou **Faltou**. O dono vê os de todos; o profissional, só os seus.

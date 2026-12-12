@@ -3,13 +3,12 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   CalendarClock,
   CalendarDays,
-  CalendarOff,
   ChartColumn,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
   ClipboardList,
   Clock,
-  Coffee,
   Eye,
   EyeOff,
   BellRing,
@@ -215,11 +214,12 @@ function LinhaLivre({ item, nomes, mostrarNomes, aoAbrir }) {
       onClick={() => aoAbrir(item)}
       aria-haspopup="dialog"
       aria-label={'Livre às ' + hora + (mostrarNomes ? ': ' + quem : '') + '. Agendar ou fechar'}
-      className="flex min-h-14 w-full items-center gap-4 rounded-2xl border-2 border-dashed border-texto-suave bg-superficie px-4 text-left"
+      className="flex min-h-14 w-full items-center gap-4 rounded-2xl border-2 border-livre-borda bg-livre-fundo px-4 text-left"
     >
       <span className="text-2xl font-semibold">{hora}</span>
-      <span className="min-w-0 flex-1 text-lg text-texto-suave">
-        {mostrarNomes ? (varios ? 'Livres: ' : 'Livre: ') + quem : 'Livre'}
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-lg text-livre">
+        <CircleCheck className="size-5 shrink-0" aria-hidden="true" />
+        <span className="min-w-0">{mostrarNomes ? (varios ? 'Livres: ' : 'Livre: ') + quem : 'Livre'}</span>
       </span>
       <Plus className="size-8 shrink-0 text-principal" aria-hidden="true" />
     </button>
@@ -235,11 +235,13 @@ function LinhaFechada({ item, nomes, mostrarNomes, aoAbrir }) {
       onClick={() => aoAbrir(item)}
       aria-haspopup="dialog"
       aria-label={'Fechado para clientes às ' + hora + (mostrarNomes ? ': ' + quem : '') + '. Encaixar ou fechar'}
-      className="flex min-h-12 w-full items-center gap-4 rounded-2xl border-2 border-borda bg-fundo px-4 text-left text-texto-suave"
+      className="flex min-h-12 w-full items-center gap-4 rounded-2xl border-2 border-fechado-borda bg-fechado-fundo px-4 text-left text-fechado"
     >
       <span className="text-xl font-semibold text-texto">{hora}</span>
-      <span className="min-w-0 flex-1">Fechado para clientes</span>
-      <Lock className="size-5 shrink-0" aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <Lock className="size-5 shrink-0" aria-hidden="true" />
+        <span className="min-w-0">Fechado para clientes</span>
+      </span>
     </button>
   )
 }
@@ -264,11 +266,11 @@ function LinhaAberta({ item, nomeDoProfissional, aoAbrir }) {
       type="button"
       onClick={() => aoAbrir(item)}
       aria-haspopup="dialog"
-      className="flex min-h-12 w-full items-center gap-2 rounded-2xl border-2 border-principal bg-superficie px-4 py-2 text-left text-lg text-texto"
+      className="flex min-h-12 w-full items-center gap-2 rounded-2xl border-2 border-livre-borda bg-livre-fundo px-4 py-2 text-left text-lg text-texto"
     >
-      <LockOpen className="size-5 shrink-0 text-principal" aria-hidden="true" />
+      <CircleCheck className="size-5 shrink-0 text-livre" aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="font-semibold">Aberto para clientes</span> · {horaDoAberto(item.aberto)}
+        <span className="font-semibold text-livre">Aberto para clientes</span> · {horaDoAberto(item.aberto)}
         {quem}
       </span>
       <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
@@ -334,6 +336,8 @@ function LinhaQuePassou({ item, data, podeRegistrar, nomes, mostrarNomes, aoEsco
   )
 }
 
+const classesDoFechado = 'flex min-h-12 items-center gap-2 rounded-2xl border-2 border-fechado-borda bg-fechado-fundo px-4 text-lg text-texto'
+
 function ItemSimples({ item, nomeDoProfissional, aoAbrir, aoAbrirIntervalo = null }) {
   const horario = item.diaInteiro ? 'Dia inteiro' : formatarMinutos(item.inicio) + ' às ' + formatarMinutos(item.fim)
   const quem = nomeDoProfissional ? ' · ' + nomeDoProfissional : ''
@@ -343,15 +347,11 @@ function ItemSimples({ item, nomeDoProfissional, aoAbrir, aoAbrirIntervalo = nul
         type="button"
         onClick={() => aoAbrir(item)}
         aria-haspopup="dialog"
-        className="flex min-h-12 w-full items-center gap-2 rounded-2xl bg-borda px-4 py-2 text-left text-lg text-texto"
+        className={classesDoFechado + ' w-full py-2 text-left'}
       >
-        {item.atalho ? (
-          <Lock className="size-5 shrink-0" aria-hidden="true" />
-        ) : (
-          <CalendarOff className="size-5 shrink-0" aria-hidden="true" />
-        )}
+        <Lock className="size-5 shrink-0 text-fechado" aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="font-semibold">{nomeDoBloqueio(item)}</span> · {horario}
+          <span className="font-semibold text-fechado">{nomeDoBloqueio(item)}</span> · {horario}
           {quem}
         </span>
         <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
@@ -364,11 +364,11 @@ function ItemSimples({ item, nomeDoProfissional, aoAbrir, aoAbrirIntervalo = nul
         type="button"
         onClick={() => aoAbrirIntervalo(item)}
         aria-haspopup="dialog"
-        className="flex min-h-12 w-full items-center gap-2 rounded-2xl bg-borda px-4 py-2 text-left text-lg text-texto"
+        className={classesDoFechado + ' w-full py-2 text-left'}
       >
-        <Coffee className="size-5 shrink-0" aria-hidden="true" />
+        <Lock className="size-5 shrink-0 text-fechado" aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="font-semibold">{item.motivo}</span> · {horario}
+          <span className="font-semibold text-fechado">{item.motivo}</span> · {horario}
           {quem}
         </span>
         <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
@@ -376,10 +376,10 @@ function ItemSimples({ item, nomeDoProfissional, aoAbrir, aoAbrirIntervalo = nul
     )
   }
   return (
-    <p className="flex min-h-12 items-center gap-2 rounded-2xl bg-borda px-4 text-lg text-texto">
-      <Coffee className="size-5 shrink-0" aria-hidden="true" />
+    <p className={classesDoFechado}>
+      <Lock className="size-5 shrink-0 text-fechado" aria-hidden="true" />
       <span>
-        <span className="font-semibold">{item.motivo}</span> · {horario}
+        <span className="font-semibold text-fechado">{item.motivo}</span> · {horario}
         {quem}
       </span>
     </p>
