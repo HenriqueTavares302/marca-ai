@@ -165,8 +165,10 @@ function ConteudoDoAtendimento({ item, dia, ehHoje, mostrarProfissional, aoAbrir
 
   return (
     <button type="button" onClick={aoAbrir} aria-current={selecionado ? 'true' : undefined} className={`flex w-full flex-col gap-1 p-3 text-left ${classes}`}>
-      <span className="text-[1.75rem] leading-tight font-semibold">
-        {formatarMinutos(item.inicio)} às {formatarMinutos(item.fim)}
+      <span className="flex flex-col">
+        <span className="text-[1.75rem] leading-tight font-semibold">{formatarMinutos(item.inicio)}</span>
+        <span className="sr-only">, </span>
+        <span className="text-lg text-texto-suave">até {formatarMinutos(item.fim)}</span>
       </span>
       <span className="flex items-start justify-between gap-2">
         <span className="text-[1.375rem] leading-tight font-semibold">{agendamento.cliente.nome}</span>
@@ -269,9 +271,13 @@ function LinhaAberta({ item, nomeDoProfissional, aoAbrir }) {
       className="flex min-h-12 w-full items-center gap-2 rounded-2xl border-2 border-livre-borda bg-livre-fundo px-4 py-2 text-left text-lg text-texto"
     >
       <CircleCheck className="size-5 shrink-0 text-livre" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="font-semibold text-livre">Aberto para clientes</span> · {horaDoAberto(item.aberto)}
-        {quem}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-semibold text-livre">Aberto para clientes</span>
+        <span className="sr-only"> · </span>
+        <span>
+          {horaDoAberto(item.aberto)}
+          {quem}
+        </span>
       </span>
       <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
     </button>
@@ -285,27 +291,34 @@ function nomeDoBloqueio(item) {
 
 function LinhaQuePassou({ item, data, podeRegistrar, nomes, mostrarNomes, aoEscolherProfissional }) {
   const hora = formatarMinutos(item.inicio)
-  const texto = item.fechado ? 'passou · fechado para clientes' : 'passou'
+  const texto = item.fechado ? 'Fechado · passou' : 'Passou'
+  const textoLido = item.fechado ? 'passou, fechado para clientes' : 'passou'
+  const corDoFechado = 'rounded-2xl border-2 border-fechado-borda bg-fechado-fundo px-4 text-texto'
+  const textoDaLinha = (
+    <span className="flex min-w-0 flex-1 items-center gap-2 text-fechado">
+      <Lock className="size-5 shrink-0" aria-hidden="true" />
+      <span className="min-w-0">{texto}</span>
+    </span>
+  )
   if (!podeRegistrar) {
     return (
-      <p className="flex min-h-14 items-center gap-4 rounded-2xl border-2 border-dashed border-borda bg-fundo px-4 text-texto-suave">
+      <p className={'flex min-h-14 items-center gap-3 ' + corDoFechado}>
         <span className="text-2xl font-semibold">{hora}</span>
-        <span className="sr-only">,</span>
-        <span className="min-w-0 flex-1 text-lg">{texto}</span>
-        {item.fechado && <Lock className="size-5 shrink-0" aria-hidden="true" />}
+        <span className="sr-only">, {textoLido}</span>
+        <span aria-hidden="true" className="flex min-w-0 flex-1">
+          {textoDaLinha}
+        </span>
       </p>
     )
   }
 
   const quem = item.profissionalIds.map((id) => nomes[id]).join(', ')
   const varios = item.profissionalIds.length > 1
-  const classes =
-    'flex min-h-14 w-full items-center gap-4 rounded-2xl border-2 border-dashed border-texto-suave bg-fundo px-4 text-left text-texto-suave'
+  const classes = 'flex min-h-14 w-full items-center gap-3 text-left ' + corDoFechado
   const conteudo = (
     <>
       <span className="text-2xl font-semibold">{hora}</span>
-      <span className="min-w-0 flex-1 text-lg">{texto}</span>
-      {item.fechado && <Lock className="size-5 shrink-0" aria-hidden="true" />}
+      {textoDaLinha}
       <Plus className="size-7 shrink-0 text-principal" aria-hidden="true" />
     </>
   )
@@ -350,9 +363,13 @@ function ItemSimples({ item, nomeDoProfissional, aoAbrir, aoAbrirIntervalo = nul
         className={classesDoFechado + ' w-full py-2 text-left'}
       >
         <Lock className="size-5 shrink-0 text-fechado" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="font-semibold text-fechado">{nomeDoBloqueio(item)}</span> · {horario}
-          {quem}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold text-fechado">{nomeDoBloqueio(item)}</span>
+          <span className="sr-only"> · </span>
+          <span>
+            {horario}
+            {quem}
+          </span>
         </span>
         <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
       </button>
@@ -367,20 +384,28 @@ function ItemSimples({ item, nomeDoProfissional, aoAbrir, aoAbrirIntervalo = nul
         className={classesDoFechado + ' w-full py-2 text-left'}
       >
         <Lock className="size-5 shrink-0 text-fechado" aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="font-semibold text-fechado">{item.motivo}</span> · {horario}
-          {quem}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold text-fechado">{item.motivo}</span>
+          <span className="sr-only"> · </span>
+          <span>
+            {horario}
+            {quem}
+          </span>
         </span>
         <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
       </button>
     )
   }
   return (
-    <p className={classesDoFechado}>
+    <p className={classesDoFechado + ' py-2'}>
       <Lock className="size-5 shrink-0 text-fechado" aria-hidden="true" />
-      <span>
-        <span className="font-semibold text-fechado">{item.motivo}</span> · {horario}
-        {quem}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-semibold text-fechado">{item.motivo}</span>
+        <span className="sr-only"> · </span>
+        <span>
+          {horario}
+          {quem}
+        </span>
       </span>
     </p>
   )
