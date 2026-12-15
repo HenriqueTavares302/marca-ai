@@ -4,6 +4,7 @@ import { processarAvisosDosClientes } from './avisosDoCliente.js'
 import { processarEsperas } from './espera.js'
 import { limparArquivosSoltos } from './galeria.js'
 import { conferirSegredo, processarLembretes } from './lembretes.js'
+import { autorizarPedido } from './assinatura.js'
 
 function chaveSecreta() {
   try {
@@ -18,6 +19,7 @@ function chaveSecreta() {
 const enderecoDoBanco = Deno.env.get('SUPABASE_URL')
 const chaveDoServidor = chaveSecreta()
 const segredo = Deno.env.get('LEMBRETES_SEGREDO')
+const chaveDosLembretes = Deno.env.get('LEMBRETES_CHAVE')
 const vapidPublica = Deno.env.get('VAPID_CHAVE_PUBLICA')
 const vapidPrivada = Deno.env.get('VAPID_CHAVE_PRIVADA')
 const enderecoDoApp = 'https://marca-ai-nine.vercel.app'
@@ -71,15 +73,19 @@ async function avisarClientes() {
   }
 }
 
-async function soAvisosDaEquipe(pedido) {
+function soAvisosDaEquipe(bytes) {
   try {
-    const texto = await pedido.text()
-    if (texto.length > 100) return false
-    const corpo = JSON.parse(texto)
+    if (bytes.length > 100) return false
+    const corpo = JSON.parse(new TextDecoder().decode(bytes))
     return corpo !== null && corpo.avisos === true
   } catch {
     return false
   }
+}
+
+async function usarNonce(nonce) {
+  if (!enderecoDoBanco || !chaveDoServidor) throw new Error('configuracao_incompleta')
+  return (await chamar('usar_nonce_dos_lembretes', { p_nonce: nonce })) === true
 }
 
 async function limparGaleria() {
@@ -106,13 +112,24 @@ async function enviar(lembrete, conteudo, validade) {
 
 Deno.serve(async (pedido) => {
   if (pedido.method !== 'POST') return new Response(null, { status: 405 })
-  if (!conferirSegredo(pedido.headers.get('x-segredo-dos-lembretes'), segredo)) return new Response(null, { status: 401 })
+  const corpo = new Uint8Array(await pedido.arrayBuffer())
+  const autorizacao = await autorizarPedido({
+    cabecalhos: pedido.headers,
+    corpo,
+    chave: chaveDosLembretes,
+    agora: Math.floor(Date.now() / 1000),
+    usarNonce,
+  })
+  if (autorizacao === 'erro') return new Response(null, { status: 503 })
+  if (autorizacao !== 'ok' && !conferirSegredo(pedido.headers.get('x-segredo-dos-lembretes'), segredo)) {
+    return new Response(null, { status: 401 })
+  }
   if (!enderecoDoBanco || !chaveDoServidor || !vapidPublica || !vapidPrivada) {
     return Response.json({ erro: 'configuracao_incompleta' }, { status: 500 })
   }
   try {
     webpush.setVapidDetails(enderecoDoApp, vapidPublica, vapidPrivada)
-    if (await soAvisosDaEquipe(pedido)) return Response.json({ equipe: await avisarEquipe(), clientes: await avisarClientes() })
+    if (soAvisosDaEquipe(corpo)) return Response.json({ equipe: await avisarEquipe(), clientes: await avisarClientes() })
     const lembretes = await processarLembretes({ chamar, enviar })
     return Response.json({
       ...lembretes,

@@ -28,10 +28,11 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `09_tempo_real.sql` | Sempre. Antes, em **Realtime → Settings**, desligue "Allow public access". |
 | `10` e `11` | **Não rodar num projeto novo.** Foram a troca única dos dados de exemplo pelos dados reais do primeiro salão. |
 | `12` a `16` | Sempre. |
-| `17_agendar_lembretes.sql` | Depois de publicar a função `lembretes` (item 4), ligar as extensões `pg_cron` e `pg_net` (**Database → Extensions**) e criar no **Vault** os segredos `lembretes_url` (endereço da função) e `lembretes_segredo` (32 letras ou mais, o mesmo valor do secret `LEMBRETES_SEGREDO`). |
+| `17_agendar_lembretes.sql` | Depois de publicar a função `lembretes` (item 4), ligar as extensões `pg_cron` e `pg_net` (**Database → Extensions**) e criar no **Vault** os segredos `lembretes_url` (endereço da função) e `lembretes_chave` (o mesmo valor do secret `LEMBRETES_CHAVE`; gere com `node scripts/gerar-chave-dos-lembretes.mjs producao` ou `teste`, uma chave diferente em cada projeto, e cole só nos dois painéis). O cron chama uma função do `52`: a rodada de 10 minutos só sai depois dele. |
 | `18` | Sempre. |
 | `19_galeria.sql` | Antes, crie em **Storage** o bucket `galeria`: público, até 1 MB por arquivo, só `image/webp` e `image/jpeg`. |
-| `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17`; sem eles, os agendamentos funcionam e os avisos não saem. |
+| `52_assinatura_dos_lembretes.sql` | Sempre, depois do `51`. Assina os pedidos para a função `lembretes` com a `lembretes_chave`, sem segredo na fila do `pg_net`. |
+| `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
 
@@ -53,7 +54,7 @@ São quatro, em `supabase/functions/`:
 | `agendar` | Agendamento e lista de espera da vitrine, com a verificação contra robôs. |
 | `convidar` | Convite da equipe pelo app. |
 | `conta` | Apagar a conta do cliente. |
-| `lembretes` | Notificações de lembrete e de vaga na lista de espera, avisos para a equipe e limpeza de fotos soltas. Chamada a cada 10 minutos pelo `pg_cron` e, desde o script 29, pelo banco logo depois que um cliente agenda, remarca ou cancela (com os mesmos `lembretes_url` e `lembretes_segredo` do Vault). Desde o script 37, também avisa a equipe quando alguém entra na lista de espera e avisa o cliente com lembrete ligado quando a equipe remarca ou cancela; publique a função de novo depois de rodar o 37. |
+| `lembretes` | Notificações de lembrete e de vaga na lista de espera, avisos para a equipe e limpeza de fotos soltas. Chamada a cada 10 minutos pelo `pg_cron` e, desde o script 29, pelo banco logo depois que um cliente agenda, remarca ou cancela (com o `lembretes_url` do Vault e, desde o script 52, pedidos assinados com a `lembretes_chave`, que valem 5 minutos e uma vez só). Desde o script 37, também avisa a equipe quando alguém entra na lista de espera e avisa o cliente com lembrete ligado quando a equipe remarca ou cancela; publique a função de novo depois de rodar o 37. |
 
 Publique cada uma com:
 
@@ -68,7 +69,7 @@ Secrets (em **Edge Functions → Secrets**, nunca no repositório):
 | Secret | Usado por |
 |---|---|
 | `TURNSTILE_SEGREDO` | `agendar` (secret key do Turnstile) |
-| `LEMBRETES_SEGREDO` | `lembretes` (o mesmo valor do `lembretes_segredo` do Vault) |
+| `LEMBRETES_CHAVE` | `lembretes` (o mesmo valor da `lembretes_chave` do Vault; desde o script 52, no lugar do antigo `LEMBRETES_SEGREDO`) |
 | `VAPID_CHAVE_PUBLICA` e `VAPID_CHAVE_PRIVADA` | `lembretes` (par de chaves das notificações; a pública também vai no `VITE_VAPID_PUBLIC_KEY`) |
 | `TURNSTILE_MODO_TESTE=sim` | **Só no projeto de teste**, para aceitar as chaves de teste da Cloudflare. Nunca na produção. |
 

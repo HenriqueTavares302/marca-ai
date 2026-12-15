@@ -121,7 +121,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `14_balcao_so_com_nome` | Agendar pelo balcão só com o nome (#57). |
 | `15_pix` | Pix direto para a chave do salão (#31). |
 | `16_lembretes` | Lembretes por notificação (#32). |
-| `17_agendar_lembretes` | Chama a função `lembretes` a cada 10 minutos (#32). |
+| `17_agendar_lembretes` | Chama a função `lembretes` a cada 10 minutos (#32), desde a v1.26.0 pelo `privado.pedir_lembretes` do 52. |
 | `18_ficha_do_atendimento` | Ficha do atendimento (#33). |
 | `19_galeria` | Galeria de trabalhos e regras do Storage (#34). |
 | `20_lista_de_espera` | Lista de espera (#35). |
@@ -156,6 +156,7 @@ Cada script tem o teste de mesmo número (`teste_NN_*.sql`), quando ele existe. 
 | `50_usuario_backup_restrito` | Parte 1 da restrição do `backup_leitura` do 06: `select` em `public` e `privado`, com as tabelas e sequências novas desses dois esquemas liberadas sozinhas (privilégios padrão do `postgres`), e a função `privado.logins_para_o_backup()` (security definer, só o `backup_leitura` executa), que devolve `auth.users` e `auth.identities` em JSON, com os códigos pendentes (confirmação, nova senha, troca de e-mail ou celular, reautenticação) vazios. O Supabase não deixa repassar a entrada no esquema `auth`, por isso os logins saem pela função. Mantém o `pg_read_all_data`, para o backup não quebrar enquanto a rotina nova não está no ar. Para antes de mudar qualquer coisa se o usuário não existir ou se a função não devolver todos os logins. |
 | `50b_usuario_backup_sem_leitura_total` | Parte 2: tira o `pg_read_all_data` do `backup_leitura` e limita a 2 conexões. Rodar só depois de a rotina de backup que usa a função do 50 dar certo; para sem mudar nada se o 50 não rodou. Depois dele, sessões, tokens, Vault, `cron`, `storage`, `realtime` e o próprio esquema `auth` ficam sem acesso. Volta atrás: `grant pg_read_all_data to backup_leitura;`. |
 | `51_revisao_de_seguranca` | Revisão de segurança, num bloco só (não roda de novo). A média da vitrine conta só avaliações de atendimentos concluídos pela equipe. Fusível: o 100º agendamento da hora avisa os donos no celular, no máximo a cada 6 horas (`privado.avisos_do_fusivel`), e `aviso_do_fusivel()` mostra o aviso ao dono por 24 horas. A lista de espera ganha o limite de 50 entradas por hora no salão (`lista_movimentada`). `esperar_pela_vitrine` recebe os códigos do aparelho e recusa com `ja_na_lista` o celular que já está na lista do dia por outro aparelho. Balcão: o profissional que agenda um cliente que não via gera um aviso para os donos, uma vez por cliente e profissional (`privado.clientes_avisados_do_balcao`). `remover_dados_do_cliente` apaga também as observações dos agendamentos. `ligar_avisos_da_equipe` não deixa tomar o aparelho de outra pessoa com chaves diferentes. `convite_preparar` aceita o e-mail de uma conta que nunca foi usada (`conta_sem_uso`). |
+| `52_assinatura_dos_lembretes` | Os pedidos do banco para a função `lembretes` (cron e avisos) vão assinados com a `lembretes_chave` do Vault: horário, nonce e HMAC-SHA256 do corpo, que valem 5 minutos e uma vez só (`usar_nonce_dos_lembretes`, só `service_role`; nonces em `privado.nonces_dos_lembretes`, apagados depois de 1 hora). Nenhum segredo passa mais pela fila do `pg_net`. |
 
 ## Fuso e datas
 
