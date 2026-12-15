@@ -463,11 +463,11 @@ select pg_temp.confere('RLS ligado e ninguém da API lê a tabela de envios',
   and not has_table_privilege('service_role', 'privado.envios_da_vitrine', 'select, insert, update, delete'));
 select pg_temp.confere('agendar e esperar pela vitrine só para a service_role',
   has_function_privilege('service_role', 'public.agendar_pela_vitrine(text, text, text, jsonb, bigint, timestamptz, text, text, text, text)', 'execute')
-  and has_function_privilege('service_role', 'public.esperar_pela_vitrine(text, text, jsonb, bigint, date, text, text, text, text, text, text)', 'execute')
+  and has_function_privilege('service_role', 'public.esperar_pela_vitrine(text, text, jsonb, bigint, date, text, text, text, text, text, text, text[])', 'execute')
   and has_function_privilege('service_role', 'public.criar_agendamento(text, jsonb, bigint, timestamptz, text, text, text, text)', 'execute')
   and has_function_privilege('service_role', 'public.entrar_na_lista_de_espera(text, jsonb, bigint, date, text, text, text, text, text, text)', 'execute')
   and not has_function_privilege('anon', 'public.agendar_pela_vitrine(text, text, text, jsonb, bigint, timestamptz, text, text, text, text)', 'execute')
-  and not has_function_privilege('authenticated', 'public.esperar_pela_vitrine(text, text, jsonb, bigint, date, text, text, text, text, text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.esperar_pela_vitrine(text, text, jsonb, bigint, date, text, text, text, text, text, text, text[])', 'execute')
   and not has_function_privilege('anon', 'public.criar_agendamento(text, jsonb, bigint, timestamptz, text, text, text, text)', 'execute')
   and not has_function_privilege('authenticated', 'public.criar_agendamento(text, jsonb, bigint, timestamptz, text, text, text, text)', 'execute')
   and not has_function_privilege('anon', 'public.entrar_na_lista_de_espera(text, jsonb, bigint, date, text, text, text, text, text, text)', 'execute')

@@ -39,6 +39,7 @@ import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
 import HoraDeVoltar from '../../components/HoraDeVoltar.jsx'
 import LembretesDeAmanha from '../../components/LembretesDeAmanha.jsx'
 import PrimeirosPassos from '../../components/PrimeirosPassos.jsx'
+import AvisoDoFusivel from '../../components/AvisoDoFusivel.jsx'
 import ListaDeEsperaDoDia from '../../components/ListaDeEsperaDoDia.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
@@ -776,6 +777,7 @@ function AgendaDoDia({ topo }) {
         </div>
       </div>
 
+      {papelLogado() === 'dono' && <AvisoDoFusivel />}
       {papelLogado() === 'dono' && <PrimeirosPassos />}
 
       <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-6">

@@ -27,10 +27,11 @@ function idValido(valor) {
 async function convidar({ quemPede, profissionalId, email, chamar, auth }) {
   const preparo = await chamar('convite_preparar', { p_quem_pede: quemPede, p_profissional_id: profissionalId, p_email: email })
   if (preparo.erro) return erro(400, preparo.erro)
-  const { convite, conta_antiga: contaAntiga } = preparo.dados
+  const { convite, conta_antiga: contaAntiga, conta_sem_uso: contaSemUso } = preparo.dados
 
-  if (contaAntiga) {
-    const apagou = await auth.apagarConta(contaAntiga)
+  for (const conta of [contaAntiga, contaSemUso]) {
+    if (!conta) continue
+    const apagou = await auth.apagarConta(conta)
     if (!apagou) {
       await chamar('convite_desfazer', { p_convite_id: convite })
       return erro(502, 'falha_no_envio')

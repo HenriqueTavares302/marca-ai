@@ -708,6 +708,56 @@ select pg_temp.confere('--- PERMISSÕES', true);
 select pg_temp.confere('anon não tem permissão em nenhuma tabela',
   (select bool_and(not has_table_privilege('anon', c.oid, 'select, insert, update, delete'))
    from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'));
+select pg_temp.confere('anon não tem permissão em nenhuma coluna do public e do privado',
+  (select bool_and(not has_any_column_privilege('anon', c.oid, 'select, insert, update, references'))
+   from pg_class c where c.relnamespace in ('public'::regnamespace, 'privado'::regnamespace) and c.relkind in ('r', 'p', 'v', 'm', 'f')));
+select pg_temp.confere('authenticated não tem permissão em nenhuma coluna do privado',
+  (select bool_and(not has_any_column_privilege('authenticated', c.oid, 'select, insert, update, references'))
+   from pg_class c where c.relnamespace = 'privado'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')));
+select pg_temp.confere('authenticated lê todas as colunas do public, menos o codigo_hash dos agendamentos',
+  (select string_agg(c.relname || '.' || a.attname, ',' order by c.relname, a.attname)
+   from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+     and not has_column_privilege('authenticated', c.oid, a.attname, 'select'))
+  = 'agendamentos.codigo_hash'
+  and not has_column_privilege('authenticated', 'public.agendamentos', 'codigo_hash', 'select'));
+select pg_temp.confere('authenticated não grava as colunas sensíveis',
+  not has_column_privilege('authenticated', 'public.profissionais', 'user_id', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.profissionais', 'salao_id', 'update')
+  and not has_column_privilege('authenticated', 'public.clientes', 'user_id', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.clientes', 'salao_id', 'update')
+  and not has_column_privilege('authenticated', 'public.clientes', 'criado_por_profissional_id', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.clientes', 'removido_em', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.clientes', 'sem_retorno_em', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.salao', 'id', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.salao', 'slug', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.salao', 'foto_capa_url', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.salao', 'pix_ativo', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.salao', 'pix_chave', 'insert, update')
+  and not has_column_privilege('authenticated', 'public.salao', 'concluir_sozinho_desde', 'insert, update')
+  and not has_any_column_privilege('authenticated', 'public.agendamentos', 'insert, update')
+  and not has_any_column_privilege('authenticated', 'public.agendamento_servicos', 'insert, update'));
+select pg_temp.confere('authenticated grava só estas colunas',
+  (select string_agg(c.relname || ':' || x.cols, ' ' order by c.relname) from pg_class c
+   cross join lateral (
+     select string_agg(a.attname || '(' || concat_ws('', case when has_column_privilege('authenticated', c.oid, a.attname, 'insert') then 'i' end,
+       case when has_column_privilege('authenticated', c.oid, a.attname, 'update') then 'u' end) || ')', ',' order by a.attname) as cols
+     from pg_attribute a
+     where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+       and has_column_privilege('authenticated', c.oid, a.attname, 'insert, update')
+   ) x
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and x.cols is not null)
+  = 'bloqueios:fim(iu),id(iu),inicio(iu),motivo(iu),motivo_para_cliente(iu),profissional_id(iu),salao_id(iu)'
+    || ' categorias:id(iu),nome(iu),ordem(iu),salao_id(iu)'
+    || ' clientes:aniversario_dia(iu),aniversario_mes(iu),email(iu),nome(iu),observacoes(iu),salao_id(i),telefone(iu)'
+    || ' horarios_especiais:criado_em(iu),data(iu),fim(iu),id(iu),inicio(iu),profissional_id(iu),salao_id(iu)'
+    || ' horarios_trabalho:dia_semana(iu),fim(iu),id(iu),inicio(iu),profissional_id(iu),salao_id(iu)'
+    || ' profissionais:ativo(iu),foto_url(iu),nome(iu),papel(iu),salao_id(i),telefone(iu)'
+    || ' profissional_servicos:preco(iu),profissional_id(iu),salao_id(iu),servico_id(iu)'
+    || ' profissional_variacoes:preco(iu),profissional_id(iu),salao_id(iu),variacao_id(iu)'
+    || ' salao:agenda_ate(u),agenda_desde(u),antecedencia_minima_minutos(u),avisar_dono_de_todos(u),cancelamento_minimo_minutos(u),concluir_sozinho(u),descricao(u),endereco(u),intervalo_minutos(u),limite_de_agendamentos_futuros(u),mostrar_avaliacoes(u),nome(u),oferecer_lista_de_espera(u),prazo_para_agendar_dias(u),telefone(u),whatsapp(u)'
+    || ' servico_variacoes:ativa(iu),duracao_min(iu),id(iu),nome(iu),ordem(iu),preco(iu),salao_id(iu),servico_id(iu)'
+    || ' servicos:ativo(iu),categoria_id(iu),criado_em(iu),descricao(iu),duracao_min(iu),foto_url(iu),id(iu),nome(iu),ordem(iu),preco(iu),retorno_dias(iu),salao_id(iu),tipo_preco(iu)');
 select pg_temp.confere('anon executa só as 6 funções do cliente (agendar só pela Edge Function)',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p
    where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')
@@ -733,7 +783,7 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'salvar_comissao_do_profissional', 'comissoes_do_periodo', 'pagar_comissao', 'desfazer_pagamento_de_comissao',
          'previa_da_edicao', 'editar_agendamento', 'resumo_dos_clientes', 'servicos_usados', 'atendimentos_para_concluir',
          'salao_registrar_atendimento', 'salao_horarios_passados', 'agenda_em_lista',
-         'abrir_horario', 'fechar_horario_aberto')
+         'abrir_horario', 'fechar_horario_aberto', 'aviso_do_fusivel')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -752,7 +802,7 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
        'despesa_dos_dados', 'lancar_despesas_fixas', 'registrar_comissao', 'gravar_comissao', 'itens_da_edicao', 'clientes_que_vejo',
        'avisar_equipe_da_espera', 'avisar_cliente_da_mudanca', 'quando_para_o_cliente', 'texto_do_aviso_do_cliente',
        'prazo_para_concluir', 'valor_para_concluir', 'concluir_atendimentos_sozinho', 'criar_pelo_balcao', 'conferir_bloqueio',
-       'logins_para_o_backup'))
+       'logins_para_o_backup', 'avisar_fusivel', 'avisar_dono_do_balcao', 'conta_sem_uso'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

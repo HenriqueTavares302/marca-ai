@@ -586,6 +586,7 @@ function AgendarHorario() {
           nomeDoProfissional={dados.profissionalId ? 'Com ' + dados.nomeDoProfissional : 'Sem preferência de profissional'}
           profissionalId={dados.profissionalId}
           itens={dados.itens}
+          whatsapp={dados.whatsappDoSalao}
           aoFechar={() => setEsperando(false)}
         />
       )}

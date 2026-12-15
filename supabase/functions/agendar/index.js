@@ -74,7 +74,7 @@ Deno.serve(async (pedido) => {
   let corpo = null
   try {
     const texto = await pedido.text()
-    if (texto.length > 4000) return responder(400, { erro: 'pedido_invalido' })
+    if (texto.length > 8000) return responder(400, { erro: 'pedido_invalido' })
     corpo = JSON.parse(texto)
   } catch {
     return responder(400, { erro: 'pedido_invalido' })

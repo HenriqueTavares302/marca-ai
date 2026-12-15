@@ -309,7 +309,8 @@ O celular avisa quando um cliente **agenda, remarca, cancela ou entra na lista d
 - **Avisos de todos os profissionais** (só o dono): ligado, o dono recebe também os avisos da equipe, com o nome de quem atende.
 - **O que o aviso diz:** só o tipo, o serviço, o dia e a hora, por exemplo **Novo agendamento: Corte masculino · sáb 12/12 10:00** ou **Cancelado: Corte masculino · sáb 12/12 10:00**. O nome e o celular do cliente nunca aparecem, porque o aviso fica na tela bloqueada. Tocar no aviso abre a Agenda naquele dia.
 - **Lista de espera:** o aviso **Lista de espera: qui 10/12 · Corte masculino · com Ana** vai para o profissional escolhido ou, sem preferência, para quem faz os serviços pedidos (e para o dono com **Avisos de todos os profissionais**). Tocar abre a Agenda do dia com a lista de espera aberta. Entrar de novo no mesmo dia ou sair da lista não avisa.
-- O que a equipe faz pelo balcão (agendar, cancelar, concluir) **não** gera aviso.
+- O que a equipe faz pelo balcão (agendar, cancelar, concluir) **não** gera aviso, com uma exceção para o dono: quando um profissional marca pelo balcão um cliente que já era do salão e que ele não atendia, o dono recebe **Cliente de outro profissional**, porque a partir daí esse profissional vê a ficha do cliente. Chega uma vez só para cada cliente e profissional.
+- **Muitos agendamentos pela vitrine** (só o dono): chega quando o salão recebe 100 agendamentos pelo app em uma hora e o app passa a recusar novos pedidos. No máximo um aviso a cada 6 horas.
 - Profissional desativado ou que perdeu o acesso para de receber na hora.
 - **No iPhone:** os avisos só chegam com o app **instalado na tela de início** (iOS 16.4 ou mais novo). Instale pelo Safari (passos em **Como o cliente instala no iPhone**), abra pelo ícone novo, entre e só então ligue os avisos. No Android, funciona pelo Chrome ou pelo app instalado.
 
@@ -413,7 +414,9 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 |---|---|
 | "Sem conexão" | Confira a internet e toque em **Tentar de novo**. |
 | O app pede para entrar de novo | A sessão venceu: entre com e-mail e senha. |
-| O cliente vê "O salão recebeu muitos agendamentos agora" | O app aceita até 100 agendamentos pela vitrine por hora no salão inteiro, contando os últimos 60 minutos. Peça para ele tentar de novo em alguns minutos ou marque pelo balcão, que não conta nesse limite. |
+| O cliente vê "O salão recebeu muitos agendamentos agora" | O app aceita até 100 agendamentos pela vitrine por hora no salão inteiro, contando os últimos 60 minutos. Peça para ele tentar de novo em alguns minutos ou marque pelo balcão, que não conta nesse limite. Quando isso acontece, o dono recebe o aviso **Muitos agendamentos pela vitrine** no celular e vê o mesmo aviso no topo da Agenda por 24 horas (some ao tocar em **Entendi**). Confira os agendamentos do dia e cancele os que não forem de clientes de verdade. |
+| O cliente vê "Este celular já está na lista desse dia" | O celular já entrou na lista de espera desse dia por outro aparelho. Do mesmo aparelho, o cliente consegue mudar o pedido; de outro, ele fala com o salão pelo WhatsApp. |
+| O cliente vê "A lista de espera recebeu muitos pedidos agora" | O app aceita até 50 entradas na lista de espera por hora no salão inteiro. Peça para ele tentar mais tarde. |
 | O cliente vê "Foram feitos muitos pedidos desta conexão na última hora" | O app aceita até 50 agendamentos e 10 entradas na lista de espera por hora vindos da mesma internet (o Wi-Fi da casa ou os dados do celular). Peça para ele tentar mais tarde ou por outra internet, ou marque pelo balcão, que não conta nesse limite. |
 | O cliente não acha horário | Confira os horários de trabalho, as folgas e o prazo de antecedência em Dados do salão. |
 | O cliente não consegue marcar um dia mais distante | Em **Dados do salão**, veja **Até quando o cliente pode marcar** (de 1 semana a 1 ano). Pelo balcão, o salão marca até 1 ano à frente. |

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BellRing, CalendarCheck, Hourglass, ShieldCheck } from 'lucide-react'
+import { BellRing, CalendarCheck, Hourglass, MessageCircle, ShieldCheck } from 'lucide-react'
 import Botao from './Botao.jsx'
 import CampoTexto from './CampoTexto.jsx'
 import MensagemErro from './MensagemErro.jsx'
@@ -10,9 +10,9 @@ import { useVerificacaoHumana } from '../hooks/useVerificacaoHumana.js'
 import { entrarNaListaDeEspera } from '../data/consultas.js'
 import { carregarDadosDoCliente, carregarDadosLembrados } from '../utils/agendamento.js'
 import { apenasDigitosDoCelular, erroDoCelular, erroDoNome, formatarCelular } from '../utils/cliente.js'
-import { formatarDiaComData } from '../utils/formatos.js'
+import { formatarDiaComData, linkDoWhatsapp } from '../utils/formatos.js'
 import { inscreverEsteAparelho, lembretesConfigurados, situacaoDoAparelho } from '../utils/lembretes.js'
-import { comLetraMaiuscula, mensagemDaEntrada, periodos } from '../utils/listaDeEspera.js'
+import { comLetraMaiuscula, entradaPedeWhatsapp, mensagemDaEntrada, periodos } from '../utils/listaDeEspera.js'
 import { caminho } from '../lib/salao.js'
 
 function dadosIniciais() {
@@ -28,7 +28,7 @@ function notificacaoDisponivel() {
   }
 }
 
-function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens, aoEntrar }) {
+function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens, whatsapp, aoEntrar }) {
   const [inicial] = useState(dadosIniciais)
   const [nome, setNome] = useState(inicial.nome)
   const [celular, setCelular] = useState(inicial.celular)
@@ -37,6 +37,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
   const [tentou, setTentou] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
+  const [pedirWhatsapp, setPedirWhatsapp] = useState(false)
   const [podeNotificar] = useState(notificacaoDisponivel)
   const verificacao = useVerificacaoHumana('esperar')
 
@@ -46,6 +47,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
   async function entrar() {
     setTentou(true)
     setErro('')
+    setPedirWhatsapp(false)
     if (erroNome || erroCelular) return
     setEnviando(true)
     let inscricao = null
@@ -72,6 +74,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
           ? 'Toque no quadrado "Confirme que você é humano", acima do botão, e depois tente de novo.'
           : mensagemDaEntrada('verificacao_indisponivel'),
       )
+      setPedirWhatsapp(!verificacao.precisaDeToque())
       return
     }
     const resultado = await entrarNaListaDeEspera({
@@ -88,6 +91,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
     setEnviando(false)
     if (resultado.erro) {
       setErro(mensagemDaEntrada(resultado.erro))
+      setPedirWhatsapp(entradaPedeWhatsapp(resultado.erro))
       return
     }
     aoEntrar({ ...resultado.espera, notificacao: Boolean(inscricao) })
@@ -159,6 +163,12 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
 
       <VerificacaoHumana verificacao={verificacao} />
       {erro && <MensagemErro texto={erro} />}
+      {erro && pedirWhatsapp && whatsapp && (
+        <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(whatsapp)}>
+          <MessageCircle className="size-5" aria-hidden="true" />
+          Falar com o salão pelo WhatsApp
+        </Botao>
+      )}
 
       <Botao larguraTotal grande carregando={enviando} aoClicar={entrar}>
         {!enviando && <Hourglass className="size-5" aria-hidden="true" />}
@@ -168,7 +178,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
   )
 }
 
-function EntrarNaListaDeEspera({ aberto, data, servicos, nomeDoProfissional, profissionalId, itens, aoFechar }) {
+function EntrarNaListaDeEspera({ aberto, data, servicos, nomeDoProfissional, profissionalId, itens, whatsapp, aoFechar }) {
   const [pronto, setPronto] = useState(null)
   const [aberturaVista, setAberturaVista] = useState(aberto)
 
@@ -188,6 +198,7 @@ function EntrarNaListaDeEspera({ aberto, data, servicos, nomeDoProfissional, pro
           nomeDoProfissional={nomeDoProfissional}
           profissionalId={profissionalId}
           itens={itens}
+          whatsapp={whatsapp}
           aoEntrar={setPronto}
         />
       )}

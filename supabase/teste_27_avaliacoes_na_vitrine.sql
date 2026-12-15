@@ -80,6 +80,7 @@ insert into public.profissionais (salao_id, nome, papel, ativo)
 values ('00000000-0000-4000-8000-000000000001', 'Profissional Inativo Exemplo', 'profissional', false);
 update public.salao set mostrar_avaliacoes = false where id = '00000000-0000-4000-8000-000000000001';
 delete from public.avaliacoes where salao_id = '00000000-0000-4000-8000-000000000001';
+update public.agendamentos set status = 'concluido', concluido_sozinho_em = null where id between 1 and 7;
 
 create function pg_temp.avaliar(p_agendamento bigint, p_profissional bigint, p_nota integer, p_dias integer, p_comentario text default null) returns void
 language sql as $$

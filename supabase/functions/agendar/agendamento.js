@@ -8,6 +8,7 @@ export const errosConhecidos = [
   'horario_invalido',
   'horario_ocupado',
   'inscricao_invalida',
+  'ja_na_lista',
   'ja_passou',
   'limite_da_lista',
   'limite_de_agendamentos_1',
@@ -17,6 +18,7 @@ export const errosConhecidos = [
   'limite_de_agendamentos_5',
   'lista_cheia',
   'lista_de_espera_desligada',
+  'lista_movimentada',
   'muito_distante',
   'muitos_pedidos',
   'nome_invalido',
@@ -32,9 +34,10 @@ export const errosConhecidos = [
   'telefone_invalido',
 ]
 
-export const hostnamesPermitidos = ['marca-ai-nine.vercel.app', 'localhost']
+export const hostnamesPermitidos = ['marca-ai-nine.vercel.app']
+const hostnamesDoModoTeste = ['localhost']
 const hostnameDasChavesDeTeste = 'example.com'
-const errosDeLimite = ['muitos_pedidos', 'agenda_movimentada']
+const errosDeLimite = ['muitos_pedidos', 'agenda_movimentada', 'lista_movimentada']
 
 function resposta(status, corpo) {
   return { status, corpo }
@@ -78,12 +81,23 @@ export async function resumoDoIp(ip, segredo) {
   return [...new Uint8Array(assinatura)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-export function resultadoDaVerificacao(resultado, modoTeste) {
+export function resultadoDaVerificacao(resultado, modoTeste, acao) {
   if (!resultado || typeof resultado !== 'object') return 'verificacao_indisponivel'
   if (resultado.success !== true) return 'verificacao_falhou'
   const deTeste = Boolean(resultado.metadata && resultado.metadata.result_with_testing_key === true)
   if (deTeste) return modoTeste && resultado.hostname === hostnameDasChavesDeTeste ? null : 'verificacao_falhou'
-  return hostnamesPermitidos.includes(resultado.hostname) ? null : 'verificacao_falhou'
+  if (resultado.action !== acao) return 'verificacao_falhou'
+  if (hostnamesPermitidos.includes(resultado.hostname)) return null
+  return modoTeste && hostnamesDoModoTeste.includes(resultado.hostname) ? null : 'verificacao_falhou'
+}
+
+function codigosValidos(codigos) {
+  if (codigos === null || codigos === undefined) return []
+  if (!Array.isArray(codigos) || codigos.length > 20) return null
+  for (const codigo of codigos) {
+    if (typeof codigo !== 'string' || !/^[0-9a-f]{64}$/.test(codigo)) return null
+  }
+  return [...new Set(codigos)]
 }
 
 function parametrosDoAgendamento(dados, chave) {
@@ -125,8 +139,9 @@ function parametrosDaEspera(dados) {
   const endpoint = opcional(dados.endpoint, 600)
   const p256dh = opcional(dados.p256dh, 200)
   const auth = opcional(dados.auth, 100)
+  const codigos = codigosValidos(dados.codigos)
   if (!slug || !itens || !profissional.ok || !data || periodo === null || nome === null || telefone === null) return null
-  if (!endpoint.ok || !p256dh.ok || !auth.ok) return null
+  if (!endpoint.ok || !p256dh.ok || !auth.ok || !codigos) return null
   return {
     p_slug: slug,
     p_itens: itens,
@@ -138,6 +153,7 @@ function parametrosDaEspera(dados) {
     p_endpoint: endpoint.valor,
     p_p256dh: p256dh.valor,
     p_auth: auth.valor,
+    ...(codigos.length > 0 ? { p_codigos: codigos } : {}),
   }
 }
 
@@ -147,10 +163,11 @@ export async function atenderPedido({ corpo, cabecalhos, segredo, modoTeste, ver
 
   let funcao = null
   let parametros = null
-  if (corpo.acao === 'agendar') {
+  const acao = corpo.acao
+  if (acao === 'agendar') {
     funcao = 'agendar_pela_vitrine'
     parametros = parametrosDoAgendamento(corpo.dados, corpo.chave)
-  } else if (corpo.acao === 'esperar') {
+  } else if (acao === 'esperar') {
     funcao = 'esperar_pela_vitrine'
     parametros = parametrosDaEspera(corpo.dados)
   }
@@ -162,12 +179,13 @@ export async function atenderPedido({ corpo, cabecalhos, segredo, modoTeste, ver
   try {
     const ip = ipDoPedido(cabecalhos)
     const verificacao = await verificar({ token, ip })
-    const problema = resultadoDaVerificacao(verificacao, modoTeste)
+    const problema = resultadoDaVerificacao(verificacao, modoTeste, acao)
     if (problema === 'verificacao_indisponivel') return erro(503, problema)
     if (problema) return erro(400, problema)
 
     const resultado = await chamar(funcao, { p_ip_hash: await resumoDoIp(ip, segredo), ...parametros })
     if (resultado.erro) return erro(errosDeLimite.includes(resultado.erro) ? 429 : 400, resultado.erro)
+    if (resultado.dados && resultado.dados.erro === 'ja_na_lista') return erro(400, 'ja_na_lista')
     return resposta(200, resultado.dados)
   } catch {
     return erro(500, 'erro_inesperado')

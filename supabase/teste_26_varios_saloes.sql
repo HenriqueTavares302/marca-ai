@@ -115,6 +115,12 @@ language sql as $$
     union all select 'retornos' || to_jsonb(x)::text from privado.retornos_avisados x where x.salao_id = p_salao
     union all select 'pedidos' || to_jsonb(x)::text from privado.pedidos_de_avaliacao x where x.salao_id = p_salao
     union all select 'convites' || to_jsonb(x)::text from privado.convites x where x.salao_id = p_salao
+    union all select 'aparelhos' || to_jsonb(x)::text from privado.aparelhos_da_equipe x where x.salao_id = p_salao
+    union all select 'avisos_da_equipe' || to_jsonb(x)::text from privado.avisos_da_equipe x where x.salao_id = p_salao
+    union all select 'avisos_do_cliente' || to_jsonb(x)::text from privado.avisos_do_cliente x where x.salao_id = p_salao
+    union all select 'codigos_da_conta' || to_jsonb(x)::text from privado.codigos_da_conta x where x.salao_id = p_salao
+    union all select 'avisos_do_fusivel' || to_jsonb(x)::text from privado.avisos_do_fusivel x where x.salao_id = p_salao
+    union all select 'avisados_do_balcao' || to_jsonb(x)::text from privado.clientes_avisados_do_balcao x where x.salao_id = p_salao
     union all select 'arquivos' || o.name || coalesce(o.owner_id, '') from storage.objects o
       where o.bucket_id = 'galeria' and split_part(o.name, '/', 1) = p_salao::text
   ) t
@@ -499,10 +505,30 @@ with x as (insert into public.pagamentos_de_comissao (salao_id, profissional_id,
   values ('00000000-0000-4000-8000-000000000001', 2, current_date - 30, current_date, 15, 1, pg_temp.id('a_despesa')::bigint) returning id)
 select pg_temp.guarde('a_pagamento', id::text) from x;
 
+with x as (insert into privado.aparelhos_da_equipe (salao_id, profissional_id, conta, endpoint, p256dh, auth)
+  values (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, 'c6000000-0000-4000-8000-000000000012',
+          'https://fcm.googleapis.com/fcm/send/aparelho-bexemplo', repeat('A', 87), repeat('a', 22)) returning id)
+select pg_temp.guarde('b_aparelho', id::text) from x;
+insert into privado.avisos_da_equipe (salao_id, aparelho_id, titulo, corpo, url)
+values (pg_temp.salao_b(), pg_temp.id('b_aparelho')::bigint, 'Novo agendamento', 'Corte Bexemplo · seg 10/12 10:00',
+        '/salao?data=' || to_char(current_date + 3, 'YYYY-MM-DD'));
+insert into privado.avisos_do_cliente (salao_id, lote, tipo, endpoint, p256dh, auth, agendamentos, primeiro_inicio)
+values (pg_temp.salao_b(), 'lote-bexemplo', 'cancelado', 'https://fcm.googleapis.com/fcm/send/bexemplo', repeat('B', 87), repeat('b', 22),
+        array[pg_temp.id('b_ag')::bigint], now() + interval '90 minutes');
+insert into privado.codigos_da_conta (conta, salao_id, agendamento_id, codigo)
+values ('c6000000-0000-4000-8000-000000000031', pg_temp.salao_b(), pg_temp.id('b_ag')::bigint, pg_temp.codigo('b-futuro'));
+insert into privado.avisos_do_fusivel (salao_id, avisado_em) values (pg_temp.salao_b(), now() - interval '1 hour');
+insert into privado.clientes_avisados_do_balcao (salao_id, cliente_id, profissional_id)
+values (pg_temp.salao_b(), pg_temp.id('b_cliente')::bigint, pg_temp.id('b_prof')::bigint);
+
 select pg_temp.confere('os dados do salão B foram montados',
   (select count(*) from public.agendamentos where salao_id = pg_temp.salao_b()) = 3
   and (select count(*) from public.fotos_da_galeria where salao_id = pg_temp.salao_b()) = 1
-  and (select count(*) from privado.lista_de_espera where salao_id = pg_temp.salao_b()) = 1);
+  and (select count(*) from privado.lista_de_espera where salao_id = pg_temp.salao_b()) = 1
+  and (select count(*) from privado.aparelhos_da_equipe where salao_id = pg_temp.salao_b()) = 1
+  and (select count(*) from privado.avisos_da_equipe where salao_id = pg_temp.salao_b()) = 1
+  and (select count(*) from privado.avisos_do_cliente where salao_id = pg_temp.salao_b()) = 1
+  and (select count(*) from privado.codigos_da_conta where salao_id = pg_temp.salao_b()) = 1);
 
 
 create temp table alvos (vitima text, chave text, valor text, primary key (vitima, chave));
@@ -644,8 +670,42 @@ from pg_temp.atacantes a, unnest(array[
   $c$update public.comissoes set valor = 0, pagamento_id = null where salao_id = '{salao}'$c$,
   $c$delete from public.comissoes where salao_id = '{salao}'$c$,
   $c$update public.pagamentos_de_comissao set valor = 1 where salao_id = '{salao}'$c$,
-  $c$delete from public.pagamentos_de_comissao where salao_id = '{salao}'$c$
+  $c$delete from public.pagamentos_de_comissao where salao_id = '{salao}'$c$,
+  $c$update public.profissionais set nome = 'Invadido', papel = 'dono', ativo = false, telefone = '00900000999' where salao_id = '{salao}'$c$,
+  $c$delete from public.profissionais where salao_id = '{salao}'$c$,
+  $c$update public.clientes set nome = 'Invadido', observacoes = 'Invadido', telefone = '00900000998', email = 'invadido@exemplo.com' where salao_id = '{salao}'$c$,
+  $c$delete from public.clientes where salao_id = '{salao}'$c$
 ]) c;
+
+select pg_temp.zero(a.nome || ' não muda ' || split_part(c, '|', 1) || ' do salão ' || a.vitima, a.papel, a.usuario,
+  pg_temp.montar(a.vitima, split_part(c, '|', 2)))
+from pg_temp.atacantes a, unnest(array[
+  $c$profissionais|with u as (update public.profissionais set nome = 'Invadido', papel = 'dono' where salao_id = '{salao}' returning 1) select to_jsonb(count(*)) from u$c$,
+  $c$profissionais (desativar)|with u as (update public.profissionais set ativo = false where id = {prof} returning 1) select to_jsonb(count(*)) from u$c$,
+  $c$profissionais (apagar)|with u as (delete from public.profissionais where id = {prof} returning 1) select to_jsonb(count(*)) from u$c$,
+  $c$clientes|with u as (update public.clientes set nome = 'Invadido', observacoes = 'Invadido' where salao_id = '{salao}' returning 1) select to_jsonb(count(*)) from u$c$,
+  $c$clientes (apagar)|with u as (delete from public.clientes where id = {cliente} returning 1) select to_jsonb(count(*)) from u$c$
+]) c
+order by a.vitima, a.nome, c;
+
+select pg_temp.recusa(a.nome || ' não inclui profissional no salão ' || a.vitima, a.papel, a.usuario,
+  pg_temp.montar(a.vitima, $c$insert into public.profissionais (salao_id, nome, papel) values ('{salao}', 'Invasor', 'dono')$c$))
+from pg_temp.atacantes a
+where a.papel = 'authenticated';
+
+select pg_temp.zero('dono ' || v.dono || ' não leva ' || t || ' do próprio salão para o salão ' || v.vitima, 'authenticated', v.usuario,
+  pg_temp.montar(v.vitima, format($c$with u as (update public.%I set salao_id = '{salao}' where salao_id = '{minha_pasta}' returning 1) select to_jsonb(count(*)) from u$c$, t)))
+from (values ('B', 'A', 'c6000000-0000-4000-8000-000000000001'::uuid), ('A', 'B', 'c6000000-0000-4000-8000-000000000011'::uuid)) v(vitima, dono, usuario),
+  unnest(array(
+    select c.relname::text from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+      and has_any_column_privilege('authenticated', c.oid, 'update')
+    order by c.relname)) t
+order by v.vitima, t;
+select pg_temp.confere('a conferência do salao_id passou pelas 11 tabelas que a equipe altera',
+  (select string_agg(c.relname, ',' order by c.relname) from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and has_any_column_privilege('authenticated', c.oid, 'update'))
+  = 'bloqueios,categorias,clientes,horarios_especiais,horarios_trabalho,profissionais,profissional_servicos,profissional_variacoes,salao,servico_variacoes,servicos');
 
 select pg_temp.recusa(a.nome || ' não grava em ' || split_part(c, '|', 1) || ' do salão ' || a.vitima, a.papel, a.usuario,
   pg_temp.montar(a.vitima, split_part(c, '|', 2)))
@@ -757,6 +817,7 @@ insert into pg_temp.ataques values
   ('pagar_comissao', 'equipe', 'recusa', $c$select to_jsonb(public.pagar_comissao({prof}, current_date - 60, current_date, true, 'pix')::text)$c$),
   ('desfazer_pagamento_de_comissao', 'equipe', 'recusa', $c$select to_jsonb(public.desfazer_pagamento_de_comissao({pagamento}, true)::text)$c$),
   ('resumo_do_caixa', 'equipe', 'sem_dados', $c$select to_jsonb(public.resumo_do_caixa(current_date - 30, current_date)::text)$c$),
+  ('aviso_do_fusivel', 'equipe', 'sem_dados', $c$select to_jsonb(public.aviso_do_fusivel()::text)$c$),
   ('salvar_pix', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_pix(false, null, null, null, null, 'inteiro', null)::text)$c$),
   ('atendi_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.atendi_cliente({cliente}))$c$),
   ('vejo_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.vejo_cliente({cliente}))$c$),
@@ -803,6 +864,11 @@ begin
   if p_modo = 'recusa' then
     perform pg_temp.confere(v_nome || ': recusado', not (r ->> 'ok')::boolean,
       'foi aceito: ' || left(coalesce(r -> 'resultado', 'null'::jsonb)::text, 200));
+  elsif p_modo = 'nada' then
+    perform pg_temp.confere(v_nome || ': nada de nenhum salão',
+      not (r ->> 'ok')::boolean
+      or not (coalesce(r -> 'resultado', 'null'::jsonb)::text ~* (pg_temp.marcas_da_vitima('A') || '|' || pg_temp.marcas_da_vitima('B'))),
+      left(coalesce(r -> 'resultado', 'null'::jsonb)::text, 300));
   elsif p_modo = 'falso' then
     perform pg_temp.confere(v_nome || ': falso', (r ->> 'ok')::boolean and r -> 'resultado' = 'false'::jsonb,
       coalesce(r ->> 'erro', r -> 'resultado' ->> 0));
@@ -825,6 +891,18 @@ select pg_temp.atacar(v.vitima, 'service_role', null, 'servidor', k.funcao, k.mo
 from pg_temp.ataques k, (values ('A'), ('B')) v(vitima)
 where k.quem = 'servidor'
 order by v.vitima desc, k.funcao;
+
+select pg_temp.atacar(v.vitima, 'authenticated', 'c6000000-0000-4000-8000-000000000031', 'conta de cliente (sem equipe)', k.funcao,
+  case when k.modo = 'recusa' then 'recusa' else 'nada' end, k.comando)
+from pg_temp.ataques k, (values ('A'), ('B')) v(vitima)
+where k.quem = 'equipe'
+order by v.vitima desc, k.funcao;
+
+select pg_temp.confere('o aparelho ligado nas tentativas ficou só no salão e na conta de quem ligou',
+  (select count(*) = 1 and bool_and(a.salao_id = p.salao_id and a.conta = p.user_id)
+   from privado.aparelhos_da_equipe a join public.profissionais p on p.id = a.profissional_id
+   where a.endpoint = 'https://fcm.googleapis.com/fcm/send/invasor-avisos'));
+delete from privado.aparelhos_da_equipe where endpoint = 'https://fcm.googleapis.com/fcm/send/invasor-avisos';
 
 select pg_temp.confere('nenhuma função com ids de fora mudou o salão B',
   pg_temp.marca_do_salao(pg_temp.salao_b()) = pg_temp.id('marca_b'));
@@ -899,6 +977,28 @@ select pg_temp.recusa('a profissional B não envia arquivo na pasta de A', 'auth
 select pg_temp.igual('o dono A não apaga arquivo de B', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
   format($c$with d as (delete from storage.objects where bucket_id = 'galeria' and name like %L returning 1) select to_jsonb(count(*)) from d$c$,
     pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.igual('o dono A não altera arquivo de B', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$with u as (update storage.objects set metadata = '{"invadido": true}' where bucket_id = 'galeria' and name like %L returning 1) select to_jsonb(count(*)) from u$c$,
+    pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.igual('o dono A não move arquivo de B para a pasta de A', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$with u as (update storage.objects set name = replace(name, %L, '00000000-0000-4000-8000-000000000001') where bucket_id = 'galeria' and name like %L returning 1) select to_jsonb(count(*)) from u$c$,
+    pg_temp.salao_b()::text, pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.igual('a profissional B não move o próprio arquivo para a pasta de A', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  format($c$with u as (update storage.objects set name = replace(name, %L, '00000000-0000-4000-8000-000000000001') where bucket_id = 'galeria' and name like %L returning 1) select to_jsonb(count(*)) from u$c$,
+    pg_temp.salao_b()::text, pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.igual('a profissional B não troca o nome do próprio arquivo', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  format($c$with u as (update storage.objects set name = name || '.jpg' where bucket_id = 'galeria' and name like %L returning 1) select to_jsonb(count(*)) from u$c$,
+    pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.confere('os arquivos de B continuam com o mesmo nome e os mesmos dados',
+  (select count(*) from storage.objects where bucket_id = 'galeria' and name like pg_temp.salao_b()::text || '/%' and metadata is null) = 2
+  and (select count(*) from storage.objects where bucket_id = 'galeria' and name in (pg_temp.id('b_arquivo') || '.webp', pg_temp.id('b_arquivo') || '-mini.webp')) = 2);
+select pg_temp.confere('o storage tem só as 3 regras da galeria, nenhuma de update',
+  (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects') = 3
+  and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'galeria:%'
+       and cmd in ('SELECT', 'INSERT', 'DELETE')) = 3
+  and not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and cmd in ('UPDATE', 'ALL'))
+  and not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'buckets'),
+  (select string_agg(tablename || ':' || policyname || ':' || cmd, ', ') from pg_policies where schemaname = 'storage'));
 select pg_temp.aceita('a profissional B envia na pasta de B', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
   format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
     pg_temp.salao_b()::text || '/' || gen_random_uuid()::text || '.webp'));

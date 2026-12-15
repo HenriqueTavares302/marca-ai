@@ -309,6 +309,7 @@ export {
   apagarServico,
   atualizarStatusAgendamento,
   buscarAgendamentoDoSalao,
+  buscarAvisoDoFusivel,
   buscarDadosDoSalao,
   buscarFichaDoCliente,
   buscarPixDoSalao,

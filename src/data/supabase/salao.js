@@ -487,6 +487,11 @@ export async function buscarPrimeirosPassos() {
   return { whatsapp: salao.whatsapp, servicos: servicos.length, horarios: horarios.length, profissionais: profissionais.length }
 }
 
+export async function buscarAvisoDoFusivel() {
+  const resposta = await ler((c) => c.rpc('aviso_do_fusivel'))
+  return resposta && typeof resposta.avisado_em === 'string' ? resposta.avisado_em : null
+}
+
 export async function marcarPixPago(id, pago) {
   return executar((c) => c.rpc('marcar_pix_pago', { p_agendamento_id: id, p_pago: pago }))
 }

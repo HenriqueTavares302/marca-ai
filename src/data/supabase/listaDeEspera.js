@@ -58,6 +58,9 @@ export async function entrarNaListaDeEspera({ data, profissionalId, itens, perio
       endpoint: inscricao ? inscricao.endpoint : null,
       p256dh: inscricao ? inscricao.p256dh : null,
       auth: inscricao ? inscricao.auth : null,
+      codigos: lerCodigos()
+        .filter((item) => item.data === data)
+        .map((item) => item.codigo),
     },
   })
   if (resultado.erro) return { erro: resultado.erro }

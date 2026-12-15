@@ -29,6 +29,7 @@ export {
   buscarAvaliacoesParaAVitrine,
   atualizarStatusAgendamento,
   buscarAgendamentoDoSalao,
+  buscarAvisoDoFusivel,
   buscarDadosDoSalao,
   buscarFichaDoCliente,
   buscarPixDoSalao,

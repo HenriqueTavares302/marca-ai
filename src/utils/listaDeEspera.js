@@ -36,8 +36,16 @@ const errosDaEntrada = {
   verificacao_falhou: 'Não conseguimos confirmar que você não é um robô. Toque no botão para tentar de novo.',
   verificacao_indisponivel: 'A verificação de segurança não respondeu. Confira a internet e tente de novo, ou fale com o salão pelo WhatsApp.',
   muitos_pedidos: 'Foram feitos muitos pedidos desta conexão na última hora. Tente mais tarde ou fale com o salão pelo WhatsApp.',
+  ja_na_lista: 'Este celular já está na lista desse dia. Se precisar mudar, fale com o salão pelo WhatsApp.',
+  lista_movimentada: 'A lista de espera recebeu muitos pedidos agora. Tente de novo mais tarde ou fale com o salão pelo WhatsApp.',
 }
+
+const errosComWhatsapp = ['ja_na_lista', 'lista_movimentada', 'muitos_pedidos', 'lista_cheia', 'lista_de_espera_desligada', 'verificacao_indisponivel']
 
 export function mensagemDaEntrada(codigo) {
   return errosDaEntrada[codigo] || 'Não conseguimos colocar você na lista. Tente de novo.'
+}
+
+export function entradaPedeWhatsapp(codigo) {
+  return errosComWhatsapp.includes(codigo)
 }
