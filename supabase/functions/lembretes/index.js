@@ -3,7 +3,7 @@ import { processarAvisosDaEquipe } from './avisosDaEquipe.js'
 import { processarAvisosDosClientes } from './avisosDoCliente.js'
 import { processarEsperas } from './espera.js'
 import { limparArquivosSoltos } from './galeria.js'
-import { conferirSegredo, processarLembretes } from './lembretes.js'
+import { processarLembretes } from './lembretes.js'
 import { autorizarPedido } from './assinatura.js'
 
 function chaveSecreta() {
@@ -18,7 +18,6 @@ function chaveSecreta() {
 
 const enderecoDoBanco = Deno.env.get('SUPABASE_URL')
 const chaveDoServidor = chaveSecreta()
-const segredo = Deno.env.get('LEMBRETES_SEGREDO')
 const chaveDosLembretes = Deno.env.get('LEMBRETES_CHAVE')
 const vapidPublica = Deno.env.get('VAPID_CHAVE_PUBLICA')
 const vapidPrivada = Deno.env.get('VAPID_CHAVE_PRIVADA')
@@ -121,9 +120,7 @@ Deno.serve(async (pedido) => {
     usarNonce,
   })
   if (autorizacao === 'erro') return new Response(null, { status: 503 })
-  if (autorizacao !== 'ok' && !conferirSegredo(pedido.headers.get('x-segredo-dos-lembretes'), segredo)) {
-    return new Response(null, { status: 401 })
-  }
+  if (autorizacao !== 'ok') return new Response(null, { status: 401 })
   if (!enderecoDoBanco || !chaveDoServidor || !vapidPublica || !vapidPrivada) {
     return Response.json({ erro: 'configuracao_incompleta' }, { status: 500 })
   }

@@ -24,15 +24,6 @@ export function validadeEmSegundos(lembrete) {
   return lembrete.tipo === '2h' ? 2 * 60 * 60 : 12 * 60 * 60
 }
 
-export function conferirSegredo(recebido, esperado) {
-  if (typeof esperado !== 'string' || esperado.length < 32 || typeof recebido !== 'string') return false
-  const a = new TextEncoder().encode(recebido)
-  const b = new TextEncoder().encode(esperado)
-  let diferenca = a.length ^ b.length
-  for (let i = 0; i < b.length; i++) diferenca |= (a[i] || 0) ^ b[i]
-  return diferenca === 0
-}
-
 export async function processarLembretes({ chamar, enviar }) {
   const lista = await chamar('lembretes_para_enviar', {})
   const enviados = []
