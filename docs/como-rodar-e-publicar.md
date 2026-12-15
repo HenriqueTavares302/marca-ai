@@ -24,7 +24,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `01_tabelas.sql` | Sempre. Cria as tabelas. |
 | `02_dados_iniciais.sql` | **Só no projeto de teste.** Dados de exemplo (telefones com DDD 00, e-mails @exemplo.com), usados pelos testes `teste_03`, `05`, `07`, `08`, `09` e `10`. |
 | `03` a `05`, `07`, `08` | Sempre. |
-| `06_usuario_backup.sql` | Só se for usar a rotina de backup (ver o item 8). Logo depois dele, o `50_usuario_backup_restrito.sql`. |
+| `06_usuario_backup.sql` | Só se for usar a rotina de backup (ver o item 8). Logo depois dele, o `50_usuario_backup_restrito.sql` e o `50b_usuario_backup_sem_leitura_total.sql`. |
 | `09_tempo_real.sql` | Sempre. Antes, em **Realtime → Settings**, desligue "Allow public access". |
 | `10` e `11` | **Não rodar num projeto novo.** Foram a troca única dos dados de exemplo pelos dados reais do primeiro salão. |
 | `12` a `16` | Sempre. |
@@ -119,7 +119,7 @@ Para desfazer um salão criado por engano (só se ainda estiver vazio): `select 
 
 ## 8. Backup
 
-O plano grátis do Supabase não tem backup automático e pausa o projeto depois de 7 dias sem uso. A rotina fica num repositório **privado** à parte (GitHub Actions, todo dia de madrugada): faz o `pg_dump` com um usuário só de leitura (`06_usuario_backup.sql`, restrito pelo `50_usuario_backup_restrito.sql` aos esquemas do app e aos logins), com SSL conferido pelo certificado do Supabase, tranca o arquivo com `age` e guarda por 30 dias (o do dia 1º, por 6 meses). A mesma rotina chama a vitrine, o que impede a pausa. As fotos da galeria ficam fora do backup.
+O plano grátis do Supabase não tem backup automático e pausa o projeto depois de 7 dias sem uso. A rotina fica num repositório **privado** à parte (GitHub Actions, todo dia de madrugada): faz o `pg_dump` com um usuário só de leitura (`06_usuario_backup.sql`, restrito pelo `50_usuario_backup_restrito.sql` e pelo `50b_usuario_backup_sem_leitura_total.sql` aos esquemas do app e aos logins, que saem por uma função do banco), com SSL conferido pelo certificado do Supabase, tranca o arquivo com `age` e guarda por 30 dias (o do dia 1º, por 6 meses). A mesma rotina chama a vitrine, o que impede a pausa. As fotos da galeria ficam fora do backup.
 
 ## 9. Conferência rápida depois de publicar
 
