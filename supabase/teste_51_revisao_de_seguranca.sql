@@ -135,6 +135,44 @@ language sql as $$
   from generate_series(1, p_quantos)
 $$;
 
+create function pg_temp.livre_no_passado(p_profissional bigint) returns timestamptz
+language sql as $$
+  select x.t from (
+    select (d::date + time '08:00' + n * interval '30 minutes') at time zone 'America/Sao_Paulo' as t
+    from generate_series((now() at time zone 'America/Sao_Paulo')::date - 25,
+      (now() at time zone 'America/Sao_Paulo')::date - 1, interval '1 day') d,
+      generate_series(0, 23) n
+    where extract(isodow from d) between 1 and 5
+  ) x
+  where not exists (
+    select 1 from public.agendamentos a
+    where a.profissional_id = p_profissional and a.status <> 'cancelado'
+      and tstzrange(a.inicio, a.fim) && tstzrange(x.t, x.t + interval '30 minutes'))
+  order by x.t desc
+  limit 1
+$$;
+
+create function pg_temp.agendamento_no_passado(p_chave text, p_cliente bigint, p_profissional bigint, p_status text,
+  p_observacoes text default null) returns void
+language plpgsql as $$
+declare
+  v_inicio timestamptz := pg_temp.livre_no_passado(p_profissional);
+  v_id bigint;
+begin
+  if v_inicio is null then
+    raise exception 'sem horário livre nos últimos 25 dias para o profissional %', p_profissional;
+  end if;
+  insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento, observacoes)
+  values ('00000000-0000-4000-8000-000000000001', p_cliente, p_profissional, v_inicio, v_inicio + interval '30 minutes',
+    p_status, 'salao', p_observacoes)
+  returning id into v_id;
+  perform pg_temp.guarde(p_chave, v_id::text);
+end;
+$$;
+
+create function pg_temp.agendamento(p_chave text) returns bigint
+language sql as $$ select pg_temp.lido(p_chave)::bigint $$;
+
 create function pg_temp.avisos(p_titulo text) returns bigint
 language sql as $$
   select count(*) from privado.avisos_da_equipe where titulo = p_titulo
@@ -256,24 +294,32 @@ select pg_temp.confere('--- AVALIAÇÕES NA VITRINE (ITEM 2)', true);
 
 delete from public.avaliacoes where salao_id = '00000000-0000-4000-8000-000000000001';
 update public.salao set mostrar_avaliacoes = true where id = '00000000-0000-4000-8000-000000000001';
-update public.agendamentos set status = 'concluido', concluido_sozinho_em = null where id between 1 and 5;
+with x as (insert into public.clientes (salao_id, nome, telefone)
+  values ('00000000-0000-4000-8000-000000000001', 'Cliente Avaliacao Exemplo', '00900005161') returning id)
+select pg_temp.guarde('avaliado', id::text) from x;
+select pg_temp.agendamento_no_passado('av1', pg_temp.lido('avaliado')::bigint, 1, 'concluido');
+select pg_temp.agendamento_no_passado('av2', pg_temp.lido('avaliado')::bigint, 1, 'concluido');
+select pg_temp.agendamento_no_passado('av3', pg_temp.lido('avaliado')::bigint, 1, 'concluido');
+select pg_temp.agendamento_no_passado('av4', pg_temp.lido('avaliado')::bigint, 1, 'concluido');
+select pg_temp.agendamento_no_passado('av5', pg_temp.lido('avaliado')::bigint, 1, 'concluido');
 insert into public.avaliacoes (salao_id, agendamento_id, profissional_id, atendimento_em, nota)
-select '00000000-0000-4000-8000-000000000001', a.id, 1, now() - interval '3 days', 5 from public.agendamentos a where a.id between 1 and 5;
+select '00000000-0000-4000-8000-000000000001', a.id, 1, a.inicio, 5 from public.agendamentos a
+where a.id in (select pg_temp.agendamento('av' || n) from generate_series(1, 5) n);
 
 select pg_temp.confere('5 avaliações de atendimentos concluídos pela equipe aparecem',
   public.vitrine('salao-exemplo') -> 'avaliacoes' = '{"total": 5, "soma": 25}'::jsonb,
   (public.vitrine('salao-exemplo') -> 'avaliacoes')::text);
-update public.agendamentos set concluido_sozinho_em = now() where id = 5;
+update public.agendamentos set concluido_sozinho_em = now() where id = pg_temp.agendamento('av5');
 select pg_temp.confere('a avaliação do concluído sozinho não conta (e a média some abaixo de 5)',
   coalesce(public.vitrine('salao-exemplo') -> 'avaliacoes', 'null'::jsonb) = 'null'::jsonb
   and (pg_temp.rodar('authenticated', 'a5100000-0000-4000-8000-000000000001', 'select public.avaliacoes_para_a_vitrine()') -> 'resultado')
     = '{"total": 4, "soma": 20, "minimo": 5}'::jsonb);
-update public.agendamentos set concluido_sozinho_em = null where id = 5;
-update public.agendamentos set status = 'faltou' where id = 4;
+update public.agendamentos set concluido_sozinho_em = null where id = pg_temp.agendamento('av5');
+update public.agendamentos set status = 'faltou' where id = pg_temp.agendamento('av4');
 select pg_temp.confere('marcar Faltou depois tira a avaliação da média na hora',
   (pg_temp.rodar('authenticated', 'a5100000-0000-4000-8000-000000000001', 'select public.avaliacoes_para_a_vitrine()') -> 'resultado')
     = '{"total": 4, "soma": 20, "minimo": 5}'::jsonb);
-update public.agendamentos set status = 'agendado' where id = 3;
+update public.agendamentos set status = 'agendado' where id = pg_temp.agendamento('av3');
 select pg_temp.confere('agendado que já passou não conta',
   (pg_temp.rodar('authenticated', 'a5100000-0000-4000-8000-000000000001', 'select public.avaliacoes_para_a_vitrine()') -> 'resultado')
     = '{"total": 3, "soma": 15, "minimo": 5}'::jsonb);
@@ -450,13 +496,9 @@ select pg_temp.confere('--- REMOVER DADOS DO CLIENTE (ITEM 8)', true);
 with x as (insert into public.clientes (salao_id, nome, telefone, observacoes)
   values ('00000000-0000-4000-8000-000000000001', 'Cliente Remover Exemplo', '00900005131', 'Alergia de exemplo') returning id)
 select pg_temp.guarde('remover', id::text) from x;
-insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento, observacoes)
-values
-  ('00000000-0000-4000-8000-000000000001', pg_temp.lido('remover')::bigint, 1, now() - interval '10 days', now() - interval '10 days' + interval '30 minutes',
-   'concluido', 'salao', 'Observação do atendimento de exemplo'),
-  ('00000000-0000-4000-8000-000000000001', pg_temp.lido('remover')::bigint, 1, now() - interval '20 days', now() - interval '20 days' + interval '30 minutes',
-   'cancelado', 'salao', 'Outra observação de exemplo');
-update public.agendamentos set observacoes = 'Observação de outro cliente de exemplo' where id = 6;
+select pg_temp.agendamento_no_passado('remover1', pg_temp.lido('remover')::bigint, 1, 'concluido', 'Observação do atendimento de exemplo');
+select pg_temp.agendamento_no_passado('remover2', pg_temp.lido('remover')::bigint, 1, 'cancelado', 'Outra observação de exemplo');
+update public.agendamentos set observacoes = 'Observação de outro cliente de exemplo' where id = pg_temp.agendamento('av1');
 insert into privado.clientes_avisados_do_balcao (salao_id, cliente_id, profissional_id)
 values ('00000000-0000-4000-8000-000000000001', pg_temp.lido('remover')::bigint, 2);
 
@@ -470,7 +512,7 @@ select pg_temp.confere('o cadastro ficou como Cliente removido',
 select pg_temp.confere('a marca do aviso do balcão foi apagada',
   not exists (select 1 from privado.clientes_avisados_do_balcao where cliente_id = pg_temp.lido('remover')::bigint));
 select pg_temp.confere('a observação de outro cliente continua',
-  (select observacoes = 'Observação de outro cliente de exemplo' from public.agendamentos where id = 6));
+  (select observacoes = 'Observação de outro cliente de exemplo' from public.agendamentos where id = pg_temp.agendamento('av1')));
 
 
 select pg_temp.confere('--- BALCÃO COM CLIENTE DE OUTRO PROFISSIONAL (ITEM 9)', true);
@@ -479,9 +521,7 @@ delete from privado.avisos_da_equipe;
 with x as (insert into public.clientes (salao_id, nome, telefone)
   values ('00000000-0000-4000-8000-000000000001', 'Cliente Do Dono Exemplo', '00900005141') returning id)
 select pg_temp.guarde('do_dono', id::text) from x;
-insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento, observacoes)
-values ('00000000-0000-4000-8000-000000000001', pg_temp.lido('do_dono')::bigint, 1,
-  now() - interval '5 days', now() - interval '5 days' + interval '30 minutes', 'concluido', 'salao', 'Observação de exemplo do dono');
+select pg_temp.agendamento_no_passado('do_dono1', pg_temp.lido('do_dono')::bigint, 1, 'concluido', 'Observação de exemplo do dono');
 
 select pg_temp.confere('antes, a profissional não vê o cliente',
   (pg_temp.rodar('authenticated', 'a5100000-0000-4000-8000-000000000002',
@@ -531,11 +571,10 @@ select pg_temp.confere('... sem aviso', pg_temp.avisos('Cliente de outro profiss
 with x as (insert into public.clientes (salao_id, nome, telefone)
   values ('00000000-0000-4000-8000-000000000001', 'Cliente Registrar Exemplo', '00900005143') returning id)
 select pg_temp.guarde('registrar', id::text) from x;
-insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento)
-values ('00000000-0000-4000-8000-000000000001', pg_temp.lido('registrar')::bigint, 1,
-  now() - interval '6 days', now() - interval '6 days' + interval '30 minutes', 'concluido', 'salao');
+select pg_temp.agendamento_no_passado('registrar1', pg_temp.lido('registrar')::bigint, 1, 'concluido');
 select pg_temp.aceita('a profissional registra um atendimento que passou com o celular de outro cliente', 'authenticated', 'a5100000-0000-4000-8000-000000000002',
-  $c$select to_jsonb(public.salao_registrar_atendimento('[{"servico_id": 1}]', 2, date_trunc('hour', now()) - interval '1 day', null, 'Registro Exemplo', '00900005143', null, null, 'concluido', 40, 'pix'))$c$);
+  format($c$select to_jsonb(public.salao_registrar_atendimento('[{"servico_id": 1}]', 2, %L, null, 'Registro Exemplo', '00900005143', null, null, 'concluido', 40, 'pix'))$c$,
+    pg_temp.livre_no_passado(2)));
 select pg_temp.confere('... e o dono também é avisado', pg_temp.avisos('Cliente de outro profissional') = 2);
 
 
@@ -564,7 +603,7 @@ select pg_temp.confere('--- CONVITE PARA CONTA SEM USO (ITEM 11)', true);
 
 insert into public.profissionais (salao_id, user_id, nome, papel) values ('00000000-0000-4000-8000-000000000001', 'a5100000-0000-4000-8000-000000000018', 'Profissional Equipe Exemplo', 'profissional');
 insert into privado.codigos_da_conta (conta, salao_id, agendamento_id, codigo)
-select 'a5100000-0000-4000-8000-000000000016', a.salao_id, a.id, pg_temp.chave() from public.agendamentos a where a.id = 1;
+select 'a5100000-0000-4000-8000-000000000016', a.salao_id, a.id, pg_temp.chave() from public.agendamentos a where a.id = pg_temp.agendamento('av1');
 insert into public.clientes (salao_id, user_id, nome, telefone)
 values ('00000000-0000-4000-8000-000000000001', 'a5100000-0000-4000-8000-000000000017', 'Cliente Ligado Exemplo', '00900005151');
 update public.profissionais set user_id = null where id = 2;
