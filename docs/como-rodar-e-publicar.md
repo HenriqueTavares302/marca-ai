@@ -83,6 +83,8 @@ npm run dev
 
 Com o arquivo `.env.development.local` na raiz, apontando para o projeto de **teste** (as variáveis estão no [README](../README.md#como-rodar-o-projeto)). Esse arquivo não vai para o Git.
 
+O servidor de desenvolvimento fica só neste computador. Para abrir no celular, na mesma rede de casa, rode `npx vite --host` e feche quando terminar (nunca numa rede pública).
+
 Antes de publicar, confira:
 
 ```bash

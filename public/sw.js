@@ -26,6 +26,8 @@ const cabecalhosGuardados = [
   'referrer-policy',
   'permissions-policy',
   'x-frame-options',
+  'cross-origin-opener-policy',
+  'cross-origin-resource-policy',
 ]
 
 async function guardarPagina(resposta) {
