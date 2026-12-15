@@ -22,6 +22,14 @@ language sql as $$
     else 'FALHOU   ' || p_nome || coalesce('  →  ' || p_detalhe, '') end
 $$;
 
+create function pg_temp.fila_do_pg_net(p_objeto oid) returns boolean
+language sql stable as $$
+  select exists (
+    select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where c.oid = p_objeto and n.nspname = 'net'
+      and c.relname in ('http_request_queue', '_http_response', 'http_request_queue_id_seq'))
+$$;
+
 create function pg_temp.le(p_tabela text) returns boolean
 language sql stable as $$
   select to_regclass(p_tabela) is not null
@@ -103,23 +111,47 @@ from unnest(array['auth.users', 'auth.identities', 'auth.sessions', 'auth.refres
   'auth.one_time_tokens', 'vault.secrets', 'vault.decrypted_secrets', 'cron.job', 'cron.job_run_details',
   'storage.objects', 'storage.buckets', 'realtime.messages']) t;
 
-select pg_temp.confere_parte_2('não lê nenhuma tabela fora de public e privado', not exists (
+select pg_temp.confere_parte_2('não lê nenhuma tabela fora de public e privado, tirando a fila do pg_net', not exists (
   select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
     and n.nspname not in ('public', 'privado', 'pg_catalog', 'information_schema') and n.nspname not like 'pg\_%'
+    and not pg_temp.fila_do_pg_net(c.oid)
     and has_schema_privilege('backup_leitura', n.oid, 'USAGE')
     and has_table_privilege('backup_leitura', c.oid, 'SELECT')),
   (select string_agg(n.nspname || '.' || c.relname, ', ') from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
      and n.nspname not in ('public', 'privado', 'pg_catalog', 'information_schema') and n.nspname not like 'pg\_%'
+     and not pg_temp.fila_do_pg_net(c.oid)
      and has_schema_privilege('backup_leitura', n.oid, 'USAGE')
      and has_table_privilege('backup_leitura', c.oid, 'SELECT')));
+
+with lidos as (
+  select n.nspname || '.' || c.relname as nome,
+    c.relowner = 'postgres'::regrole as dono_postgres,
+    exists (select 1 from aclexplode(c.relacl) a where a.grantee = 'backup_leitura'::regrole) as dado_direto
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where pg_temp.fila_do_pg_net(c.oid)
+    and has_schema_privilege('backup_leitura', n.oid, 'USAGE')
+    and has_table_privilege('backup_leitura', c.oid, 'SELECT')
+)
+insert into pg_temp.resultados (resultado)
+select case
+  when not pg_temp.parte_2_rodada() then 'PENDENTE fila do pg_net  →  rode o 50b'
+  when not exists (select 1 from lidos) then 'OK       não lê a fila do pg_net'
+  when exists (select 1 from lidos where dono_postgres or dado_direto) then
+    'FALHOU   fila do pg_net com permissão que o postgres consegue tirar  →  '
+      || (select string_agg(nome, ', ' order by nome) from lidos where dono_postgres or dado_direto)
+  else 'AVISO    lê e grava na fila do pg_net: ' || (select string_agg(nome, ', ' order by nome) from lidos)
+    || '  →  permissão do PUBLIC dada pelo Supabase ao instalar o pg_net; o postgres não consegue tirar e o net.http_post depende dela (limite conhecido)'
+end;
 
 select resultado from (
   select n, resultado from pg_temp.resultados
   union all
   select 100000, 'TOTAL: ' || count(*) filter (where resultado like 'OK %')
     || ' OK, ' || count(*) filter (where resultado like 'FALHOU%') || ' FALHOU'
+    || case when count(*) filter (where resultado like 'AVISO%') > 0
+      then ', ' || count(*) filter (where resultado like 'AVISO%') || ' AVISO' else '' end
     || case when count(*) filter (where resultado like 'PENDENTE%') > 0
       then ', ' || count(*) filter (where resultado like 'PENDENTE%') || ' PENDENTE (falta a parte 2, o 50b)'
       else '' end
