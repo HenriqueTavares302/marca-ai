@@ -132,17 +132,39 @@ self.addEventListener('push', (evento) => {
   )
 })
 
+function escopoDoEndereco(url) {
+  const caminho = new URL(url, self.location.origin).pathname
+  if (caminho === '/salao' || caminho.startsWith('/salao/')) return '/salao'
+  return '/' + (caminho.split('/')[1] || '')
+}
+
+function janelaDoEscopo(janela, escopo) {
+  const endereco = new URL(janela.url)
+  if (endereco.origin !== self.location.origin) return false
+  return endereco.pathname === escopo || endereco.pathname.startsWith(escopo + '/')
+}
+
+function levarJanela(janela, url) {
+  return janela.navigate(url).then((nova) => (nova || janela).focus())
+}
+
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close()
   const dados = evento.notification.data || {}
   const url = enderecoDaNotificacao(dados.url)
+  const escopo = escopoDoEndereco(url)
   evento.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
-      const aberta = janelas.find((janela) => new URL(janela.url).origin === self.location.origin)
-      if (aberta) {
-        return aberta.navigate(url).then((janela) => (janela || aberta).focus())
-      }
-      return self.clients.openWindow(url)
+      const doEscopo = janelas.find((janela) => janelaDoEscopo(janela, escopo))
+      if (doEscopo) return levarJanela(doEscopo, url)
+      return self.clients
+        .openWindow(url)
+        .catch(() => null)
+        .then((nova) => {
+          if (nova) return nova
+          const qualquer = janelas.find((janela) => new URL(janela.url).origin === self.location.origin)
+          return qualquer ? levarJanela(qualquer, url) : null
+        })
     }),
   )
 })

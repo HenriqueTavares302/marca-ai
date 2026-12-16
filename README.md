@@ -76,6 +76,7 @@ Antes, crie na raiz o arquivo `.env.development.local` com as variáveis abaixo.
 | `VITE_TURNSTILE_SITE_KEY` | Site key do Cloudflare Turnstile |
 | `VITE_VAPID_PUBLIC_KEY` | Chave pública das notificações (opcional: sem ela, o lembrete por notificação não aparece) |
 | `VITE_SALAO_SLUG` | Link do salão para onde vão os endereços antigos, sem link de salão (opcional) |
+| `VITE_APPS_DOS_SALOES` | Salões que têm app próprio, só na Vercel (opcional; formato em [como rodar e publicar](docs/como-rodar-e-publicar.md#app-de-cada-salão-vite_apps_dos_saloes)) |
 
 O terminal mostra dois endereços: `Local`, para abrir no computador, e `Network`, para abrir no celular conectado ao mesmo Wi-Fi.
 

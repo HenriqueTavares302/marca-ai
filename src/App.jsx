@@ -43,8 +43,11 @@ import PagamentoPix from './pages/salao/PagamentoPix.jsx'
 import HorariosDeTrabalho from './pages/salao/HorariosDeTrabalho.jsx'
 import ServicosDoSalao from './pages/salao/Servicos.jsx'
 import { slugDosEnderecosAntigos, ultimoSalao } from './lib/salao.js'
+import { atualizarAppDaPagina, iniciarAppDaPagina } from './utils/appDoSalao.js'
 import { destinoAoAbrirOApp } from './utils/instalar.js'
 import { profissionalLogado } from './utils/sessao.js'
+
+iniciarAppDaPagina(window.location.pathname, window.location.search)
 
 const destinoDoApp = destinoAoAbrirOApp(
   window.location.pathname,
@@ -128,6 +131,8 @@ const rotas = createBrowserRouter(
     </>,
   ),
 )
+
+rotas.subscribe((estado) => atualizarAppDaPagina(estado.location.pathname))
 
 function App() {
   return <RouterProvider router={rotas} />

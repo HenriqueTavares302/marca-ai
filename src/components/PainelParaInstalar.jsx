@@ -3,13 +3,16 @@ import { Compass, Copy, Download, Ellipsis, EllipsisVertical, Info, Menu, Share,
 import Botao from './Botao.jsx'
 import PainelInferior from './PainelInferior.jsx'
 import { useInstalacao } from '../hooks/useInstalacao.js'
+import { appAtual } from '../utils/appDoSalao.js'
 import { appDoNavegador, copiarLink, linkParaCopiar, pedirInstalacao } from '../utils/instalar.js'
 
-const passosDoAndroid = [
-  { icone: EllipsisVertical, texto: 'No navegador, toque nos três pontinhos, no canto de cima.' },
-  { icone: Download, texto: 'Toque em Instalar app ou em Adicionar à tela inicial.' },
-  { icone: null, texto: 'Confirme. O ícone do Marca Aí aparece na tela inicial.' },
-]
+function passosDoAndroid(nome) {
+  return [
+    { icone: EllipsisVertical, texto: 'No navegador, toque nos três pontinhos, no canto de cima.' },
+    { icone: Download, texto: 'Toque em Instalar app ou em Adicionar à tela inicial.' },
+    { icone: null, texto: 'Confirme. O ícone ' + nome + ' aparece na tela inicial.' },
+  ]
+}
 
 const botoesDoSafari = [
   { icone: Share, texto: 'o quadrado com a seta para cima' },
@@ -52,28 +55,30 @@ function Passos({ lista }) {
   )
 }
 
-const passosDoIphone = [
-  {
-    texto: 'Toque no botão do Safari, na barra de endereço ou na barra de baixo. Conforme o iPhone, ele é:',
-    extra: (
-      <ul className="flex flex-col gap-2">
-        {botoesDoSafari.map((botao) => (
-          <li key={botao.texto} className="flex items-center gap-2">
-            <Icone icone={botao.icone} />
-            <span>{botao.texto}</span>
-          </li>
-        ))}
-      </ul>
-    ),
-  },
-  { texto: 'Se abrir um menu, toque em Compartilhar.', icone: Share },
-  {
-    texto: 'Arraste a lista para cima até o fim e toque em Adicionar à Tela de Início.',
-    icone: SquarePlus,
-    extra: <span className="text-texto-suave">Fica abaixo de Adicionar à Lista de Leitura e Adicionar Favorito.</span>,
-  },
-  { texto: 'Toque em Adicionar. O ícone do Marca Aí aparece na tela de início.' },
-]
+function passosDoIphone(nome) {
+  return [
+    {
+      texto: 'Toque no botão do Safari, na barra de endereço ou na barra de baixo. Conforme o iPhone, ele é:',
+      extra: (
+        <ul className="flex flex-col gap-2">
+          {botoesDoSafari.map((botao) => (
+            <li key={botao.texto} className="flex items-center gap-2">
+              <Icone icone={botao.icone} />
+              <span>{botao.texto}</span>
+            </li>
+          ))}
+        </ul>
+      ),
+    },
+    { texto: 'Se abrir um menu, toque em Compartilhar.', icone: Share },
+    {
+      texto: 'Arraste a lista para cima até o fim e toque em Adicionar à Tela de Início.',
+      icone: SquarePlus,
+      extra: <span className="text-texto-suave">Fica abaixo de Adicionar à Lista de Leitura e Adicionar Favorito.</span>,
+    },
+    { texto: 'Toque em Adicionar. O ícone ' + nome + ' aparece na tela de início.' },
+  ]
+}
 
 const passosParaAbrirNoSafari = [
   { texto: 'Abra o Safari (a bússola azul).', icone: Compass },
@@ -158,7 +163,7 @@ function AvisoDoWhatsapp() {
 function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
   const situacao = useInstalacao()
   const [instalando, setInstalando] = useState(false)
-  const app = situacao === 'iphone' ? appDoNavegador() : null
+  const navegador = situacao === 'iphone' ? appDoNavegador() : null
 
   async function instalar() {
     setInstalando(true)
@@ -167,6 +172,10 @@ function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
     if (resultado === 'aceito') aoFechar()
   }
 
+  const app = appAtual()
+  const nome = app.nomeCurto
+  const doSalao = app.tipo === 'salao'
+
   const observacaoDoIphone =
     area === 'salao'
       ? 'No app instalado, você entra de novo com seu e-mail e senha.'
@@ -174,11 +183,11 @@ function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
 
   return (
     <PainelInferior aberto={aberto} titulo="Instalar o app" aoFechar={aoFechar}>
-      {situacao === 'instalado' && <p>O Marca Aí já está instalado neste aparelho.</p>}
+      {situacao === 'instalado' && <p>Você já está no app instalado.</p>}
 
       {situacao === 'botao' && (
         <>
-          <p>O ícone do Marca Aí fica na tela inicial e o app abre direto, sem a barra do navegador.</p>
+          <p>O ícone {nome} fica na tela inicial e o app abre direto, sem a barra do navegador.</p>
           <Botao larguraTotal grande carregando={instalando} aoClicar={instalar}>
             <Download className="size-6" aria-hidden="true" />
             Instalar o app
@@ -188,9 +197,10 @@ function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
 
       {situacao === 'iphone' && (
         <>
-          {app ? <DentroDeApp app={app} /> : <AvisoDoWhatsapp />}
-          {app && <p className="font-semibold">Depois, no Safari:</p>}
-          <Passos lista={passosDoIphone} />
+          {navegador ? <DentroDeApp app={navegador} /> : <AvisoDoWhatsapp />}
+          {navegador && <p className="font-semibold">Depois, no Safari:</p>}
+          <Passos lista={passosDoIphone(nome)} />
+          <Observacao>No iPhone mais novo, deixe ligada a opção de abrir como app antes de tocar em Adicionar.</Observacao>
           <Observacao>
             Não achou Adicionar à Tela de Início? No fim da lista, toque em Editar Ações… e inclua a opção.
           </Observacao>
@@ -200,7 +210,7 @@ function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
 
       {situacao === 'android' && (
         <>
-          <Passos lista={passosDoAndroid} />
+          <Passos lista={passosDoAndroid(nome)} />
           <p className="text-texto-suave">Se a opção não aparecer, abra este site no Chrome.</p>
         </>
       )}
@@ -210,6 +220,16 @@ function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
           Abra este site no celular e toque em Instalar o app. No computador, use o ícone de instalar na barra de endereço
           do navegador, quando ele aparecer.
         </p>
+      )}
+
+      {doSalao && situacao !== 'instalado' && situacao !== 'computador' && (
+        <Observacao>Já tem o app de outro salão? Pode instalar este também: os dois ficam na tela.</Observacao>
+      )}
+
+      {area === 'salao' && situacao !== 'instalado' && situacao !== 'computador' && (
+        <Observacao>
+          Ligou os avisos no app antigo do Marca Aí? Desligue lá antes de ligar neste, para não receber cada aviso duas vezes.
+        </Observacao>
       )}
 
       <Botao variante="secundario" larguraTotal aoClicar={aoFechar}>

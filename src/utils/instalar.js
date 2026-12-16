@@ -89,6 +89,12 @@ export function prepararInstalacao() {
   }
 }
 
+export function esquecerPedidoDeInstalacao() {
+  if (pedidoGuardado === null) return
+  pedidoGuardado = null
+  avisarOuvintes()
+}
+
 export function ouvirInstalacao(ouvinte) {
   ouvintes.add(ouvinte)
   return () => ouvintes.delete(ouvinte)

@@ -97,8 +97,23 @@ npm run build
 
 1. Importe o repositório na Vercel (framework Vite; comando `npm run build`; pasta `dist`).
 2. Em **Settings → Environment Variables → Production**, cadastre as variáveis `VITE_*` com os valores do projeto de **produção**.
-3. O `vercel.json` já manda toda rota para o `index.html` e tira o cache do `sw.js` e do manifest.
+3. O `vercel.json` já manda toda rota para o `index.html` e tira o cache do `sw.js` e dos manifests.
 4. Cada push na branch `main` publica de novo.
+
+### App de cada salão (`VITE_APPS_DOS_SALOES`)
+
+Cada salão da lista ganha o próprio app instalado, com o nome dele, abrindo sempre no link dele; salão fora da lista usa o app antigo do Marca Aí. A lista fica só na Vercel (**Settings → Environment Variables → Production**), porque tem os nomes reais, numa linha só, neste formato:
+
+```json
+[{"slug":"barbearia-exemplo","nome":"Barbearia Exemplo","nomeCurto":"Barbearia"},{"slug":"studio-exemplo","nome":"Studio Exemplo","nomeCurto":"Studio"}]
+```
+
+- `slug`: o link do salão, igual ao do banco. Não pode começar com `salao` nem com o link de outro salão da lista (por exemplo, `studio` e `studio-centro` juntos não valem).
+- `nome`: o nome do app, de 2 a 80 letras.
+- `nomeCurto`: o que aparece embaixo do ícone, de 1 a 15 letras.
+- `icones` (opcional): `true` quando o salão tem ícone próprio em `public/icones/saloes/<slug>-192.png`, `-512.png`, `-maskable-512.png` e `-iphone-180.png`.
+
+Se a lista estiver errada, o build para com a mensagem do problema e a versão anterior continua no ar. Depois de mudar a lista, publique de novo (**Deployments → ⋯ → Redeploy**). Quem já instalou o app de um salão continua com ele; no Android, o Chrome confere o app uma vez por dia e troca o nome sozinho quando o celular está carregando no Wi-Fi; no iPhone, o nome novo só aparece reinstalando.
 
 Ordem quando uma mudança tem script novo: **primeiro o script no banco, depois as funções, por último o app** (o app novo pode depender da coluna nova).
 

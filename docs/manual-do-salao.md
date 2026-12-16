@@ -293,11 +293,24 @@ No app, o cliente vê esses passos em **Instalar o app** (no fim da vitrine) ou 
 1. Toque no botão do Safari, na barra de endereço ou na barra de baixo. Conforme o iPhone, ele é o quadrado com a seta para cima (Compartilhar), os três pontinhos (⋯) ou os três risquinhos (≡).
 2. Se abrir um menu, toque em **Compartilhar**.
 3. Arraste a lista para cima até o fim e toque em **Adicionar à Tela de Início** (fica abaixo de **Adicionar à Lista de Leitura** e **Adicionar Favorito**).
-4. Toque em **Adicionar**. O ícone do Marca Aí aparece na tela de início.
+4. Toque em **Adicionar**. O ícone do salão, com o nome dele, aparece na tela de início. No iPhone mais novo, deixe ligada a opção de abrir como app antes de tocar em **Adicionar**.
 
 Não achou **Adicionar à Tela de Início**? No fim da lista, toque em **Editar Ações…** e inclua a opção.
 
 Os horários marcados pelo Safari continuam no Safari: os próximos, o cliente marca pelo app. Quem já tem o app instalado não vê esses passos, e no Android o app mostra os passos do Chrome.
+
+## App de cada salão
+
+Cada salão tem o próprio app, com o nome do salão embaixo do ícone, que abre sempre no link dele. Dá para ter o app de dois salões no mesmo celular, um ao lado do outro. A equipe usa um app só, o **Marca Aí Equipe**, instalado por **Ajustes → Instalar o app no celular**.
+
+Quem instalou o app antes desta mudança tem o app antigo, com o nome **Marca Aí**. Ele continua funcionando e abre no último salão visitado. No iPhone, a primeira abertura do app antigo pode cair em outro salão: nesse caso, o cliente instala o app do salão pelo link e pode apagar o antigo. Os horários marcados pelo app antigo do iPhone continuam lá; os próximos, o cliente marca pelo app novo. Se ele entrar com o mesmo e-mail em **Entrar** nos dois apps, os horários do app antigo passam a aparecer também no novo.
+
+Para avisar os clientes pelo WhatsApp, troque o nome e o link pelos do seu salão e mande:
+
+> Olá! Agora o <nome do salão> tem um app com o nosso nome. Para instalar:
+> **iPhone:** abra <link do salão> no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.
+> **Android:** abra <link do salão> no Chrome, toque nos três pontinhos e em Instalar app.
+> Se você já tem o app antigo "Marca Aí", pode apagar depois de instalar o novo.
 
 ## Avisos no celular para a equipe
 
@@ -312,6 +325,7 @@ O celular avisa quando um cliente **agenda, remarca, cancela ou entra na lista d
 - O que a equipe faz pelo balcão (agendar, cancelar, concluir) **não** gera aviso, com uma exceção para o dono: quando um profissional marca pelo balcão um cliente que já era do salão e que ele não atendia, o dono recebe **Cliente de outro profissional**, porque a partir daí esse profissional vê a ficha do cliente. Chega uma vez só para cada cliente e profissional.
 - **Muitos agendamentos pela vitrine** (só o dono): chega quando o salão recebe 100 agendamentos pelo app em uma hora e o app passa a recusar novos pedidos. No máximo um aviso a cada 6 horas.
 - Profissional desativado ou que perdeu o acesso para de receber na hora.
+- **App da equipe:** instale o **Marca Aí Equipe** por **Ajustes → Instalar o app no celular**. Se você ligou os avisos no app antigo **Marca Aí**, desligue lá (**Parar de receber neste aparelho**) antes de ligar no app da equipe; no iPhone, os dois receberiam cada aviso.
 - **No iPhone:** os avisos só chegam com o app **instalado na tela de início** (iOS 16.4 ou mais novo). Instale pelo Safari (passos em **Como o cliente instala no iPhone**), abra pelo ícone novo, entre e só então ligue os avisos. No Android, funciona pelo Chrome ou pelo app instalado.
 
 ## Clientes
