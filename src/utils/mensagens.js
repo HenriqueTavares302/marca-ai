@@ -1,5 +1,13 @@
 import { formatarDataCurta, formatarDiaComData } from './formatos.js'
-import { partesEmSaoPaulo } from './fuso.js'
+import { hojeEmSaoPaulo, partesEmSaoPaulo, somarDias } from './fuso.js'
+
+export function diaDaMensagem(data, formatar = formatarDiaComData) {
+  const hoje = hojeEmSaoPaulo()
+  const dia = formatar(data)
+  if (data === hoje) return 'hoje (' + dia + ')'
+  if (data === somarDias(hoje, 1)) return 'amanhã (' + dia + ')'
+  return dia
+}
 
 function primeiroNome(nome) {
   return nome.trim().split(' ')[0]
@@ -27,7 +35,7 @@ export function mensagemDeRemarcacao(agendamento, nomeDoSalao) {
     '! Aqui é do ' +
     nomeDoSalao +
     '. Precisamos remarcar seu horário de ' +
-    formatarDataCurta(inicio.data).toLowerCase() +
+    diaDaMensagem(inicio.data, (data) => formatarDataCurta(data).toLowerCase()) +
     ' às ' +
     inicio.hora +
     '. Qual outro horário fica bom para você?'
@@ -42,7 +50,7 @@ export function mensagemDeConfirmacaoDoBalcao({ nomeDoCliente, salao, inicio, se
       '! Seu horário no ' +
       salao.nome +
       ' está marcado para ' +
-      formatarDiaComData(quando.data) +
+      diaDaMensagem(quando.data) +
       ', às ' +
       quando.hora +
       (servicos.length > 0 ? ' (' + servicos.join(' + ') + ')' : '') +
@@ -91,13 +99,14 @@ export function mensagemDeLembrete(agendamento, nomeDoSalao) {
 }
 
 export function mensagemDeVagaNaEspera(espera, nomeDoSalao, linkDaVitrine) {
+  const dia = diaDaMensagem(espera.data)
   return (
     'Olá, ' +
     primeiroNome(espera.nome) +
     '! Abriu um horário no ' +
     nomeDoSalao +
-    ' em ' +
-    formatarDiaComData(espera.data) +
+    (dia === formatarDiaComData(espera.data) ? ' em ' : ' ') +
+    dia +
     '. Para agendar: ' +
     linkDaVitrine
   )
@@ -141,7 +150,7 @@ export function mensagemDePedidoDeAvaliacao(nomeDoCliente, nomeDoSalao, link) {
 
 function diaEHora(instante) {
   const quando = partesEmSaoPaulo(instante)
-  return formatarDiaComData(quando.data) + ', às ' + quando.hora
+  return diaDaMensagem(quando.data) + ', às ' + quando.hora
 }
 
 function rodapeDoSalao(salao, convite, linkDaVitrine) {
