@@ -51,9 +51,9 @@ import {
 import {
   encerrarRemarcacao,
   iniciarRemarcacao,
-  podeAlterarAgendamento,
   preencherEscolhaComAgendamento,
   profissionaisQueFazemTudo,
+  textoDoLimiteParaAlterar,
   textoForaDoPrazo,
 } from '../../utils/agendamento.js'
 import { formatarDataLonga, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
@@ -143,6 +143,7 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
     fim: agendamento.fim,
   }
   const mensagem = mensagemParaOSalao(salao, quando.dia, partesEmSaoPaulo(agendamento.inicio).hora, servicos)
+  const limiteParaAlterar = textoDoLimiteParaAlterar(agendamento.inicio, salao.cancelamento_minimo_minutos)
 
   return (
     <Card>
@@ -184,16 +185,24 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
       <VerPix agendamento={agendamento} />
 
       {podeAlterar ? (
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <Botao variante="secundario" aoClicar={aoRemarcar}>
-            <RotateCcw className="size-5" aria-hidden="true" />
-            Remarcar
-          </Botao>
-          <Botao variante="secundario" aoClicar={aoCancelar}>
-            <CircleX className="size-5" aria-hidden="true" />
-            Cancelar
-          </Botao>
-        </div>
+        <>
+          {limiteParaAlterar && (
+            <p className="mt-2 flex items-start gap-2">
+              <Clock className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+              {limiteParaAlterar}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Botao variante="secundario" aoClicar={aoRemarcar}>
+              <RotateCcw className="size-5" aria-hidden="true" />
+              Remarcar
+            </Botao>
+            <Botao variante="secundario" aoClicar={aoCancelar}>
+              <CircleX className="size-5" aria-hidden="true" />
+              Cancelar
+            </Botao>
+          </div>
+        </>
       ) : (
         <>
           <p className="mt-2 flex items-start gap-2 rounded-2xl border-2 border-borda p-3">
@@ -638,9 +647,7 @@ function MeusAgendamentos() {
         agendamento={agendamento}
         salao={salao}
         destaque={destaque}
-        podeAlterar={
-          agendamento.pode_alterar !== false && podeAlterarAgendamento(agendamento, salao.cancelamento_minimo_minutos, agora)
-        }
+        podeAlterar={agendamento.pode_alterar === true}
         aoCancelar={() => setParaCancelar(agendamento)}
         aoRemarcar={() => remarcar(agendamento)}
       />

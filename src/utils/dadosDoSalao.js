@@ -24,7 +24,7 @@ export function opcoesDoIntervalo(atual) {
 }
 
 export function opcoesDaAntecedencia(atual) {
-  return montarOpcoes([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 120, 240, 720, 1440], atual, (minutos) => (minutos === 0 ? 'Até a hora do horário' : textoDosMinutos(minutos) + ' antes'))
+  return montarOpcoes([0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 120, 240, 720, 1440], atual, (minutos) => (minutos === 0 ? 'Sem antecedência (até a hora do horário)' : textoDosMinutos(minutos) + ' antes'))
 }
 
 function textoDoPrazo(dias) {
@@ -124,6 +124,10 @@ export function dadosParaOBanco(dados) {
     concluir_sozinho: concluirSozinhoValido(dados.concluirSozinho),
     oferecer_lista_de_espera: dados.listaDeEspera !== false,
   }
+}
+
+export function camposQueMudaram(campos, salvos) {
+  return Object.fromEntries(Object.entries(campos).filter(([campo, valor]) => !salvos || valor !== salvos[campo]))
 }
 
 export function situacaoDosPrimeirosPassos({ whatsapp, servicos, horarios, profissionais }) {

@@ -1,5 +1,6 @@
 import { esquecerChaveDeEnvio } from './chaveDeEnvio.js'
-import { formatarPreco } from './formatos.js'
+import { formatarDiaComData, formatarPreco } from './formatos.js'
+import { hojeEmSaoPaulo, partesEmSaoPaulo, somarDias } from './fuso.js'
 import { faixaDoPreco, precoComProfissional } from './precos.js'
 
 const chave = 'marca-ai:escolha'
@@ -82,11 +83,6 @@ export function preencherEscolhaComAgendamento(agendamento, profissionalId) {
   )
   salvarProfissional(profissionalId)
   salvarHorario(null)
-}
-
-export function podeAlterarAgendamento(agendamento, minimoEmMinutos, agora) {
-  const faltaEmMinutos = (new Date(agendamento.inicio).getTime() - agora) / 60000
-  return agendamento.status === 'agendado' && faltaEmMinutos >= minimoEmMinutos
 }
 
 export function salvarUltimoAgendamento(resumo) {
@@ -295,6 +291,15 @@ export function textoDoPrazo(minutos) {
   if (minutos % 1440 === 0) return minutos === 1440 ? '1 dia' : minutos / 1440 + ' dias'
   const horas = Math.floor(minutos / 60)
   return minutos % 60 === 0 ? horas + ' h' : horas + ' h ' + (minutos % 60) + ' min'
+}
+
+export function textoDoLimiteParaAlterar(inicio, minutos) {
+  const instante = Date.parse(inicio)
+  if (!Number.isFinite(instante) || !Number.isInteger(minutos) || minutos < 0) return null
+  const limite = partesEmSaoPaulo(instante - minutos * 60000)
+  const hoje = hojeEmSaoPaulo()
+  const dia = limite.data === hoje ? 'hoje' : limite.data === somarDias(hoje, 1) ? 'amanhã' : formatarDiaComData(limite.data)
+  return 'Você pode cancelar ou remarcar até ' + dia + ', às ' + limite.hora
 }
 
 export function textoForaDoPrazo(minutos) {

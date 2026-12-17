@@ -15,6 +15,7 @@ import { caminhoDoSalao, linkDaVitrine, slugDaEquipe } from '../../lib/salao.js'
 import { textoDaMedia, textoDoTotalDeAvaliacoes } from '../../utils/avaliacao.js'
 import { formatarCelular } from '../../utils/cliente.js'
 import {
+  camposQueMudaram,
   concluirSozinhoPadrao,
   dadosParaOBanco,
   errosDosDadosDoSalao,
@@ -243,6 +244,7 @@ function AvaliacoesNaVitrine({ ligada, salva, aoMudar }) {
 function DadosDoSalao() {
   const ehDono = papelLogado() === 'dono'
   const [dados, setDados] = useState(null)
+  const [salvos, setSalvos] = useState(null)
   const [opcoes, setOpcoes] = useState(null)
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
   const [tentativa, setTentativa] = useState(0)
@@ -256,7 +258,9 @@ function DadosDoSalao() {
     buscarDadosDoSalao()
       .then((salao) => {
         if (!ativo) return
-        setDados({ ...salao, nomeSalvo: salao.nome, whatsapp: whatsappParaOFormulario(salao.whatsapp), mostrarAvaliacoesSalva: salao.mostrarAvaliacoes })
+        const formulario = { ...salao, nomeSalvo: salao.nome, whatsapp: whatsappParaOFormulario(salao.whatsapp), mostrarAvaliacoesSalva: salao.mostrarAvaliacoes }
+        setDados(formulario)
+        setSalvos(dadosParaOBanco(formulario))
         setOpcoes({
           intervalo: opcoesDoIntervalo(salao.intervalo),
           antecedencia: opcoesDaAntecedencia(salao.antecedencia),
@@ -316,14 +320,21 @@ function DadosDoSalao() {
       setAviso({ id: Date.now(), tipo: 'erro', mensagem: 'Confira os campos marcados.' })
       return
     }
-    setSalvando(true)
     const campos = dadosParaOBanco(dados)
-    const resultado = await salvarDadosDoSalao(dados.id, campos)
+    const mudaram = camposQueMudaram(campos, salvos)
+    if (Object.keys(mudaram).length === 0) {
+      setTentouSalvar(false)
+      setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: 'Nada mudou desde o último salvamento.' })
+      return
+    }
+    setSalvando(true)
+    const resultado = await salvarDadosDoSalao(dados.id, mudaram)
     setSalvando(false)
     if (resultado.erro) {
       setAviso({ id: Date.now(), tipo: 'erro', mensagem: mensagemDoErro(resultado.erro) })
       return
     }
+    setSalvos(campos)
     setDados({
       ...dados,
       nome: campos.nome,
