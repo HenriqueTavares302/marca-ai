@@ -96,10 +96,10 @@ language sql as $$
 $$;
 
 create function pg_temp.salao_a() returns uuid
-language sql as $$ select id from public.salao where slug = 'salao-a51-exemplo' $$;
+language sql as $$ select id from public.salao where slug = 'exemplo-a51-teste' $$;
 
 create function pg_temp.salao_b() returns uuid
-language sql as $$ select id from public.salao where slug = 'salao-b51-exemplo' $$;
+language sql as $$ select id from public.salao where slug = 'exemplo-b51-teste' $$;
 
 create function pg_temp.dono() returns bigint
 language sql as $$ select pg_temp.lido('a_dono')::bigint $$;
@@ -112,7 +112,7 @@ language sql as $$ select jsonb_build_array(jsonb_build_object('servico_id', pg_
 
 create function pg_temp.servico_de(p_slug text) returns bigint
 language sql as $$
-  select case when p_slug = 'salao-a51-exemplo' then pg_temp.lido('a_servico')::bigint else pg_temp.lido('b_servico')::bigint end
+  select case when p_slug = 'exemplo-a51-teste' then pg_temp.lido('a_servico')::bigint else pg_temp.lido('b_servico')::bigint end
 $$;
 
 create function pg_temp.limpar_envios() returns void
@@ -245,8 +245,8 @@ insert into auth.users (id, email, last_sign_in_at, email_confirmed_at, created_
   ('a5100000-0000-4000-8000-000000000017', 'ligada.a.cliente@exemplo.com', null, null, now() - interval '2 hours', null),
   ('a5100000-0000-4000-8000-000000000018', 'da.equipe@exemplo.com', null, null, now() - interval '2 hours', null);
 
-select pg_temp.montar_salao('a', 'Salão A51exemplo', 'salao-a51-exemplo', 'Dono A51exemplo', 'dono51@exemplo.com');
-select pg_temp.montar_salao('b', 'Salão B51exemplo', 'salao-b51-exemplo', 'Dona B51exemplo', 'dono.b51@exemplo.com');
+select pg_temp.montar_salao('a', 'Salão A51exemplo', 'exemplo-a51-teste', 'Dono A51exemplo', 'dono51@exemplo.com');
+select pg_temp.montar_salao('b', 'Salão B51exemplo', 'exemplo-b51-teste', 'Dona B51exemplo', 'dono.b51@exemplo.com');
 with x as (insert into public.profissionais (salao_id, user_id, nome, papel, ativo)
   values (pg_temp.salao_a(), 'a5100000-0000-4000-8000-000000000002', 'Ana Exemplo', 'profissional', true) returning id)
 select pg_temp.guarde('a_ana', id::text) from x;
@@ -327,11 +327,11 @@ select pg_temp.salao_a(), a.id, pg_temp.dono(), a.inicio, 5 from public.agendame
 where a.id in (select pg_temp.agendamento('av' || n) from generate_series(1, 5) n);
 
 select pg_temp.confere('5 avaliações de atendimentos concluídos pela equipe aparecem',
-  public.vitrine('salao-a51-exemplo') -> 'avaliacoes' = '{"total": 5, "soma": 25}'::jsonb,
-  (public.vitrine('salao-a51-exemplo') -> 'avaliacoes')::text);
+  public.vitrine('exemplo-a51-teste') -> 'avaliacoes' = '{"total": 5, "soma": 25}'::jsonb,
+  (public.vitrine('exemplo-a51-teste') -> 'avaliacoes')::text);
 update public.agendamentos set concluido_sozinho_em = now() where id = pg_temp.agendamento('av5');
 select pg_temp.confere('a avaliação do concluído sozinho não conta (e a média some abaixo de 5)',
-  coalesce(public.vitrine('salao-a51-exemplo') -> 'avaliacoes', 'null'::jsonb) = 'null'::jsonb
+  coalesce(public.vitrine('exemplo-a51-teste') -> 'avaliacoes', 'null'::jsonb) = 'null'::jsonb
   and (pg_temp.rodar('authenticated', 'a5100000-0000-4000-8000-000000000001', 'select public.avaliacoes_para_a_vitrine()') -> 'resultado')
     = '{"total": 4, "soma": 20, "minimo": 5}'::jsonb);
 update public.agendamentos set concluido_sozinho_em = null where id = pg_temp.agendamento('av5');
@@ -353,11 +353,11 @@ select pg_temp.confere('--- AVISO DO FUSÍVEL (ITEM 3)', true);
 select pg_temp.limpar_envios();
 select pg_temp.semear_varios(pg_temp.salao_a(), 'agendamento', 98);
 select pg_temp.aceita('o 99º agendamento da hora passa', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('a', 64), '00900005101', 0, '09:00'));
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('a', 64), '00900005101', 0, '09:00'));
 select pg_temp.confere('... sem aviso', pg_temp.avisos('Muitos agendamentos pela vitrine') = 0
   and not exists (select 1 from privado.avisos_do_fusivel where salao_id in (pg_temp.salao_a(), pg_temp.salao_b())));
 select pg_temp.aceita('o 100º agendamento da hora passa', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('a', 64), '00900005102', 0, '10:00'));
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('a', 64), '00900005102', 0, '10:00'));
 select pg_temp.confere('... e avisa só os aparelhos do dono',
   (select count(*) = 1 and bool_and(a.profissional_id = pg_temp.dono()) from privado.avisos_da_equipe f
    join privado.aparelhos_da_equipe a on a.id = f.aparelho_id
@@ -370,20 +370,20 @@ select pg_temp.confere('... e guarda quando avisou',
   (select avisado_em > now() - interval '1 minute' from privado.avisos_do_fusivel
    where salao_id = pg_temp.salao_a()));
 select pg_temp.recusa('o 101º é recusado pelo fusível', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('b', 64), '00900005103', 0, '11:00'), 'agenda_movimentada');
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('b', 64), '00900005103', 0, '11:00'), 'agenda_movimentada');
 select pg_temp.confere('a recusa não avisa de novo', pg_temp.avisos('Muitos agendamentos pela vitrine') = 1);
 
 select pg_temp.limpar_envios();
 select pg_temp.semear_varios(pg_temp.salao_a(), 'agendamento', 99);
 select pg_temp.aceita('com o fusível de novo em 99, o 100º passa', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('c', 64), '00900005104', 0, '12:00'));
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('c', 64), '00900005104', 0, '12:00'));
 select pg_temp.confere('... e não avisa antes de 6 horas', pg_temp.avisos('Muitos agendamentos pela vitrine') = 1);
 
 update privado.avisos_do_fusivel set avisado_em = now() - interval '6 hours 1 minute' where salao_id = pg_temp.salao_a();
 select pg_temp.limpar_envios();
 select pg_temp.semear_varios(pg_temp.salao_a(), 'agendamento', 99);
 select pg_temp.aceita('depois de 6 horas, o 100º passa', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('d', 64), '00900005105', 0, '13:00'));
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('d', 64), '00900005105', 0, '13:00'));
 select pg_temp.confere('... e avisa de novo', pg_temp.avisos('Muitos agendamentos pela vitrine') = 2);
 
 select pg_temp.confere('a tela do dono mostra o aviso',
@@ -412,7 +412,7 @@ from generate_series(1, 300);
 select pg_temp.limpar_envios();
 select pg_temp.semear_varios(pg_temp.salao_a(), 'agendamento', 99);
 select pg_temp.aceita('com 300 avisos na hora, o 100º passa', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('e', 64), '00900005106', 0, '14:00'));
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('e', 64), '00900005106', 0, '14:00'));
 select pg_temp.confere('... sem passar do limite de 300 avisos, mas a tela mostra',
   pg_temp.avisos('Muitos agendamentos pela vitrine') = 0
   and exists (select 1 from privado.avisos_do_fusivel where salao_id = pg_temp.salao_a()));
@@ -424,91 +424,91 @@ select pg_temp.confere('--- LIMITES COM DOIS SALÕES (TESTE 6)', true);
 select pg_temp.limpar_envios();
 select pg_temp.semear(pg_temp.salao_a(), 'agendamento', repeat('1', 64), 50);
 select pg_temp.recusa('A: a conexão com 50 agendamentos na hora é barrada', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('1', 64), '00900005111', 1, '09:00'), 'muitos_pedidos');
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('1', 64), '00900005111', 1, '09:00'), 'muitos_pedidos');
 select pg_temp.aceita('B: a mesma conexão agenda no outro salão', 'service_role', null,
-  pg_temp.pela_vitrine('salao-b51-exemplo', repeat('1', 64), '00900005111', 1, '09:00'));
+  pg_temp.pela_vitrine('exemplo-b51-teste', repeat('1', 64), '00900005111', 1, '09:00'));
 
 select pg_temp.limpar_envios();
 select pg_temp.semear_varios(pg_temp.salao_a(), 'agendamento', 100);
 select pg_temp.recusa('A: com 100 na hora, o fusível barra', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('2', 64), '00900005112', 1, '10:00'), 'agenda_movimentada');
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('2', 64), '00900005112', 1, '10:00'), 'agenda_movimentada');
 select pg_temp.aceita('B: o fusível de A não barra o outro salão', 'service_role', null,
-  pg_temp.pela_vitrine('salao-b51-exemplo', repeat('2', 64), '00900005112', 1, '10:00'));
+  pg_temp.pela_vitrine('exemplo-b51-teste', repeat('2', 64), '00900005112', 1, '10:00'));
 select pg_temp.confere('B: o aviso do fusível de A não vai para B',
   not exists (select 1 from privado.avisos_do_fusivel where salao_id = pg_temp.salao_b()));
 
 select pg_temp.limpar_envios();
 select pg_temp.semear(pg_temp.salao_a(), 'espera', repeat('3', 64), 10);
 select pg_temp.recusa('A: a conexão com 10 entradas na lista na hora é barrada', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('3', 64), '00900005113', 2), 'muitos_pedidos');
+  pg_temp.esperar('exemplo-a51-teste', repeat('3', 64), '00900005113', 2), 'muitos_pedidos');
 select pg_temp.aceita('B: a mesma conexão entra na lista do outro salão', 'service_role', null,
-  pg_temp.esperar('salao-b51-exemplo', repeat('3', 64), '00900005113', 2));
+  pg_temp.esperar('exemplo-b51-teste', repeat('3', 64), '00900005113', 2));
 
 select pg_temp.limpar_envios();
 select pg_temp.semear_varios(pg_temp.salao_a(), 'espera', 49);
 select pg_temp.aceita('A: a 50ª entrada na lista na hora passa', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('4', 64), '00900005114', 2));
+  pg_temp.esperar('exemplo-a51-teste', repeat('4', 64), '00900005114', 2));
 select pg_temp.recusa('A: a 51ª é recusada pelo fusível da lista', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('5', 64), '00900005115', 2), 'lista_movimentada');
+  pg_temp.esperar('exemplo-a51-teste', repeat('5', 64), '00900005115', 2), 'lista_movimentada');
 select pg_temp.recusa('A: ... também sem conexão conhecida', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', null, '00900005115', 2), 'lista_movimentada');
+  pg_temp.esperar('exemplo-a51-teste', null, '00900005115', 2), 'lista_movimentada');
 select pg_temp.confere('A: a recusa não guarda envio nem espera',
   (select count(*) from privado.envios_da_vitrine where salao_id = pg_temp.salao_a() and tipo = 'espera') = 50
   and not exists (select 1 from privado.lista_de_espera where salao_id = pg_temp.salao_a() and telefone = '00900005115'));
 select pg_temp.aceita('B: o fusível da lista de A não barra o outro salão', 'service_role', null,
-  pg_temp.esperar('salao-b51-exemplo', repeat('5', 64), '00900005115', 2));
+  pg_temp.esperar('exemplo-b51-teste', repeat('5', 64), '00900005115', 2));
 select pg_temp.aceita('A: as 50 entradas na lista não barram agendamento', 'service_role', null,
-  pg_temp.pela_vitrine('salao-a51-exemplo', repeat('5', 64), '00900005116', 1, '11:00'));
+  pg_temp.pela_vitrine('exemplo-a51-teste', repeat('5', 64), '00900005116', 1, '11:00'));
 update privado.envios_da_vitrine set criado_em = now() - interval '61 minutes'
 where salao_id = pg_temp.salao_a() and tipo = 'espera';
 select pg_temp.aceita('A: depois de 60 minutos, a lista volta a aceitar', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('5', 64), '00900005115', 2));
+  pg_temp.esperar('exemplo-a51-teste', repeat('5', 64), '00900005115', 2));
 
 
 select pg_temp.confere('--- MESMO CELULAR NA LISTA (ITEM 7)', true);
 
 select pg_temp.limpar_envios();
 select pg_temp.guarde('espera1', (pg_temp.aceita('o celular entra na lista do dia', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('6', 64), '00900005121', 3)))::text);
+  pg_temp.esperar('exemplo-a51-teste', repeat('6', 64), '00900005121', 3)))::text);
 select pg_temp.na_lista('o mesmo celular no mesmo dia, sem o código, é recusado',
-  pg_temp.esperar('salao-a51-exemplo', repeat('7', 64), '00900005121', 3));
+  pg_temp.esperar('exemplo-a51-teste', repeat('7', 64), '00900005121', 3));
 select pg_temp.na_lista('... e com outro código também',
-  pg_temp.esperar('salao-a51-exemplo', repeat('7', 64), '00900005121', 3, array[pg_temp.chave(), pg_temp.chave()]));
+  pg_temp.esperar('exemplo-a51-teste', repeat('7', 64), '00900005121', 3, array[pg_temp.chave(), pg_temp.chave()]));
 select pg_temp.confere('a recusa não troca a espera e conta como envio da conexão',
   (select e.codigo_hash = extensions.digest(pg_temp.lido('espera1')::jsonb ->> 'codigo', 'sha256')
    from privado.lista_de_espera e where e.salao_id = pg_temp.salao_a() and e.telefone = '00900005121')
   and (select count(*) from privado.envios_da_vitrine where salao_id = pg_temp.salao_a() and tipo = 'espera') = 3
   and (select count(*) from privado.envios_da_vitrine
        where salao_id = pg_temp.salao_a() and tipo = 'espera' and ip_hash = decode(repeat('7', 64), 'hex')) = 2);
-select pg_temp.rodar('service_role', null, pg_temp.esperar('salao-a51-exemplo', repeat('7', 64), '00900005121', 3))
+select pg_temp.rodar('service_role', null, pg_temp.esperar('exemplo-a51-teste', repeat('7', 64), '00900005121', 3))
 from generate_series(1, 8);
 select pg_temp.recusa('depois de 10 recusas na hora, a mesma conexão cai no limite', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('7', 64), '00900005121', 3), 'muitos_pedidos');
+  pg_temp.esperar('exemplo-a51-teste', repeat('7', 64), '00900005121', 3), 'muitos_pedidos');
 delete from privado.envios_da_vitrine where salao_id = pg_temp.salao_a() and ip_hash = decode(repeat('7', 64), 'hex');
 select pg_temp.guarde('espera2', (pg_temp.aceita('com o código do aparelho, a espera é atualizada', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('6', 64), '00900005121', 3,
+  pg_temp.esperar('exemplo-a51-teste', repeat('6', 64), '00900005121', 3,
     array[pg_temp.chave(), pg_temp.lido('espera1')::jsonb ->> 'codigo'])))::text);
 select pg_temp.confere('... com um código novo, e o antigo deixa de valer',
   (select count(*) = 1 and bool_and(e.codigo_hash = extensions.digest(pg_temp.lido('espera2')::jsonb ->> 'codigo', 'sha256'))
    from privado.lista_de_espera e where e.salao_id = pg_temp.salao_a() and e.telefone = '00900005121')
   and pg_temp.lido('espera2')::jsonb ->> 'codigo' <> pg_temp.lido('espera1')::jsonb ->> 'codigo');
 select pg_temp.na_lista('o código antigo não atualiza mais',
-  pg_temp.esperar('salao-a51-exemplo', repeat('6', 64), '00900005121', 3, array[pg_temp.lido('espera1')::jsonb ->> 'codigo']));
+  pg_temp.esperar('exemplo-a51-teste', repeat('6', 64), '00900005121', 3, array[pg_temp.lido('espera1')::jsonb ->> 'codigo']));
 select pg_temp.aceita('o mesmo celular entra em outro dia sem código', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('6', 64), '00900005121', 4));
+  pg_temp.esperar('exemplo-a51-teste', repeat('6', 64), '00900005121', 4));
 select pg_temp.aceita('o mesmo celular entra no mesmo dia em outro salão', 'service_role', null,
-  pg_temp.esperar('salao-b51-exemplo', repeat('6', 64), '00900005121', 3));
+  pg_temp.esperar('exemplo-b51-teste', repeat('6', 64), '00900005121', 3));
 select pg_temp.recusa('mais de 20 códigos é pedido inválido', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('6', 64), '00900005122', 3, array(select pg_temp.chave() from generate_series(1, 21))),
+  pg_temp.esperar('exemplo-a51-teste', repeat('6', 64), '00900005122', 3, array(select pg_temp.chave() from generate_series(1, 21))),
   'pedido_invalido');
 select pg_temp.recusa('código fora do formato é pedido inválido', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('6', 64), '00900005122', 3, array['ABC']), 'pedido_invalido');
+  pg_temp.esperar('exemplo-a51-teste', repeat('6', 64), '00900005122', 3, array['ABC']), 'pedido_invalido');
 select pg_temp.recusa('código vazio na lista é pedido inválido', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('6', 64), '00900005122', 3, array[null::text]), 'pedido_invalido');
+  pg_temp.esperar('exemplo-a51-teste', repeat('6', 64), '00900005122', 3, array[null::text]), 'pedido_invalido');
 select pg_temp.aceita('20 códigos que não são de nenhuma espera não atrapalham quem entra pela primeira vez', 'service_role', null,
-  pg_temp.esperar('salao-a51-exemplo', repeat('6', 64), '00900005122', 3, array(select pg_temp.chave() from generate_series(1, 20))));
+  pg_temp.esperar('exemplo-a51-teste', repeat('6', 64), '00900005122', 3, array(select pg_temp.chave() from generate_series(1, 20))));
 select pg_temp.na_lista('a resposta da recusa não diz nada da espera de outra pessoa',
-  pg_temp.esperar('salao-a51-exemplo', repeat('8', 64), '00900005121', 3));
+  pg_temp.esperar('exemplo-a51-teste', repeat('8', 64), '00900005121', 3));
 
 
 select pg_temp.confere('--- REMOVER DADOS DO CLIENTE (ITEM 8)', true);

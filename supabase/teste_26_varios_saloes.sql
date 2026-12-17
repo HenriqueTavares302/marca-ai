@@ -1,5 +1,13 @@
 begin;
 
+do $$
+begin
+  if to_regclass('privado.termos_em_vigor') is not null then
+    execute 'update privado.termos_em_vigor set pedir_aceite = false';
+  end if;
+end;
+$$;
+
 create temp table resultados (n serial, resultado text);
 
 create function pg_temp.confere(p_nome text, p_ok boolean, p_detalhe text default null) returns void
@@ -82,7 +90,7 @@ create function pg_temp.guarde(p_chave text, p_valor text) returns void
 language sql as $$ insert into pg_temp.ids values (p_chave, p_valor) on conflict (chave) do update set valor = excluded.valor $$;
 
 create function pg_temp.salao_b() returns uuid
-language sql as $$ select id from public.salao where slug = 'salao-b-exemplo' $$;
+language sql as $$ select id from public.salao where slug = 'exemplo-b-teste' $$;
 
 create function pg_temp.marca_do_salao(p_salao uuid) returns text
 language sql as $$
@@ -121,6 +129,7 @@ language sql as $$
     union all select 'codigos_da_conta' || to_jsonb(x)::text from privado.codigos_da_conta x where x.salao_id = p_salao
     union all select 'avisos_do_fusivel' || to_jsonb(x)::text from privado.avisos_do_fusivel x where x.salao_id = p_salao
     union all select 'avisados_do_balcao' || to_jsonb(x)::text from privado.clientes_avisados_do_balcao x where x.salao_id = p_salao
+    union all select 'aceites' || to_jsonb(x)::text from privado.aceites x where x.salao_id = p_salao
     union all select 'arquivos' || o.name || coalesce(o.owner_id, '') from storage.objects o
       where o.bucket_id = 'galeria' and split_part(o.name, '/', 1) = p_salao::text
   ) t
@@ -221,41 +230,41 @@ select pg_temp.confere('--- CRIAR SALÃO', true);
 select pg_temp.guarde('saloes_antes', (select count(*)::text from public.salao));
 
 select pg_temp.recusa('nome do salão curto é recusado', current_user, null,
-  $c$select privado.criar_salao('B', 'salao-b-exemplo', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'nome_do_salao_invalido');
+  $c$select privado.criar_salao('B', 'exemplo-b-teste', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'nome_do_salao_invalido');
 select pg_temp.recusa('nome do dono curto é recusado', current_user, null,
-  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', ' D ', 'dono.b@exemplo.com')$c$, 'nome_do_dono_invalido');
+  $c$select privado.criar_salao('Salão Bexemplo', 'exemplo-b-teste', ' D ', 'dono.b@exemplo.com')$c$, 'nome_do_dono_invalido');
 select pg_temp.recusa('link reservado "' || s || '" é recusado', current_user, null,
   format($c$select privado.criar_salao('Salão Bexemplo', %L, 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, s), 'link_invalido')
 from unnest(array['salao', 'servicos', 'agendar', 'meus-agendamentos', 'avaliar', 'entrar', 'assets', 'admin', 'marca-ai']) s;
 select pg_temp.recusa('link "' || s || '" fora do formato é recusado', current_user, null,
   format($c$select privado.criar_salao('Salão Bexemplo', %L, 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, s), 'link_invalido')
 from unnest(array['ab', 'Salao-B', 'salao--b', '-salao-b', 'salao b', 'salão-b', '', repeat('a', 61)]) s;
-select pg_temp.recusa('link de outro salão é recusado', current_user, null,
-  $c$select privado.criar_salao('Salão Bexemplo', 'salao-exemplo', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'link_em_uso');
+select pg_temp.recusa('link que começa com salao é recusado, mesmo sendo o de outro salão', current_user, null,
+  $c$select privado.criar_salao('Salão Bexemplo', 'salao-exemplo', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'link_invalido');
 select pg_temp.recusa('e-mail sem conta é recusado', current_user, null,
-  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'ninguem@exemplo.com')$c$, 'conta_nao_encontrada');
+  $c$select privado.criar_salao('Salão Bexemplo', 'exemplo-b-teste', 'Dona Bexemplo', 'ninguem@exemplo.com')$c$, 'conta_nao_encontrada');
 select pg_temp.recusa('conta do dono de outro salão é recusada', current_user, null,
-  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'dono.a@exemplo.com')$c$, 'conta_ja_e_da_equipe');
+  $c$select privado.criar_salao('Salão Bexemplo', 'exemplo-b-teste', 'Dona Bexemplo', 'dono.a@exemplo.com')$c$, 'conta_ja_e_da_equipe');
 select pg_temp.recusa('conta de cliente com agendamentos guardados é recusada', current_user, null,
-  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cliente.com.codigos@exemplo.com')$c$, 'conta_de_cliente');
+  $c$select privado.criar_salao('Salão Bexemplo', 'exemplo-b-teste', 'Dona Bexemplo', 'cliente.com.codigos@exemplo.com')$c$, 'conta_de_cliente');
 select pg_temp.recusa('conta ligada a um cliente de salão é recusada', current_user, null,
-  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cliente.do.salao@exemplo.com')$c$, 'conta_de_cliente');
+  $c$select privado.criar_salao('Salão Bexemplo', 'exemplo-b-teste', 'Dona Bexemplo', 'cliente.do.salao@exemplo.com')$c$, 'conta_de_cliente');
 select pg_temp.recusa('conta criada pelo cadastro aberto, sem convite do painel, é recusada', current_user, null,
-  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cadastro.sozinho@exemplo.com')$c$, 'conta_sem_convite');
+  $c$select privado.criar_salao('Salão Bexemplo', 'exemplo-b-teste', 'Dona Bexemplo', 'cadastro.sozinho@exemplo.com')$c$, 'conta_sem_convite');
 select pg_temp.recusa('conta que já existia antes do convite é recusada', current_user, null,
-  $c$select privado.criar_salao('Salão Bexemplo', 'salao-b-exemplo', 'Dona Bexemplo', 'cadastrado.antes@exemplo.com')$c$, 'conta_criada_antes_do_convite');
+  $c$select privado.criar_salao('Salão Bexemplo', 'exemplo-b-teste', 'Dona Bexemplo', 'cadastrado.antes@exemplo.com')$c$, 'conta_criada_antes_do_convite');
 select pg_temp.confere('nenhuma tentativa recusada deixou salão criado',
   (select count(*) from public.salao) = pg_temp.id('saloes_antes')::bigint);
 
 select pg_temp.guarde('criado_b', coalesce(pg_temp.aceita('cria o salão B com a conta que já criou a senha (e-mail com maiúsculas e espaços)', current_user, null,
-  $c$select privado.criar_salao('  Salão Bexemplo ', ' salao-b-exemplo ', ' Dona Bexemplo ', '  Dono.B@Exemplo.com ')$c$)::text, '{}'));
-insert into public.salao (slug, nome) select 'salao-b-exemplo', 'Salão Bexemplo' where pg_temp.salao_b() is null;
+  $c$select privado.criar_salao('  Salão Bexemplo ', ' exemplo-b-teste ', ' Dona Bexemplo ', '  Dono.B@Exemplo.com ')$c$)::text, '{}'));
+insert into public.salao (slug, nome) select 'exemplo-b-teste', 'Salão Bexemplo' where pg_temp.salao_b() is null;
 insert into public.profissionais (salao_id, user_id, nome, papel)
 select pg_temp.salao_b(), 'c6000000-0000-4000-8000-000000000011', 'Dona Bexemplo', 'dono'
 where not exists (select 1 from public.profissionais where salao_id = pg_temp.salao_b());
 select pg_temp.confere('devolve o salão, o dono e o link',
-  pg_temp.id('criado_b')::jsonb ->> 'slug' = 'salao-b-exemplo'
-  and pg_temp.id('criado_b')::jsonb ->> 'link' = '/salao-b-exemplo'
+  pg_temp.id('criado_b')::jsonb ->> 'slug' = 'exemplo-b-teste'
+  and pg_temp.id('criado_b')::jsonb ->> 'link' = '/exemplo-b-teste'
   and (pg_temp.id('criado_b')::jsonb ->> 'salao_id')::uuid = pg_temp.salao_b(),
   pg_temp.id('criado_b'));
 select pg_temp.confere('o salão B nasce com o nome limpo e os valores padrão',
@@ -273,17 +282,17 @@ select pg_temp.confere('o dono B passa a ser do salão B',
 select pg_temp.recusa('o dono B não usa a conta de cliente', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
   'select public.codigos_da_conta()', 'conta_da_equipe');
 select pg_temp.recusa('a mesma conta não cria um segundo salão', current_user, null,
-  $c$select privado.criar_salao('Salão Cexemplo', 'salao-c-exemplo', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'conta_ja_e_da_equipe');
+  $c$select privado.criar_salao('Salão Cexemplo', 'exemplo-c-teste', 'Dona Bexemplo', 'dono.b@exemplo.com')$c$, 'conta_ja_e_da_equipe');
 select pg_temp.recusa('o link do salão B não serve para outro', current_user, null,
-  $c$select privado.criar_salao('Salão Cexemplo', 'salao-b-exemplo', 'Dono Cexemplo', 'dono.c@exemplo.com')$c$, 'link_em_uso');
+  $c$select privado.criar_salao('Salão Cexemplo', 'exemplo-b-teste', 'Dono Cexemplo', 'dono.c@exemplo.com')$c$, 'link_em_uso');
 
 select pg_temp.guarde('criado_c', coalesce(pg_temp.aceita('cria o salão C com uma conta que ainda não entrou', current_user, null,
-  $c$select privado.criar_salao('Salão Cexemplo', 'salao-c-exemplo', 'Dono Cexemplo', 'dono.c@exemplo.com')$c$)::text, '{}'));
+  $c$select privado.criar_salao('Salão Cexemplo', 'exemplo-c-teste', 'Dono Cexemplo', 'dono.c@exemplo.com')$c$)::text, '{}'));
 select pg_temp.igual('apaga o salão C, que está vazio, e devolve o login para apagar no painel', current_user, null,
-  $c$select privado.apagar_salao_novo('salao-c-exemplo')$c$,
-  '{"apagado": "salao-c-exemplo", "logins_para_apagar_no_painel": ["dono.c@exemplo.com"]}');
+  $c$select privado.apagar_salao_novo('exemplo-c-teste')$c$,
+  '{"apagado": "exemplo-c-teste", "logins_para_apagar_no_painel": ["dono.c@exemplo.com"]}');
 select pg_temp.confere('o salão C e o profissional dele somem, e a conta continua',
-  not exists (select 1 from public.salao where slug = 'salao-c-exemplo')
+  not exists (select 1 from public.salao where slug = 'exemplo-c-teste')
   and not exists (select 1 from public.profissionais where user_id = 'c6000000-0000-4000-8000-000000000041')
   and exists (select 1 from auth.users where id = 'c6000000-0000-4000-8000-000000000041'));
 select pg_temp.recusa('não apaga o salão de exemplo, que tem agendamentos', current_user, null,
@@ -343,7 +352,7 @@ select pg_temp.recusa('capa com o endereço público do Storage, de qualquer pro
   $c$update public.salao set foto_capa_url = 'https://exemplo.supabase.co/storage/v1/object/public/galeria/' || id::text
     || '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp' where slug = 'salao-exemplo'$c$, 'salao_foto_capa_no_storage');
 select pg_temp.recusa('capa na pasta de outro salão é recusada', current_user, null,
-  $c$update public.salao set foto_capa_url = (select id::text from public.salao where slug = 'salao-b-exemplo')
+  $c$update public.salao set foto_capa_url = (select id::text from public.salao where slug = 'exemplo-b-teste')
     || '/capa-6a0e1f2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b.webp' where slug = 'salao-exemplo'$c$, 'salao_foto_capa_no_storage');
 select pg_temp.recusa('capa "' || c || '" é recusada', current_user, null,
   format($c$update public.salao set foto_capa_url = id::text || %L where slug = 'salao-exemplo'$c$, c), 'salao_foto_capa_no_storage')
@@ -569,7 +578,7 @@ insert into pg_temp.alvos values
   ('A', 'pagamento', pg_temp.id('a_pagamento')),
   ('A', 'aberto', pg_temp.id('a_aberto')),
   ('A', 'arquivo', pg_temp.id('a_arquivo')),
-  ('A', 'meu_slug', 'salao-b-exemplo'),
+  ('A', 'meu_slug', 'exemplo-b-teste'),
   ('A', 'meu_ag', pg_temp.id('b_ag')),
   ('A', 'meu_codigo', pg_temp.codigo('b-futuro')),
   ('A', 'meu_servico', pg_temp.id('b_servico')),
@@ -734,7 +743,7 @@ select pg_temp.confere('nenhuma tentativa pelas tabelas mudou o salão A',
   pg_temp.marca_do_salao('00000000-0000-4000-8000-000000000001') = pg_temp.id('marca_a'));
 
 select pg_temp.igual('o dono B vê só o próprio salão', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
-  'select to_jsonb(array_agg(slug)) from public.salao', '["salao-b-exemplo"]');
+  'select to_jsonb(array_agg(slug)) from public.salao', '["exemplo-b-teste"]');
 select pg_temp.igual('o dono B vê a própria equipe e os próprios serviços', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
   $c$select jsonb_build_array((select count(*) from public.profissionais), (select count(*) from public.servicos), (select count(*) from public.clientes), (select count(id) from public.agendamentos))$c$,
   '[2, 2, 1, 3]');
@@ -818,6 +827,8 @@ insert into pg_temp.ataques values
   ('desfazer_pagamento_de_comissao', 'equipe', 'recusa', $c$select to_jsonb(public.desfazer_pagamento_de_comissao({pagamento}, true)::text)$c$),
   ('resumo_do_caixa', 'equipe', 'sem_dados', $c$select to_jsonb(public.resumo_do_caixa(current_date - 30, current_date)::text)$c$),
   ('aviso_do_fusivel', 'equipe', 'sem_dados', $c$select to_jsonb(public.aviso_do_fusivel()::text)$c$),
+  ('termos_pendentes', 'equipe', 'sem_dados', $c$select to_jsonb(public.termos_pendentes()::text)$c$),
+  ('aceitar_termos', 'equipe', 'sem_dados', $c$select to_jsonb(public.aceitar_termos('2026-12-16', '2026-12-16')::text)$c$),
   ('salvar_pix', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_pix(false, null, null, null, null, 'inteiro', null)::text)$c$),
   ('atendi_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.atendi_cliente({cliente}))$c$),
   ('vejo_cliente', 'equipe', 'falso', $c$select to_jsonb(privado.vejo_cliente({cliente}))$c$),
@@ -952,13 +963,13 @@ select pg_temp.confere('a equipe do salão B mostra só a equipe de B',
     @> '[{"nome": "Dona Bexemplo", "papel": "dono"}, {"nome": "Profissional Bexemplo", "papel": "profissional"}]'
   and jsonb_array_length(pg_temp.rodar('authenticated', 'c6000000-0000-4000-8000-000000000011', 'select public.equipe_do_salao()') -> 'resultado') = 2);
 select pg_temp.igual('a vitrine de B mostra o nome de B', 'anon', null,
-  $c$select to_jsonb(public.vitrine('salao-b-exemplo') -> 'salao' ->> 'nome')$c$, '"Salão Bexemplo"');
+  $c$select to_jsonb(public.vitrine('exemplo-b-teste') -> 'salao' ->> 'nome')$c$, '"Salão Bexemplo"');
 select pg_temp.confere('a vitrine de B lista só os serviços de B',
-  not ((pg_temp.rodar('anon', null, $c$select public.vitrine('salao-b-exemplo')$c$) -> 'resultado')::text ~* 'corte masculino|roberto silva|ana souza')
-  and (pg_temp.rodar('anon', null, $c$select public.vitrine('salao-b-exemplo')$c$) -> 'resultado')::text like '%Corte Bexemplo%');
+  not ((pg_temp.rodar('anon', null, $c$select public.vitrine('exemplo-b-teste')$c$) -> 'resultado')::text ~* 'corte masculino|roberto silva|ana souza')
+  and (pg_temp.rodar('anon', null, $c$select public.vitrine('exemplo-b-teste')$c$) -> 'resultado')::text like '%Corte Bexemplo%');
 select pg_temp.confere('a galeria da vitrine de B mostra a foto de B e não a de A',
-  (pg_temp.rodar('anon', null, $c$select public.galeria_da_vitrine('salao-b-exemplo')$c$) -> 'resultado')::text like '%Foto Bexemplo%'
-  and not ((pg_temp.rodar('anon', null, $c$select public.galeria_da_vitrine('salao-b-exemplo')$c$) -> 'resultado')::text like '%Aexemplo%'));
+  (pg_temp.rodar('anon', null, $c$select public.galeria_da_vitrine('exemplo-b-teste')$c$) -> 'resultado')::text like '%Foto Bexemplo%'
+  and not ((pg_temp.rodar('anon', null, $c$select public.galeria_da_vitrine('exemplo-b-teste')$c$) -> 'resultado')::text like '%Aexemplo%'));
 select pg_temp.recusa('a vitrine de um link que não existe não mostra nada', 'anon', null,
   $c$select to_jsonb(public.vitrine('nao-existe-exemplo'))$c$, 'salao_nao_encontrado');
 
@@ -1028,21 +1039,21 @@ select pg_temp.confere('--- SLUG NAS RESPOSTAS', true);
 
 select pg_temp.confere('meus_agendamentos diz o salão de cada agendamento',
   (pg_temp.rodar('anon', null, format($c$select public.meus_agendamentos(array[%L, %L])$c$, pg_temp.codigo('b-futuro'), pg_temp.codigo('a-futuro'))) -> 'resultado')
-    @> jsonb_build_array(jsonb_build_object('id', pg_temp.id('b_ag')::bigint, 'salao_slug', 'salao-b-exemplo'),
+    @> jsonb_build_array(jsonb_build_object('id', pg_temp.id('b_ag')::bigint, 'salao_slug', 'exemplo-b-teste'),
                          jsonb_build_object('id', pg_temp.id('a_ag')::bigint, 'salao_slug', 'salao-exemplo')));
 select pg_temp.confere('minhas_esperas diz o salão de cada espera',
   (pg_temp.rodar('anon', null, format($c$select public.minhas_esperas(array[%L, %L])$c$, pg_temp.codigo('b-espera'), pg_temp.codigo('a-espera'))) -> 'resultado')
-    @> jsonb_build_array(jsonb_build_object('id', pg_temp.id('b_espera')::bigint, 'salao_slug', 'salao-b-exemplo'),
+    @> jsonb_build_array(jsonb_build_object('id', pg_temp.id('b_espera')::bigint, 'salao_slug', 'exemplo-b-teste'),
                          jsonb_build_object('id', pg_temp.id('a_espera')::bigint, 'salao_slug', 'salao-exemplo')));
 select pg_temp.igual('atendimento_do_link diz o salão', 'anon', null,
   $c$select jsonb_build_object('salao', r ->> 'salao', 'slug', r ->> 'slug') from public.atendimento_do_link('token-bexemplo') r$c$,
-  '{"salao": "Salão Bexemplo", "slug": "salao-b-exemplo"}');
+  '{"salao": "Salão Bexemplo", "slug": "exemplo-b-teste"}');
 select pg_temp.confere('lembretes_para_enviar diz o salão',
   (pg_temp.rodar('service_role', null, 'select public.lembretes_para_enviar()') -> 'resultado')
-    @> '[{"endpoint": "https://fcm.googleapis.com/fcm/send/bexemplo", "salao": "Salão Bexemplo", "slug": "salao-b-exemplo", "tipo": "2h"}]');
+    @> '[{"endpoint": "https://fcm.googleapis.com/fcm/send/bexemplo", "salao": "Salão Bexemplo", "slug": "exemplo-b-teste", "tipo": "2h"}]');
 select pg_temp.confere('esperas_para_avisar diz o salão',
   (pg_temp.rodar('service_role', null, 'select public.esperas_para_avisar()') -> 'resultado')
-    @> '[{"endpoint": "https://fcm.googleapis.com/fcm/send/espera-bexemplo", "salao": "Salão Bexemplo", "slug": "salao-b-exemplo"}]');
+    @> '[{"endpoint": "https://fcm.googleapis.com/fcm/send/espera-bexemplo", "salao": "Salão Bexemplo", "slug": "exemplo-b-teste"}]');
 
 
 select resultado from (

@@ -3,6 +3,8 @@ import LayoutCliente from './layouts/LayoutCliente.jsx'
 import LayoutSalao from './layouts/LayoutSalao.jsx'
 import EnderecoAntigo from './pages/EnderecoAntigo.jsx'
 import NaoEncontrada from './pages/NaoEncontrada.jsx'
+import Privacidade from './pages/Privacidade.jsx'
+import Termos from './pages/Termos.jsx'
 import Agendar from './pages/cliente/Agendar.jsx'
 import AgendarConfirmacao from './pages/cliente/AgendarConfirmacao.jsx'
 import AgendarDados from './pages/cliente/AgendarDados.jsx'
@@ -72,6 +74,8 @@ const enderecosAntigos = [
 const rotas = createBrowserRouter(
   createRoutesFromElements(
     <>
+      <Route path="/termos" element={<Termos />} />
+      <Route path="/privacidade" element={<Privacidade />} />
       <Route path="/:slug" element={<LayoutCliente />}>
         <Route index element={<Inicio />} />
         <Route path="servicos" element={<ServicosDoCliente />} />

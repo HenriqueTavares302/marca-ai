@@ -1,4 +1,5 @@
 export const codigosDoBanco = [
+  'aceite_desligado',
   'antecedencia_minima',
   'arquivo_nao_encontrado',
   'atendimento_cancelado',
@@ -96,6 +97,7 @@ export const codigosDoBanco = [
   'tem_agendamento_futuro',
   'tem_agendamento_no_periodo',
   'valor_invalido',
+  'versao_desatualizada',
   'ultimo_dono',
 ]
 

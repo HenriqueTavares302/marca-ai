@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { CalendarDays, Scissors, Settings, Users } from 'lucide-react'
+import AceiteDosTermos from '../components/AceiteDosTermos.jsx'
 import LayoutDaArea from '../components/LayoutDaArea.jsx'
+import { buscarTermosPendentes } from '../data/consultas.js'
 import { guardarUltimoSalao } from '../lib/salao.js'
-import { aoSairDaConta, conferirSessao, profissionalLogado } from '../utils/sessao.js'
+import { documentosPendentes } from '../utils/termos.js'
+import { aoSairDaConta, conferirSessao, profissionalLogado, sair } from '../utils/sessao.js'
 
 const itensDoSalao = [
   { caminho: '/salao', rotulo: 'Agenda', titulo: 'Agenda', icone: CalendarDays, exato: true, largo: true },
@@ -203,6 +206,7 @@ const itensDoSalao = [
 function LayoutSalao() {
   const { pathname } = useLocation()
   const [semSessao, setSemSessao] = useState(profissionalLogado() === null)
+  const [pendentes, setPendentes] = useState([])
 
   useEffect(() => {
     let ativo = true
@@ -210,6 +214,9 @@ function LayoutSalao() {
       const perfil = await conferirSessao()
       if (perfil) guardarUltimoSalao(perfil.slug)
       if (ativo && !perfil) setSemSessao(true)
+      if (!perfil || perfil.papel !== 'dono') return
+      const resposta = await buscarTermosPendentes()
+      if (ativo) setPendentes(documentosPendentes(resposta))
     }
     conferir()
     const pararDeOuvir = aoSairDaConta(() => {
@@ -223,6 +230,10 @@ function LayoutSalao() {
 
   if (semSessao || profissionalLogado() === null) {
     return <Navigate to="/salao/entrar" replace state={{ voltarPara: pathname }} />
+  }
+
+  if (pendentes.length > 0) {
+    return <AceiteDosTermos pendentes={pendentes} aoAceitar={() => setPendentes([])} aoSair={sair} />
   }
 
   return <LayoutDaArea itens={itensDoSalao} />

@@ -32,6 +32,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `18` | Sempre. |
 | `19_galeria.sql` | Antes, crie em **Storage** o bucket `galeria`: público, até 1 MB por arquivo, só `image/webp` e `image/jpeg`. |
 | `52_assinatura_dos_lembretes.sql` | Sempre, depois do `51`. Assina os pedidos para a função `lembretes` com a `lembretes_chave`, sem segredo na fila do `pg_net`. |
+| `53_termos_e_link.sql` | Sempre, depois do `52`. Regra do link do salão novo e o registro do aceite dos termos (a chave do aviso começa desligada). |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
@@ -128,7 +129,7 @@ O cadastro de salão não é aberto: quem administra o Marca Aí cria cada salã
    select privado.criar_salao('Nome do Salão', 'link-do-salao', 'Nome do Dono', 'dono@exemplo.com');
    ```
 
-   O link do salão fica `https://<endereço do app>/link-do-salao`. Use de 3 a 60 letras minúsculas, números e hífen.
+   O link do salão fica `https://<endereço do app>/link-do-salao`. Use de 3 a 60 letras minúsculas, números e hífen, sem começar com `salao` e sem ser começo nem continuação de outro link (`maria` e `maria-centro` não convivem); o banco recusa com `link_invalido`, `link_em_uso` ou `link_em_conflito`.
 3. O dono entra pelo link do convite, cria a senha e vê os **Primeiros passos** na Agenda: dados do salão, serviços e horários de trabalho. A equipe ele convida pelo app.
 
 Para desfazer um salão criado por engano (só se ainda estiver vazio): `select privado.apagar_salao_novo('link-do-salao');` e apague os logins que ela mostrar em Authentication → Users.

@@ -492,6 +492,17 @@ export async function buscarAvisoDoFusivel() {
   return resposta && typeof resposta.avisado_em === 'string' ? resposta.avisado_em : null
 }
 
+export async function buscarTermosPendentes() {
+  const resultado = await executar((c) => c.rpc('termos_pendentes'))
+  return resultado.erro ? null : resultado.dados
+}
+
+export async function aceitarTermos(versaoDosTermos, versaoDaPrivacidade) {
+  return executar((c) =>
+    c.rpc('aceitar_termos', { p_versao_dos_termos: versaoDosTermos, p_versao_da_privacidade: versaoDaPrivacidade }),
+  )
+}
+
 export async function marcarPixPago(id, pago) {
   return executar((c) => c.rpc('marcar_pix_pago', { p_agendamento_id: id, p_pago: pago }))
 }

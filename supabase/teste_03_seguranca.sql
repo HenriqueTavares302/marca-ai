@@ -783,7 +783,7 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'salvar_comissao_do_profissional', 'comissoes_do_periodo', 'pagar_comissao', 'desfazer_pagamento_de_comissao',
          'previa_da_edicao', 'editar_agendamento', 'resumo_dos_clientes', 'servicos_usados', 'atendimentos_para_concluir',
          'salao_registrar_atendimento', 'salao_horarios_passados', 'agenda_em_lista',
-         'abrir_horario', 'fechar_horario_aberto', 'aviso_do_fusivel')
+         'abrir_horario', 'fechar_horario_aberto', 'aviso_do_fusivel', 'termos_pendentes', 'aceitar_termos')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -803,7 +803,7 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
        'avisar_equipe_da_espera', 'avisar_cliente_da_mudanca', 'quando_para_o_cliente', 'texto_do_aviso_do_cliente',
        'prazo_para_concluir', 'valor_para_concluir', 'concluir_atendimentos_sozinho', 'criar_pelo_balcao', 'conferir_bloqueio',
        'logins_para_o_backup', 'avisar_fusivel', 'avisar_dono_do_balcao', 'conta_sem_uso',
-       'pedir_lembretes'))
+       'pedir_lembretes', 'termos_pendentes_do_salao'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

@@ -5,6 +5,7 @@ import AvisosNoCelular from '../../components/AvisosNoCelular.jsx'
 import Botao from '../../components/Botao.jsx'
 import Creditos from '../../components/Creditos.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
+import LinksLegais from '../../components/LinksLegais.jsx'
 import PainelParaInstalar from '../../components/PainelParaInstalar.jsx'
 import { useInstalacao } from '../../hooks/useInstalacao.js'
 import { caminhoDoSalao, slugDaEquipe } from '../../lib/salao.js'
@@ -153,6 +154,8 @@ function Configuracoes() {
         <LogOut className="size-5" aria-hidden="true" />
         Sair
       </Botao>
+
+      <LinksLegais />
 
       <Creditos />
 

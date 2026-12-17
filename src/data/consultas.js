@@ -30,6 +30,8 @@ export {
   atualizarStatusAgendamento,
   buscarAgendamentoDoSalao,
   buscarAvisoDoFusivel,
+  buscarTermosPendentes,
+  aceitarTermos,
   buscarDadosDoSalao,
   buscarFichaDoCliente,
   buscarPixDoSalao,

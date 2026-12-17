@@ -8,6 +8,7 @@ import Creditos from '../../components/Creditos.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import GaleriaDaVitrine from '../../components/GaleriaDaVitrine.jsx'
+import LinksLegais from '../../components/LinksLegais.jsx'
 import PainelParaInstalar from '../../components/PainelParaInstalar.jsx'
 import PrecoDoServico from '../../components/PrecoDoServico.jsx'
 import { buscarSalao, listarHorarioDoSalao, listarHorariosEspeciaisDoSalao, listarServicosPopulares } from '../../data/consultas.js'
@@ -101,6 +102,7 @@ function Inicio() {
         Entrar como profissional
       </Link>
       <PainelParaInstalar aberto={instalarAberto} aoFechar={() => setInstalarAberto(false)} />
+      <LinksLegais classes="basis-full" />
       <Creditos classes="basis-full pt-2" />
     </footer>
   )

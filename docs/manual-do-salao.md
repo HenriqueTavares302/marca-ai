@@ -412,6 +412,10 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 | **Ver como cliente** | Abre a vitrine do salão. |
 | **Avisos no celular** | Notificação quando um cliente agenda, remarca ou cancela pelo app. |
 
+## Termos de uso e privacidade
+
+Os links **Termos de uso** e **Privacidade** ficam no fim da vitrine e de **Ajustes**. Quando os termos ou a política mudarem, o dono verá, ao abrir o app, a tela **Termos de uso e política de privacidade** (ou **Atualizamos os termos de uso**) com os links para ler, a caixa **Li e aceito** e **Aceitar e continuar**; a Agenda só aparece depois do aceite, e a equipe não precisa aceitar. Por enquanto o texto é provisório e esse pedido está desligado.
+
 ## Serviços
 
 <img src="imagens/07-servicos-do-salao.png" alt="Cardápio do salão para editar, com a ordem e o botão Novo serviço" width="240">
