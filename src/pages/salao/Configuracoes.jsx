@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, HandCoins, Images, LogOut, QrCode, Share2, Smartphone, SquarePen, Store, UsersRound, Wallet } from 'lucide-react'
 import AvisosNoCelular from '../../components/AvisosNoCelular.jsx'
 import Botao from '../../components/Botao.jsx'
+import CartaoDaAssinatura from '../../components/CartaoDaAssinatura.jsx'
 import Creditos from '../../components/Creditos.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import LinksLegais from '../../components/LinksLegais.jsx'
@@ -145,6 +146,8 @@ function Configuracoes() {
           )}
         </ul>
       </nav>
+
+      {papelLogado() === 'dono' && <CartaoDaAssinatura />}
 
       <AvisosNoCelular dono={papelLogado() === 'dono'} />
 

@@ -423,7 +423,8 @@ begin
     perform pg_temp.confere('antecedência de hoje (pulado: perto da meia-noite)', true);
     return;
   end if;
-  v_resposta := pg_temp.abrir(pg_temp.dono(), 1, v_agora::date, to_char(make_time(v_minutos / 60, v_minutos % 60, 0), 'HH24:MI'), 120);
+  v_resposta := pg_temp.abrir(pg_temp.dono(), 1, v_agora::date, to_char(make_time(v_minutos / 60, v_minutos % 60, 0), 'HH24:MI'),
+    least(720, 23 * 60 + 55 - v_minutos));
   perform pg_temp.confere('a antecedência vale: hoje nenhum horário aberto antes de agora + 1 h',
     pg_temp.aceitou(v_resposta)
     and not exists (

@@ -33,6 +33,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `19_galeria.sql` | Antes, crie em **Storage** o bucket `galeria`: público, até 1 MB por arquivo, só `image/webp` e `image/jpeg`. |
 | `52_assinatura_dos_lembretes.sql` | Sempre, depois do `51`. Assina os pedidos para a função `lembretes` com a `lembretes_chave`, sem segredo na fila do `pg_net`. |
 | `53_termos_e_link.sql` | Sempre, depois do `52`. Regra do link do salão novo e o registro do aceite dos termos (a chave do aviso começa desligada). |
+| `54_assinaturas_e_admin.sql` | Sempre, depois do `53`, com o `pg_cron` ligado (sem ele, o script avisa e o plano da próxima cobrança não é definido sozinho). Assinaturas dos salões (todos começam em teste por 30 dias) e as funções do painel `/admin` (ver o item 7). |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
@@ -133,6 +134,63 @@ O cadastro de salão não é aberto: quem administra o Marca Aí cria cada salã
 3. O dono entra pelo link do convite, cria a senha e vê os **Primeiros passos** na Agenda: dados do salão, serviços e horários de trabalho. A equipe ele convida pelo app.
 
 Para desfazer um salão criado por engano (só se ainda estiver vazio): `select privado.apagar_salao_novo('link-do-salao');` e apague os logins que ela mostrar em Authentication → Users.
+
+### Assinaturas e o painel do admin
+
+Cada salão novo começa com 30 dias de teste. Não há cobrança automática: o admin registra cada pagamento à mão em `https://<endereço do app>/admin`, que não tem link em lugar nenhum. Lá ficam a lista dos salões (os atrasados primeiro), registrar e cancelar pagamento, mudar o preço combinado e o período, isentar e estender o teste. O registro completo de tudo fica em `privado.registro_do_admin`, só no SQL Editor.
+
+**Criar a conta do admin** (uma vez em cada projeto):
+
+1. **Authentication → Users → Add user → Create new user**, com um e-mail que você lê e que não seja de nenhum salão, uma senha forte e "Auto Confirm User" marcado. Essa conta nunca entra num salão nem no login do cliente (`/<link>/entrar`): conta com vínculo é recusada.
+2. Abra `/admin`, entre com o e-mail e a senha e toque em **Mostrar o QR Code**. Leia o QR Code num app autenticador do celular e digite os 6 números.
+3. O painel responde **Acesso negado.**: a conta ainda não está registrada.
+4. No **SQL Editor**, troque só o e-mail:
+
+   ```sql
+   insert into privado.administradores (conta, factor_id)
+   select u.id, f.id from auth.users u
+   join auth.mfa_factors f on f.user_id = u.id and f.factor_type = 'totp' and f.status = 'verified'
+   where u.email = 'E-MAIL-DA-CONTA-ADMIN'
+     and (select count(*) from auth.mfa_factors x where x.user_id = u.id and x.status = 'verified') = 1
+     and not exists (select 1 from public.profissionais p where p.user_id = u.id)
+     and not exists (select 1 from public.clientes c where c.user_id = u.id)
+     and not exists (select 1 from privado.codigos_da_conta k where k.conta = u.id)
+   returning conta, factor_id;
+   ```
+
+   Sem nenhuma linha na resposta, nada foi registrado: confira o e-mail e se a conta tem exatamente um autenticador.
+5. Entre de novo em `/admin`: senha, código e a lista de salões.
+
+O painel encerra a sessão depois de 30 minutos sem uso e pede o código de novo depois de 8 horas. A sessão fica só na aba: fechar a aba também sai.
+
+**Trocar a senha** (o celular com o autenticador continua com você): em `/admin`, depois do código, **Trocar a senha**, com a senha atual, a nova (pelo menos 12 caracteres) e a verificação contra robôs. A senha atual é conferida num login à parte, encerrado logo em seguida, e a troca só vale na sessão com o código (`aal2`).
+
+**Recuperar o acesso** (celular perdido, autenticador trocado ou suspeita de que alguém sabe a senha ou entrou na conta), tudo em seguida:
+
+1. No **SQL Editor**, apague o autenticador e as sessões da conta admin (o id está em Authentication → Users):
+
+   ```sql
+   delete from auth.mfa_factors where user_id = 'ID-DA-CONTA-ADMIN';
+   delete from auth.sessions where user_id = 'ID-DA-CONTA-ADMIN';
+   ```
+
+   A partir daqui as funções do admin recusam, porque o autenticador registrado deixou de existir.
+2. Troque a senha, sempre: **Authentication → Users → conta admin → Send password recovery**. O link abre `/salao/nova-senha`: crie a senha nova. A tela termina com "Sua conta ainda não está ligada a um salão", o esperado para a conta admin; a senha já foi trocada. O Auth não troca a senha de uma conta com autenticador sem o código, por isso o autenticador sai antes.
+3. Em `/admin`, entre com a senha nova e cadastre o autenticador novo (passo 2 da criação).
+
+   **Pare** se, em vez de **Mostrar o QR Code**, a tela pedir o código, ou se aparecer um erro de que a conta já tem autenticador ou de que o sistema pediu o código: alguém cadastrou um autenticador antes de você. Nesse caso, apague de novo os autenticadores e as sessões (passo 1), troque a senha de novo (passo 2) e só depois cadastre.
+4. Só depois de você mesmo cadastrar e confirmar o código do autenticador novo, no **SQL Editor**, aponte o registro para ele. O `update` só aceita se houver exatamente um autenticador e se ele foi criado nos últimos 15 minutos; sem nenhuma linha na resposta, nada mudou: confira antes de tentar de novo.
+
+   ```sql
+   update privado.administradores a set factor_id = f.id from auth.mfa_factors f
+   where f.user_id = a.conta and f.factor_type = 'totp' and f.status = 'verified'
+     and f.created_at > now() - interval '15 minutes'
+     and a.conta = 'ID-DA-CONTA-ADMIN'
+     and (select count(*) from auth.mfa_factors x where x.user_id = a.conta and x.status = 'verified') = 1
+   returning a.conta, a.factor_id, f.created_at;
+   ```
+
+Para tirar o acesso de vez: `delete from privado.administradores where conta = 'ID-DA-CONTA-ADMIN';`.
 
 ## 8. Backup
 

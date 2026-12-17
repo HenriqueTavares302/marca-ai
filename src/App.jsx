@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Route, RouterProvider, createBrowserRouter, createRoutesFromElements } from 'react-router-dom'
 import LayoutCliente from './layouts/LayoutCliente.jsx'
 import LayoutSalao from './layouts/LayoutSalao.jsx'
@@ -49,6 +50,8 @@ import { atualizarAppDaPagina, iniciarAppDaPagina } from './utils/appDoSalao.js'
 import { destinoAoAbrirOApp } from './utils/instalar.js'
 import { profissionalLogado } from './utils/sessao.js'
 
+const Admin = lazy(() => import('./pages/admin/Admin.jsx'))
+
 iniciarAppDaPagina(window.location.pathname, window.location.search)
 
 const destinoDoApp = destinoAoAbrirOApp(
@@ -76,6 +79,14 @@ const rotas = createBrowserRouter(
     <>
       <Route path="/termos" element={<Termos />} />
       <Route path="/privacidade" element={<Privacidade />} />
+      <Route
+        path="/admin"
+        element={
+          <Suspense fallback={<p className="p-4 text-texto-suave">Carregando...</p>}>
+            <Admin />
+          </Suspense>
+        }
+      />
       <Route path="/:slug" element={<LayoutCliente />}>
         <Route index element={<Inicio />} />
         <Route path="servicos" element={<ServicosDoCliente />} />

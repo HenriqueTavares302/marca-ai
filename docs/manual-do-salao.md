@@ -411,6 +411,7 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 | **Pagamento pelo Pix** (só o dono) | Chave Pix, sinal e um QR Code de teste de R$ 1,00. |
 | **Ver como cliente** | Abre a vitrine do salão. |
 | **Avisos no celular** | Notificação quando um cliente agenda, remarca ou cancela pelo app. |
+| **Assinatura** (só o dono) | Só para ver: o plano e o valor ("Plano: Individual · R$ 29,90/mês"), até quando vai o teste grátis ou o próximo vencimento, "Faltam N dias." na semana do vencimento e "Atrasada há N dias" quando passa. O plano é escolhido 10 dias antes do vencimento pelo número de profissionais (o dono conta só se tiver horário de trabalho ou fizer algum serviço). O pagamento é combinado direto com o Marca Aí. Salão isento vê só "Plano: isento". |
 
 ## Termos de uso e privacidade
 

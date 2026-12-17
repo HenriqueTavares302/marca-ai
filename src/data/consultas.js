@@ -5,6 +5,7 @@ export {
   apagarFotoDaGaleria,
   buscarAtendimentoDaFoto,
   buscarCaixa,
+  buscarMinhaAssinatura,
   buscarComissoes,
   desfazerPagamentoDeComissao,
   listarRegrasDeComissao,

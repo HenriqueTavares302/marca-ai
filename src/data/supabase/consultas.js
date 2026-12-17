@@ -374,6 +374,7 @@ export {
   sairDaListaDeEspera,
 } from './listaDeEspera.js'
 export { listarAniversariantes } from './aniversarios.js'
+export { buscarMinhaAssinatura } from './assinatura.js'
 export { buscarRetornoDoCliente, listarRetornos, marcarRetornoAvisado, mudarLembreteDeRetorno } from './retornos.js'
 export {
   avaliarAtendimento,
