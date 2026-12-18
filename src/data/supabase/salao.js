@@ -446,13 +446,14 @@ export async function salvarPix(dados) {
 }
 
 const colunasDosDadosDoSalao =
-  'id, nome, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, prazo_para_agendar_dias, limite_de_agendamentos_futuros, mostrar_avaliacoes, agenda_desde, agenda_ate, concluir_sozinho, oferecer_lista_de_espera'
+  'id, nome, nome_curto, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, prazo_para_agendar_dias, limite_de_agendamentos_futuros, mostrar_avaliacoes, agenda_desde, agenda_ate, concluir_sozinho, oferecer_lista_de_espera'
 
 export async function buscarDadosDoSalao() {
   const salao = await ler((c) => c.from('salao').select(colunasDosDadosDoSalao).single())
   return {
     id: salao.id,
     nome: salao.nome || '',
+    nomeCurto: salao.nome_curto || '',
     descricao: salao.descricao || '',
     endereco: salao.endereco || '',
     whatsapp: salao.whatsapp || '',

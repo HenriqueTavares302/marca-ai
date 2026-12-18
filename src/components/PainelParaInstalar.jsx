@@ -173,7 +173,7 @@ function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
   }
 
   const app = appAtual()
-  const nome = app.nomeCurto
+  const nome = app.nomeCurto || 'do salão'
   const doSalao = app.tipo === 'salao'
 
   const observacaoDoIphone =

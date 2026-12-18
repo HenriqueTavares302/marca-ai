@@ -99,23 +99,18 @@ npm run build
 
 1. Importe o repositório na Vercel (framework Vite; comando `npm run build`; pasta `dist`).
 2. Em **Settings → Environment Variables → Production**, cadastre as variáveis `VITE_*` com os valores do projeto de **produção**.
-3. O `vercel.json` já manda toda rota para o `index.html` e tira o cache do `sw.js` e dos manifests.
+3. O `vercel.json` já manda toda rota para o `index.html`, o manifest de cada salão para a função `api/manifest-do-salao.js` e tira o cache do `sw.js` e dos manifests fixos.
 4. Cada push na branch `main` publica de novo.
 
-### App de cada salão (`VITE_APPS_DOS_SALOES`)
+### App de cada salão
 
-Cada salão da lista ganha o próprio app instalado, com o nome dele, abrindo sempre no link dele; salão fora da lista usa o app antigo do Marca Aí. A lista fica só na Vercel (**Settings → Environment Variables → Production**), porque tem os nomes reais, numa linha só, neste formato:
+Cada salão tem o próprio app instalado, com o nome dele, abrindo sempre no link dele. O manifest (`/manifest-<link>.webmanifest`) é montado na hora pela função `api/manifest-do-salao.js` da Vercel (região `gru1`), que lê o nome e o nome curto no banco pela `app_do_salao` (script 55), com a mesma `VITE_SUPABASE_URL` e a mesma chave publicável do app, sem chave secreta. Salão novo ganha o app sozinho, sem publicar de novo. O nome que aparece embaixo do ícone (de 1 a 15 letras) o dono muda em **Ajustes → Dados do salão**.
 
-```json
-[{"slug":"barbearia-exemplo","nome":"Barbearia Exemplo","nomeCurto":"Barbearia"},{"slug":"studio-exemplo","nome":"Studio Exemplo","nomeCurto":"Studio"}]
-```
-
-- `slug`: o link do salão, igual ao do banco. Não pode começar com `salao` nem com o link de outro salão da lista (por exemplo, `studio` e `studio-centro` juntos não valem).
-- `nome`: o nome do app, de 2 a 80 letras.
-- `nomeCurto`: o que aparece embaixo do ícone, de 1 a 15 letras.
-- `icones` (opcional): `true` quando o salão tem ícone próprio em `public/icones/saloes/<slug>-192.png`, `-512.png`, `-maskable-512.png` e `-iphone-180.png`.
-
-Se a lista estiver errada, o build para com a mensagem do problema e a versão anterior continua no ar. Depois de mudar a lista, publique de novo (**Deployments → ⋯ → Redeploy**). Quem já instalou o app de um salão continua com ele; no Android, o Chrome confere o app uma vez por dia e troca o nome sozinho quando o celular está carregando no Wi-Fi; no iPhone, o nome novo só aparece reinstalando.
+- A Vercel guarda o manifest por 5 minutos; com o banco fora do ar, continua servindo o último por até 7 dias. Link que não existe dá 404 (guardado 1 minuto), e banco fora do ar sem nada guardado dá 503.
+- A função usa as duas variáveis `VITE_SUPABASE_*` de **Production**, as mesmas do app; nenhuma variável fica no ambiente **Preview**.
+- Em **Firewall → Rules**, uma regra de limite: caminho começando com `/manifest-` ou igual a `/api/manifest-do-salao`, 60 pedidos por minuto por IP, ação Deny.
+- Quem já instalou o app de um salão continua com ele. No Android, o Chrome confere o app de tempos em tempos e troca o nome sozinho; no iPhone, o nome novo só aparece reinstalando.
+- Para conferir uma publicação: `node scripts/comparar-manifests.mjs guardar <pasta fora do repositório> <endereço> <link> [<link> ...]` antes, e `node scripts/comparar-manifests.mjs comparar <pasta> <endereço>` depois; diferença em qualquer arquivo, volte a versão anterior em **Deployments → ⋯ → Instant Rollback**.
 
 Ordem quando uma mudança tem script novo: **primeiro o script no banco, depois as funções, por último o app** (o app novo pode depender da coluna nova).
 

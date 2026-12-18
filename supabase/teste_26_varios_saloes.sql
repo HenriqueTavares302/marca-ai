@@ -863,6 +863,7 @@ insert into pg_temp.ataques values
   ('horarios_livres', 'publico', 'recusa', $c$select to_jsonb(public.horarios_livres('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, current_date + 3, null, null)::text)$c$),
   ('vitrine', 'publico', 'sem_dados', $c$select to_jsonb(public.vitrine('{meu_slug}')::text)$c$),
   ('galeria_da_vitrine', 'publico', 'sem_dados', $c$select to_jsonb(public.galeria_da_vitrine('{meu_slug}')::text)$c$),
+  ('app_do_salao', 'publico', 'sem_dados', $c$select to_jsonb(public.app_do_salao('{meu_slug}')::text)$c$),
   ('atendimento_do_link', 'publico', 'recusa', $c$select to_jsonb(public.atendimento_do_link('{meu_codigo}')::text)$c$),
   ('avaliar_pelo_link', 'publico', 'recusa', $c$select to_jsonb(public.avaliar_pelo_link('{meu_codigo}', 1, 'Invadido')::text)$c$),
   ('criar_agendamento', 'servidor', 'recusa', $c$select to_jsonb(public.criar_agendamento('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, '{futuro}', 'Cliente Invasor', '00900000966')::text)$c$),

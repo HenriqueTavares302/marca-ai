@@ -76,7 +76,6 @@ Antes, crie na raiz o arquivo `.env.development.local` com as variáveis abaixo.
 | `VITE_TURNSTILE_SITE_KEY` | Site key do Cloudflare Turnstile |
 | `VITE_VAPID_PUBLIC_KEY` | Chave pública das notificações (opcional: sem ela, o lembrete por notificação não aparece) |
 | `VITE_SALAO_SLUG` | Link do salão para onde vão os endereços antigos, sem link de salão (opcional) |
-| `VITE_APPS_DOS_SALOES` | Salões que têm app próprio, só na Vercel (opcional; formato em [como rodar e publicar](docs/como-rodar-e-publicar.md#app-de-cada-salão-vite_apps_dos_saloes)) |
 
 O terminal mostra dois endereços: `Local`, para abrir no computador, e `Network`, para abrir no celular conectado ao mesmo Wi-Fi.
 
@@ -100,6 +99,7 @@ src/
   hooks/        comportamentos reaproveitados das telas
   lib/          cliente do Supabase e link do salão
 public/         ícones, fontes, manifest e service worker
+api/            função da Vercel que monta o app de cada salão
 supabase/       scripts do banco (01 a 26), testes, funções e modelos de e-mail
 docs/           documentação
 ```

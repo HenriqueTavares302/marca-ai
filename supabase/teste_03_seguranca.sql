@@ -755,7 +755,7 @@ select pg_temp.confere('authenticated grava só estas colunas',
     || ' profissionais:ativo(iu),foto_url(iu),nome(iu),papel(iu),salao_id(i),telefone(iu)'
     || ' profissional_servicos:preco(iu),profissional_id(iu),salao_id(iu),servico_id(iu)'
     || ' profissional_variacoes:preco(iu),profissional_id(iu),salao_id(iu),variacao_id(iu)'
-    || ' salao:agenda_ate(u),agenda_desde(u),antecedencia_minima_minutos(u),avisar_dono_de_todos(u),cancelamento_minimo_minutos(u),concluir_sozinho(u),descricao(u),endereco(u),intervalo_minutos(u),limite_de_agendamentos_futuros(u),mostrar_avaliacoes(u),nome(u),oferecer_lista_de_espera(u),prazo_para_agendar_dias(u),telefone(u),whatsapp(u)'
+    || ' salao:agenda_ate(u),agenda_desde(u),antecedencia_minima_minutos(u),avisar_dono_de_todos(u),cancelamento_minimo_minutos(u),concluir_sozinho(u),descricao(u),endereco(u),intervalo_minutos(u),limite_de_agendamentos_futuros(u),mostrar_avaliacoes(u),nome(u),nome_curto(u),oferecer_lista_de_espera(u),prazo_para_agendar_dias(u),telefone(u),whatsapp(u)'
     || ' servico_variacoes:ativa(iu),duracao_min(iu),id(iu),nome(iu),ordem(iu),preco(iu),salao_id(iu),servico_id(iu)'
     || ' servicos:ativo(iu),categoria_id(iu),criado_em(iu),descricao(iu),duracao_min(iu),foto_url(iu),id(iu),nome(iu),ordem(iu),preco(iu),retorno_dias(iu),salao_id(iu),tipo_preco(iu)');
 select pg_temp.confere('anon executa só as 6 funções do cliente (agendar só pela Edge Function)',
@@ -763,7 +763,7 @@ select pg_temp.confere('anon executa só as 6 funções do cliente (agendar só 
    where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('ligar_lembrete', 'desligar_lembrete', 'lembretes_ligados', 'galeria_da_vitrine',
        'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera',
-       'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link'))
+       'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link', 'app_do_salao'))
   = 'cancelar_agendamento,dias_abertos,horarios_livres,meus_agendamentos,remarcar_agendamento,vitrine');
 select pg_temp.confere('authenticated executa só as funções liberadas',
   (select string_agg(nome, ',' order by nome) from (
@@ -785,14 +785,14 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'salao_registrar_atendimento', 'salao_horarios_passados', 'agenda_em_lista',
          'abrir_horario', 'fechar_horario_aberto', 'aviso_do_fusivel', 'termos_pendentes', 'aceitar_termos',
          'minha_assinatura', 'admin_saloes', 'admin_registrar_pagamento', 'admin_mudar_preco', 'admin_isentar',
-         'admin_estender_teste', 'admin_mudar_periodo', 'admin_pagamentos', 'admin_cancelar_pagamento')
+         'admin_estender_teste', 'admin_mudar_periodo', 'admin_pagamentos', 'admin_cancelar_pagamento', 'app_do_salao')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
   (select bool_and(p.proacl is not null and not exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0))
    from pg_proc p where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace)));
-select pg_temp.confere('as 24 funções security definer do Marca Aí com search_path vazio',
-  (select bool_and(p.proconfig = array['search_path=""']) and count(*) = 24 from pg_proc p
+select pg_temp.confere('as 25 funções security definer do Marca Aí com search_path vazio',
+  (select bool_and(p.proconfig = array['search_path=""']) and count(*) = 25 from pg_proc p
    where p.prosecdef and (
      (p.pronamespace = 'privado'::regnamespace and p.proname not in ('avisar_mudanca', 'valor_do_pix', 'agendamento_pelo_codigo', 'zerar_lembretes', 'foto_registrada',
        'faz_tudo_da_espera', 'vaga_na_espera', 'servicos_da_espera', 'espera_para_o_cliente', 'vejo_a_espera', 'sair_da_espera_ao_agendar',
@@ -809,7 +809,7 @@ select pg_temp.confere('as 24 funções security definer do Marca Aí com search
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',
-       'horarios_livres', 'dias_abertos', 'salao_horarios_livres', 'salao_dias_abertos', 'conferir_encaixe'
+       'horarios_livres', 'dias_abertos', 'salao_horarios_livres', 'salao_dias_abertos', 'conferir_encaixe', 'app_do_salao'
      ))
    )));
 select pg_temp.confere('pgcrypto e btree_gist no esquema extensions',

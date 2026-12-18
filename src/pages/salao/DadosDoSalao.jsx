@@ -15,6 +15,7 @@ import { caminhoDoSalao, linkDaVitrine, slugDaEquipe } from '../../lib/salao.js'
 import { textoDaMedia, textoDoTotalDeAvaliacoes } from '../../utils/avaliacao.js'
 import { formatarCelular } from '../../utils/cliente.js'
 import {
+  avisoDoNomeCurto,
   camposQueMudaram,
   concluirSozinhoPadrao,
   dadosParaOBanco,
@@ -22,6 +23,7 @@ import {
   faixaPadraoDaAgenda,
   limiteDaDescricao,
   limiteDoEndereco,
+  limiteDoNomeCurto,
   limiteDoNomeDoSalao,
   opcoesDaAntecedencia,
   opcoesDoCancelamento,
@@ -258,7 +260,7 @@ function DadosDoSalao() {
     buscarDadosDoSalao()
       .then((salao) => {
         if (!ativo) return
-        const formulario = { ...salao, nomeSalvo: salao.nome, whatsapp: whatsappParaOFormulario(salao.whatsapp), mostrarAvaliacoesSalva: salao.mostrarAvaliacoes }
+        const formulario = { ...salao, nomeSalvo: salao.nome, nomeCurtoSalvo: salao.nomeCurto, whatsapp: whatsappParaOFormulario(salao.whatsapp), mostrarAvaliacoesSalva: salao.mostrarAvaliacoes }
         setDados(formulario)
         setSalvos(dadosParaOBanco(formulario))
         setOpcoes({
@@ -339,6 +341,8 @@ function DadosDoSalao() {
       ...dados,
       nome: campos.nome,
       nomeSalvo: campos.nome,
+      nomeCurto: campos.nome_curto,
+      nomeCurtoSalvo: campos.nome_curto,
       descricao: campos.descricao || '',
       endereco: campos.endereco || '',
       whatsapp: whatsappParaOFormulario(campos.whatsapp),
@@ -363,6 +367,23 @@ function DadosDoSalao() {
           autoCompletar="organization"
           erro={erros.nome}
         />
+        <CampoTexto
+          rotulo="Nome embaixo do ícone do app"
+          valor={dados.nomeCurto}
+          aoMudar={(valor) => mudar('nomeCurto', valor)}
+          ajuda={['Aparece embaixo do ícone, no celular de quem instala o app do salão. Até ' + limiteDoNomeCurto + ' letras.', avisoDoNomeCurto(dados.nomeCurto)]
+            .filter(Boolean)
+            .join(' ')}
+          limite={limiteDoNomeCurto}
+          autoCompletar="off"
+          erro={erros.nomeCurto}
+        />
+        {dados.nomeCurtoSalvo && dados.nomeCurto.trim() !== dados.nomeCurtoSalvo && (
+          <p className="text-texto-suave">
+            Quem já instalou o app pode continuar vendo o nome antigo por alguns dias. No iPhone, o nome só muda instalando o app
+            de novo.
+          </p>
+        )}
         <CampoTexto
           rotulo="Descrição"
           opcional

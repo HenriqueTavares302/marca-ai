@@ -1,9 +1,10 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { camposQueMudaram, dadosParaOBanco, opcoesDaAntecedencia, opcoesDoCancelamento } from './dadosDoSalao.js'
+import { avisoDoNomeCurto, camposQueMudaram, dadosParaOBanco, errosDosDadosDoSalao, opcoesDaAntecedencia, opcoesDoCancelamento } from './dadosDoSalao.js'
 
 const formulario = {
   nome: 'Salão Exemplo',
+  nomeCurto: 'Exemplo',
   descricao: '',
   endereco: 'Rua Exemplo, 100',
   whatsapp: '(00) 90000-0001',
@@ -39,6 +40,30 @@ describe('camposQueMudaram', () => {
 
   it('espaços a mais no nome não contam como mudança', () => {
     assert.deepEqual(camposQueMudaram(dadosParaOBanco({ ...formulario, nome: '  Salão   Exemplo ' }), salvos), {})
+  })
+})
+
+describe('nome embaixo do ícone', () => {
+  it('vai para o banco sem espaço sobrando e só quando muda', () => {
+    const salvos = dadosParaOBanco(formulario)
+    assert.equal(salvos.nome_curto, 'Exemplo')
+    assert.deepEqual(camposQueMudaram(dadosParaOBanco({ ...formulario, nomeCurto: '  Exemplo ' }), salvos), {})
+    assert.deepEqual(camposQueMudaram(dadosParaOBanco({ ...formulario, nomeCurto: ' Novo \t Nome ' }), salvos), { nome_curto: 'Novo Nome' })
+  })
+
+  it('aceita de 1 a 15 letras, igual ao banco', () => {
+    const erro = (nomeCurto) => errosDosDadosDoSalao({ ...formulario, nomeCurto }).nomeCurto
+    assert.equal(erro('E'), undefined)
+    assert.equal(erro('Exemplo Quinze!'), undefined)
+    assert.equal(erro(''), 'Escreva o nome embaixo do ícone, de 1 a 15 letras.')
+    assert.equal(erro('   '), 'Escreva o nome embaixo do ícone, de 1 a 15 letras.')
+    assert.equal(erro('Exemplo Dezesseis'), 'Escreva o nome embaixo do ícone, de 1 a 15 letras.')
+  })
+
+  it('avisa a partir de 12 letras', () => {
+    assert.equal(avisoDoNomeCurto('Exemplo Ond'), null)
+    assert.equal(avisoDoNomeCurto('Exemplo Doze'), 'Com 12 letras ou mais, alguns celulares cortam o nome embaixo do ícone.')
+    assert.equal(avisoDoNomeCurto('  Exemplo Ond  '), null)
   })
 })
 

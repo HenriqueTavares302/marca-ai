@@ -1,9 +1,15 @@
 import { apenasDigitosDoCelular, erroDoCelular, formatarCelular } from './cliente.js'
+import { limiteDoNomeCurto, nomeCurtoComprido } from './appsDosSaloes.js'
 import { limparEspacos } from './pix.js'
 
 export const limiteDoNomeDoSalao = 80
 export const limiteDaDescricao = 300
 export const limiteDoEndereco = 200
+export { limiteDoNomeCurto }
+
+export function avisoDoNomeCurto(texto) {
+  return limparEspacos(texto).length >= nomeCurtoComprido ? 'Com 12 letras ou mais, alguns celulares cortam o nome embaixo do ícone.' : null
+}
 
 function textoDosMinutos(minutos) {
   if (minutos === 0) return 'Sem prazo'
@@ -97,6 +103,8 @@ export function errosDosDadosDoSalao(dados) {
   const erros = {}
   const nome = limparEspacos(dados.nome)
   if (nome.length < 2 || nome.length > limiteDoNomeDoSalao) erros.nome = 'Escreva o nome do salão, de 2 a ' + limiteDoNomeDoSalao + ' letras.'
+  const nomeCurto = limparEspacos(dados.nomeCurto)
+  if (nomeCurto.length < 1 || nomeCurto.length > limiteDoNomeCurto) erros.nomeCurto = 'Escreva o nome embaixo do ícone, de 1 a ' + limiteDoNomeCurto + ' letras.'
   if (limparEspacos(dados.descricao).length > limiteDaDescricao) erros.descricao = 'Use até ' + limiteDaDescricao + ' letras.'
   if (limparEspacos(dados.endereco).length > limiteDoEndereco) erros.endereco = 'Use até ' + limiteDoEndereco + ' letras.'
   const erroDoWhatsapp = erroDoCelular(dados.whatsapp)
@@ -110,6 +118,7 @@ export function errosDosDadosDoSalao(dados) {
 export function dadosParaOBanco(dados) {
   return {
     nome: limparEspacos(dados.nome),
+    nome_curto: limparEspacos(dados.nomeCurto),
     descricao: limparEspacos(dados.descricao) || null,
     endereco: limparEspacos(dados.endereco) || null,
     whatsapp: whatsappParaOBanco(dados.whatsapp),

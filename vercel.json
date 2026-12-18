@@ -1,5 +1,9 @@
 {
   "installCommand": "npm ci",
+  "regions": ["gru1"],
+  "functions": {
+    "api/manifest-do-salao.js": { "maxDuration": 10 }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -31,14 +35,10 @@
         { "key": "Cache-Control", "value": "no-cache" },
         { "key": "Content-Type", "value": "application/manifest+json" }
       ]
-    },
-    {
-      "source": "/manifest-:slug.webmanifest",
-      "headers": [
-        { "key": "Cache-Control", "value": "no-cache" },
-        { "key": "Content-Type", "value": "application/manifest+json" }
-      ]
     }
   ],
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/manifest-:slug.webmanifest", "destination": "/api/manifest-do-salao?slug=:slug" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
