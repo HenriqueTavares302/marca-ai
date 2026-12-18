@@ -33,12 +33,12 @@
   --cor-sobre-perigo: #ffffff;
   --cor-capa: #1f4d3a;
   --cor-sobre-capa: #ffffff;
-  --cor-livre-fundo: #e8f3ec;
-  --cor-livre-borda: #3d8a5e;
-  --cor-livre-texto: #1f5c3c;
-  --cor-fechado-fundo: #fbecea;
-  --cor-fechado-borda: #c0645b;
-  --cor-fechado-texto: #8f2f27;
+  --cor-livre-fundo: #c3e486;
+  --cor-livre-borda: #336a06;
+  --cor-livre-texto: #1c3d02;
+  --cor-fechado-fundo: #f2b4a8;
+  --cor-fechado-borda: #a32a1f;
+  --cor-fechado-texto: #6b130c;
   color-scheme: light;
 }
 
@@ -55,12 +55,12 @@
   --cor-sobre-perigo: #2b0f0c;
   --cor-capa: #183e2f;
   --cor-sobre-capa: #ffffff;
-  --cor-livre-fundo: #1b2b22;
-  --cor-livre-borda: #5fa57d;
-  --cor-livre-texto: #a6dbbb;
-  --cor-fechado-fundo: #33201e;
-  --cor-fechado-borda: #c97a72;
-  --cor-fechado-texto: #f4b9b2;
+  --cor-livre-fundo: #355b10;
+  --cor-livre-borda: #b8ef58;
+  --cor-livre-texto: #ecfdd2;
+  --cor-fechado-fundo: #6c2219;
+  --cor-fechado-borda: #f8705f;
+  --cor-fechado-texto: #fee0db;
   color-scheme: dark;
 }
 
