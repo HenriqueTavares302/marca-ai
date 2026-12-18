@@ -1,17 +1,18 @@
 import DocumentoLegal from '../components/DocumentoLegal.jsx'
 import { versaoDosTermos } from '../utils/termos.js'
+import { nomeDaMarca } from '../utils/marca.js'
 
 const secoes = [
   {
-    titulo: 'O que é o Marca Aí',
+    titulo: 'O que é o ' + nomeDaMarca,
     paragrafos: [
-      'O Marca Aí é um app de agendamento para salões de beleza e barbearias. O salão usa o app para organizar a agenda, os serviços, os clientes e a equipe, e os clientes usam o link do salão para marcar, remarcar e cancelar horários.',
+      'O ' + nomeDaMarca + ' é um app de agendamento para salões de beleza e barbearias. O salão usa o app para organizar a agenda, os serviços, os clientes e a equipe, e os clientes usam o link do salão para marcar, remarcar e cancelar horários.',
     ],
   },
   {
     titulo: 'Quem usa',
     paragrafos: [
-      'O dono do salão é quem contrata o Marca Aí e aceita estes termos em nome do salão. A equipe usa o app com a conta que o dono convidou. O cliente não precisa de conta para agendar.',
+      'O dono do salão é quem contrata o ' + nomeDaMarca + ' e aceita estes termos em nome do salão. A equipe usa o app com a conta que o dono convidou. O cliente não precisa de conta para agendar.',
     ],
   },
   {
@@ -30,7 +31,7 @@ const secoes = [
   {
     titulo: 'Disponibilidade',
     paragrafos: [
-      'O Marca Aí busca manter o app funcionando o tempo todo, mas pode haver interrupções para manutenção ou por falhas de serviços de terceiros. Os agendamentos ficam guardados e voltam a aparecer quando o app volta.',
+      'O ' + nomeDaMarca + ' busca manter o app funcionando o tempo todo, mas pode haver interrupções para manutenção ou por falhas de serviços de terceiros. Os agendamentos ficam guardados e voltam a aparecer quando o app volta.',
     ],
   },
   {

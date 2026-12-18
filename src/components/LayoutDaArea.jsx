@@ -4,20 +4,21 @@ import BarraInferior from './BarraInferior.jsx'
 import BarraLateral from './BarraLateral.jsx'
 import BotaoTema from './BotaoTema.jsx'
 import Cabecalho from './Cabecalho.jsx'
+import { nomeDaMarca, tituloDaPagina } from '../utils/marca.js'
 
 function LayoutDaArea({ itens }) {
   const { pathname } = useLocation()
   const navegar = useNavigate()
   const caminho = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname
   const itemAtual = itens.find((item) => matchPath(item.caminho, caminho))
-  let titulo = 'Marca Aí'
+  let titulo = nomeDaMarca
   if (itemAtual) {
     titulo = typeof itemAtual.titulo === 'function' ? itemAtual.titulo() : itemAtual.titulo
   }
   const itensDaBarra = itens.filter((item) => !item.foraDaBarra)
 
   useEffect(() => {
-    document.title = titulo === 'Marca Aí' ? 'Marca Aí' : titulo + ' · Marca Aí'
+    document.title = tituloDaPagina(titulo)
   }, [titulo])
 
   useEffect(() => {

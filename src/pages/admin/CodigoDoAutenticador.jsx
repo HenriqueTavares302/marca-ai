@@ -6,6 +6,7 @@ import MensagemErro from '../../components/MensagemErro.jsx'
 import QrCode from '../../components/QrCode.jsx'
 import { confirmarCodigo, prepararAutenticador } from '../../data/supabase/admin.js'
 import { erroDoCodigoDigitado, mensagemDoAdmin, segredoEmGrupos } from '../../utils/admin.js'
+import { nomeDaMarca } from '../../utils/marca.js'
 
 function CodigoDoAutenticador({ cadastrar, fatorId, aoConfirmar, aoSair }) {
   const [autenticador, setAutenticador] = useState(null)
@@ -70,7 +71,7 @@ function CodigoDoAutenticador({ cadastrar, fatorId, aoConfirmar, aoSair }) {
             Esta conta ainda não tem autenticador. Tenha à mão um app autenticador no celular e toque no botão para ver o QR Code.
           </p>
           <p className="font-semibold">
-            Esta área é só da conta de administração do Marca Aí. Se você é de um salão, saia e entre pela área do salão.
+            Esta área é só da conta de administração do {nomeDaMarca}. Se você é de um salão, saia e entre pela área do salão.
           </p>
           <Botao larguraTotal carregando={preparando} aoClicar={mostrarQrCode}>
             {!preparando && <IconeDoQrCode className="size-5" aria-hidden="true" />}

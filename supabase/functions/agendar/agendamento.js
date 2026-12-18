@@ -1,5 +1,6 @@
 export const errosConhecidos = [
   'agenda_movimentada',
+  'agendamentos_pausados',
   'antecedencia_minima',
   'data_invalida',
   'fora_do_expediente',

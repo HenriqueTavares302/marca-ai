@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import BotaoTema from './BotaoTema.jsx'
 import Cabecalho from './Cabecalho.jsx'
 import { textoDaVersao } from '../utils/termos.js'
+import { tituloDaPagina } from '../utils/marca.js'
 
 function DocumentoLegal({ titulo, versao, secoes }) {
   const navegar = useNavigate()
   const temVolta = typeof window !== 'undefined' && window.history.length > 1
 
   useEffect(() => {
-    document.title = titulo + ' · Marca Aí'
+    document.title = tituloDaPagina(titulo)
   }, [titulo])
 
   return (

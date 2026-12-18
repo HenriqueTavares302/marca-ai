@@ -39,6 +39,7 @@ import BotaoHoraDeVoltar from '../../components/BotaoHoraDeVoltar.jsx'
 import HoraDeVoltar from '../../components/HoraDeVoltar.jsx'
 import LembretesDeAmanha from '../../components/LembretesDeAmanha.jsx'
 import PrimeirosPassos from '../../components/PrimeirosPassos.jsx'
+import AvisoDaAssinatura from '../../components/AvisoDaAssinatura.jsx'
 import AvisoDoFusivel from '../../components/AvisoDoFusivel.jsx'
 import ListaDeEsperaDoDia from '../../components/ListaDeEsperaDoDia.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
@@ -777,6 +778,7 @@ function AgendaDoDia({ topo }) {
         </div>
       </div>
 
+      {papelLogado() === 'dono' && <AvisoDaAssinatura />}
       {papelLogado() === 'dono' && <AvisoDoFusivel />}
       {papelLogado() === 'dono' && <PrimeirosPassos />}
 

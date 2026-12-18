@@ -38,9 +38,10 @@ const errosDaEntrada = {
   muitos_pedidos: 'Foram feitos muitos pedidos desta conexão na última hora. Tente mais tarde ou fale com o salão pelo WhatsApp.',
   ja_na_lista: 'Este celular já está na lista desse dia. Se precisar mudar, fale com o salão pelo WhatsApp.',
   lista_movimentada: 'A lista de espera recebeu muitos pedidos agora. Tente de novo mais tarde ou fale com o salão pelo WhatsApp.',
+  agendamentos_pausados: 'No momento, este salão não está recebendo pedidos pelo app. Fale com o salão pelo WhatsApp.',
 }
 
-const errosComWhatsapp = ['ja_na_lista', 'lista_movimentada', 'muitos_pedidos', 'lista_cheia', 'lista_de_espera_desligada', 'verificacao_indisponivel']
+const errosComWhatsapp = ['ja_na_lista', 'lista_movimentada', 'muitos_pedidos', 'lista_cheia', 'lista_de_espera_desligada', 'verificacao_indisponivel', 'agendamentos_pausados']
 
 export function mensagemDaEntrada(codigo) {
   return errosDaEntrada[codigo] || 'Não conseguimos colocar você na lista. Tente de novo.'

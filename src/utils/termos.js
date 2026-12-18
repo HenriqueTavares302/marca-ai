@@ -1,3 +1,4 @@
+import { nomeDaMarca } from './marca.js'
 export const versaoDosTermos = '2026-12-16'
 export const versaoDaPrivacidade = '2026-12-16'
 
@@ -23,7 +24,7 @@ export function tituloDoAceite(pendentes) {
 export function textoDoAceite(pendentes) {
   const lista = pendentes.map((documento) => nomes[documento])
   const juntos = lista.length > 1 ? lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1] : lista[0] || ''
-  return 'Para continuar usando o Marca Aí no seu salão, leia e aceite ' + juntos + '.'
+  return 'Para continuar usando o ' + nomeDaMarca + ' no seu salão, leia e aceite ' + juntos + '.'
 }
 
 export function rotuloDaCaixaDoAceite(pendentes) {

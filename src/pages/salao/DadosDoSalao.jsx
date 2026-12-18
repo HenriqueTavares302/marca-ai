@@ -36,6 +36,7 @@ import {
   whatsappParaOFormulario,
 } from '../../utils/dadosDoSalao.js'
 import { papelLogado } from '../../utils/sessao.js'
+import { nomeDaMarca } from '../../utils/marca.js'
 
 const classeDoSeletor = 'min-h-12 w-full rounded-xl border-2 border-texto-suave bg-superficie px-4 text-texto'
 
@@ -498,7 +499,7 @@ function DadosDoSalao() {
             <Store className="size-5" aria-hidden="true" />
             Ver a vitrine
           </Link>
-          <p className="text-texto-suave">O link e a foto da capa não mudam por aqui. Para trocar, fale com quem te convidou para o Marca Aí.</p>
+          <p className="text-texto-suave">O link e a foto da capa não mudam por aqui. Para trocar, fale com quem te convidou para o {nomeDaMarca}.</p>
         </Card>
       </section>
 

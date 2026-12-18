@@ -64,6 +64,24 @@ export function slugLogado() {
   return copia && typeof copia.slug === 'string' ? copia.slug : null
 }
 
+async function perfilDoPainelBloqueado() {
+  try {
+    const { data, error } = await supabase.rpc('situacao_do_painel')
+    if (error) return { erro: 'sem_conexao' }
+    if (!data || data.bloqueado !== true || !Number.isInteger(data.profissional_id)) return { erro: 'sem_acesso' }
+    return {
+      perfil: {
+        profissionalId: data.profissional_id,
+        nome: typeof data.nome === 'string' ? data.nome : '',
+        papel: data.dono === true ? 'dono' : 'profissional',
+        slug: typeof data.slug === 'string' ? data.slug : null,
+      },
+    }
+  } catch {
+    return { erro: 'sem_conexao' }
+  }
+}
+
 async function buscarPerfil(userId) {
   try {
     const [{ data, error, status }, salao] = await Promise.all([
@@ -72,7 +90,8 @@ async function buscarPerfil(userId) {
     ])
     if (status === 401 || status === 403) return { erro: 'sem_acesso' }
     if (error) return { erro: 'sem_conexao' }
-    if (!data || !data.ativo || !papeis.includes(data.papel)) return { erro: 'sem_acesso' }
+    if (!data) return await perfilDoPainelBloqueado()
+    if (!data.ativo || !papeis.includes(data.papel)) return { erro: 'sem_acesso' }
     if (salao.error) return { erro: 'sem_conexao' }
     const slug = salao.data && typeof salao.data.slug === 'string' ? salao.data.slug : null
     return { perfil: { profissionalId: data.id, nome: data.nome, papel: data.papel, slug } }

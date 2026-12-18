@@ -11,6 +11,7 @@ import GaleriaDaVitrine from '../../components/GaleriaDaVitrine.jsx'
 import LinksLegais from '../../components/LinksLegais.jsx'
 import PainelParaInstalar from '../../components/PainelParaInstalar.jsx'
 import PrecoDoServico from '../../components/PrecoDoServico.jsx'
+import AgendamentosPausados from '../../components/AgendamentosPausados.jsx'
 import { buscarSalao, listarHorarioDoSalao, listarHorariosEspeciaisDoSalao, listarServicosPopulares } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { formatarDataCurta, formatarDuracao, linkDoMapa, linkDoWhatsapp } from '../../utils/formatos.js'
@@ -133,10 +134,14 @@ function Inicio() {
         <div className="contents lg:flex lg:flex-col lg:gap-6">
           <section className="flex flex-col gap-3" aria-label="Agendamento">
             {carregando ? <Esqueleto classes="h-6 w-64" /> : <StatusDoSalao semana={semana} agora={agora} especiais={especiais} />}
-            <Botao para={caminho('/servicos')} larguraTotal grande>
-              <CalendarPlus className="size-6" aria-hidden="true" />
-              Agendar horário
-            </Botao>
+            {salao && salao.aceita_agendamentos === false ? (
+              <AgendamentosPausados whatsapp={salao.whatsapp} />
+            ) : (
+              <Botao para={caminho('/servicos')} larguraTotal grande>
+                <CalendarPlus className="size-6" aria-hidden="true" />
+                Agendar horário
+              </Botao>
+            )}
             <Botao para={caminho('/meus-agendamentos')} variante="secundario" larguraTotal>
               <CalendarCheck className="size-5" aria-hidden="true" />
               Meus agendamentos

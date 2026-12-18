@@ -100,7 +100,7 @@ src/
   lib/          cliente do Supabase e link do salão
 public/         ícones, fontes, manifest e service worker
 api/            função da Vercel que monta o app de cada salão
-supabase/       scripts do banco (01 a 26), testes, funções e modelos de e-mail
+supabase/       scripts do banco (01 a 56), testes, funções e modelos de e-mail
 docs/           documentação
 ```
 

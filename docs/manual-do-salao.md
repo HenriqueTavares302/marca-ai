@@ -411,7 +411,19 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 | **Pagamento pelo Pix** (só o dono) | Chave Pix, sinal e um QR Code de teste de R$ 1,00. |
 | **Ver como cliente** | Abre a vitrine do salão. |
 | **Avisos no celular** | Notificação quando um cliente agenda, remarca ou cancela pelo app. |
-| **Assinatura** (só o dono) | Só para ver: o plano e o valor ("Plano: Individual · R$ 29,90/mês"), até quando vai o teste grátis ou o próximo vencimento, "Faltam N dias." na semana do vencimento e "Atrasada há N dias" quando passa. O plano é escolhido 10 dias antes do vencimento pelo número de profissionais (o dono conta só se tiver horário de trabalho ou fizer algum serviço). O pagamento é combinado direto com o Marca Aí. Salão isento vê só "Plano: isento". |
+| **Assinatura** (só o dono) | O plano e o valor ("Plano: Individual · R$ 29,90/mês"), até quando vai o teste grátis ou o próximo vencimento, "Faltam N dias." na semana do vencimento e "Atrasada há N dias" quando passa. O plano é escolhido 10 dias antes do vencimento pelo número de profissionais (o dono conta só se tiver horário de trabalho ou fizer algum serviço). Abre a página **Assinatura** (veja [Assinatura](#assinatura)). Salão isento vê só "Plano: isento". |
+
+## Assinatura
+
+Em **Ajustes → Assinatura** (só o dono) ficam o plano, o vencimento e **Como pagar**, com o WhatsApp e o e-mail do suporte. Uma semana antes do vencimento, o topo da Agenda mostra "Sua assinatura vence ..." com a data, o valor e **Ver assinatura**. Salão isento não vê aviso, não cancela e não exclui.
+
+- **Cancelar a assinatura:** o salão funciona normalmente até o fim do período pago. Depois disso, os clientes não conseguem marcar pela vitrine e o painel fica só com **Baixar os dados** e **Reativar**. Nada é apagado, e **Reativar a assinatura** volta tudo como antes, a qualquer hora.
+- **Baixar os dados do salão:** duas planilhas, uma com os clientes e outra com os agendamentos, que abrem no Excel e no Google Planilhas (até 10 vezes por dia).
+- **Quero excluir o salão:** digite o link do salão e a senha. Assim que você pedir, o painel e a vitrine fecham, e você tem 30 dias para tocar em **Desistir da exclusão**. Depois disso, o salão, a agenda, os clientes, os serviços e as fotos são apagados e não dá para desfazer. Baixe os dados antes, se quiser uma cópia.
+
+**Painel fechado.** Com a assinatura cancelada e vencida, a exclusão pedida ou, quando o bloqueio estiver ligado, a partir do 8º dia de atraso, quem entra vê só a tela de painel fechado com os próximos horários marcados dos 30 dias seguintes, só para consultar. O dono vê todos, o suporte, **Baixar os dados do salão** e **Reativar** ou **Desistir da exclusão**; o profissional vê só os horários dele.
+
+**Vitrine pausada.** Nos mesmos casos (no atraso, a partir do 31º dia), o cliente vê "No momento, este salão não está recebendo agendamentos pelo app." com **Chamar no WhatsApp**. Quem já tinha horário continua vendo em **Meus agendamentos** e ainda pode cancelar.
 
 ## Termos de uso e privacidade
 

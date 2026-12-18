@@ -6,6 +6,7 @@ import SalaoNaoEncontrado from '../pages/SalaoNaoEncontrado.jsx'
 import { conferirSalaoDoLink } from '../data/consultas.js'
 import { caminhoDoSalao, guardarUltimoSalao, slugValido } from '../lib/salao.js'
 import { carregarRemarcacao, passoDoProfissionalPulado, trocarDeSalao } from '../utils/agendamento.js'
+import { nomeDaMarca } from '../utils/marca.js'
 
 function tituloDoFluxo() {
   return carregarRemarcacao() ? 'Remarcar horário' : 'Agendar horário'
@@ -14,7 +15,7 @@ function tituloDoFluxo() {
 function itensDoCliente(slug) {
   const no = (destino) => caminhoDoSalao(slug, destino)
   return [
-    { caminho: no('/'), rotulo: 'Início', titulo: 'Marca Aí', icone: House, exato: true, semCabecalho: true, largo: true },
+    { caminho: no('/'), rotulo: 'Início', titulo: nomeDaMarca, icone: House, exato: true, semCabecalho: true, largo: true },
     { caminho: no('/servicos'), rotulo: 'Serviços', titulo: 'Serviços', icone: Scissors, largo: true },
     { caminho: no('/meus-agendamentos'), rotulo: 'Horários', titulo: 'Meus agendamentos', icone: CalendarCheck },
     { caminho: no('/agendar'), titulo: tituloDoFluxo, foraDaBarra: true, semBarra: true, comVoltar: true, voltarPara: no('/servicos') },

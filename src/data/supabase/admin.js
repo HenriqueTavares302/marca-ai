@@ -8,6 +8,7 @@ import {
   passouDoTempoSemUso,
 } from '../../utils/admin.js'
 import { traduzirErro } from './erros.js'
+import { nomeDaMarca } from '../../utils/marca.js'
 
 let ultimoUso = 0
 const ouvintesDoAcesso = new Set()
@@ -208,7 +209,7 @@ export async function prepararAutenticador() {
       const { error } = await supabaseAdmin.auth.mfa.unenroll({ factorId: fator.id })
       if (error) return { erro: 'sem_conexao' }
     }
-    const { data, error } = await supabaseAdmin.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Marca Aí admin' })
+    const { data, error } = await supabaseAdmin.auth.mfa.enroll({ factorType: 'totp', friendlyName: nomeDaMarca + ' admin' })
     if (error || !data || !data.totp) return { erro: error ? erroDoCadastroDoAutenticador(error) : 'sem_conexao' }
     return { fatorId: data.id, endereco: data.totp.uri, segredo: data.totp.secret }
   } catch {

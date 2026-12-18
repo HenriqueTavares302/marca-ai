@@ -5,6 +5,7 @@ import PainelInferior from './PainelInferior.jsx'
 import { useInstalacao } from '../hooks/useInstalacao.js'
 import { appAtual } from '../utils/appDoSalao.js'
 import { appDoNavegador, copiarLink, linkParaCopiar, pedirInstalacao } from '../utils/instalar.js'
+import { nomeDaMarca } from '../utils/marca.js'
 
 function passosDoAndroid(nome) {
   return [
@@ -228,7 +229,7 @@ function PainelParaInstalar({ aberto, aoFechar, area = 'cliente' }) {
 
       {area === 'salao' && situacao !== 'instalado' && situacao !== 'computador' && (
         <Observacao>
-          Ligou os avisos no app antigo do Marca Aí? Desligue lá antes de ligar neste, para não receber cada aviso duas vezes.
+          Ligou os avisos no app antigo do {nomeDaMarca}? Desligue lá antes de ligar neste, para não receber cada aviso duas vezes.
         </Observacao>
       )}
 

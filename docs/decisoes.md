@@ -38,6 +38,12 @@ O código Pix (BR Code estático, padrão do Banco Central) é montado no navega
 
 Desde o começo todas as tabelas têm `salao_id`. Cada salão tem o próprio link (`/<link-do-salao>`). O cliente pega o salão pelo endereço, e a equipe, pelo login (#48). Salão novo não tem cadastro aberto: quem administra convida o dono e cria o salão pelo SQL Editor, o que evita salões falsos e contas criadas antes por outra pessoa. Os endereços antigos, mandados pelo WhatsApp antes dos links próprios, levam ao primeiro salão (`VITE_SALAO_SLUG`).
 
+## Assinatura, bloqueio e exclusão
+
+A cobrança é combinada direto com cada salão e registrada à mão no painel do admin, sem empresa de pagamento. Atraso não trava nada enquanto o interruptor do bloqueio estiver desligado, que é como ele começa: primeiro os salões veem o aviso, e só depois o bloqueio é ligado. Ligado, o painel fecha no 8º dia de atraso e a vitrine no 31º, para o cliente não marcar num salão que pode parar. Salão isento nunca trava.
+
+O dono cancela e reativa sozinho, e o cancelamento só vale no fim do período já pago. Excluir pede o link do salão e a senha, porque não tem volta: painel e vitrine fecham na hora, e ele tem 30 dias para desistir. Antes de apagar, fica guardado só o mínimo (nome, link, e-mail do dono, pagamentos e aceites dos termos) por 5 anos, para prestar contas, e nada de cliente. Em qualquer bloqueio, o dono ainda baixa os dados do salão e a equipe vê os próximos horários, só para ler, para não deixar cliente sem atendimento.
+
 ## Agenda pensada para o balcão
 
 Pedidos do dono do salão depois de usar o app (#55 a #62):

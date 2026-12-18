@@ -49,7 +49,7 @@ export function destinoDoErro(codigo, nomeDoProfissional = '') {
   return { para: null, aviso: '' }
 }
 
-export const errosComWhatsapp = ['verificacao_indisponivel', 'muitos_pedidos', 'agenda_movimentada']
+export const errosComWhatsapp = ['verificacao_indisponivel', 'muitos_pedidos', 'agenda_movimentada', 'agendamentos_pausados']
 
 export function limiteDoErro(codigo) {
   const achado = /^limite_de_agendamentos_(1|2|3|5|10)$/.exec(codigo || '')

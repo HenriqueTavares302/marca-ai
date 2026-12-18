@@ -39,6 +39,7 @@ export function traduzirVitrine(resposta, enderecoDaCapa = () => null) {
       pix_sinal: numeroOuNulo(salao.pix_sinal),
       fuso_horario: salao.fuso_horario || 'America/Sao_Paulo',
       lista_de_espera: salao.lista_de_espera !== false,
+      aceita_agendamentos: salao.aceita_agendamentos !== false,
       avaliacoes: resposta.avaliacoes ? mediaDasAvaliacoes(resposta.avaliacoes) : null,
     },
     profissionais: lista(resposta.profissionais).map((profissional) => ({

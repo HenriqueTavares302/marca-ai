@@ -4,6 +4,7 @@ import Botao from './Botao.jsx'
 import PainelParaInstalar from './PainelParaInstalar.jsx'
 import { useInstalacao } from '../hooks/useInstalacao.js'
 import { conviteParaInstalarDispensado, dispensarConviteParaInstalar, pedirInstalacao } from '../utils/instalar.js'
+import { nomeDaMarca } from '../utils/marca.js'
 
 function ConviteParaInstalar() {
   const situacao = useInstalacao()
@@ -30,7 +31,7 @@ function ConviteParaInstalar() {
         <img src="/icones/icone-192.png" alt="" width="48" height="48" className="size-12 shrink-0 rounded-xl" />
         <div className="flex min-w-0 flex-col">
           <h2 id="convite-para-instalar" className="font-sans text-lg font-semibold">
-            Instale o Marca Aí
+            Instale o {nomeDaMarca}
           </h2>
           <p className="text-texto-suave">Seus horários a um toque, direto da tela inicial.</p>
         </div>

@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import BotaoTema from './BotaoTema.jsx'
 import { buscarSalao } from '../data/consultas.js'
+import { tituloDaPagina } from '../utils/marca.js'
 
 function TelaDeAcesso({ titulo, voltarPara, textoDoVoltar, children }) {
   const [salao, setSalao] = useState(null)
 
   useEffect(() => {
-    document.title = titulo + ' · Marca Aí'
+    document.title = tituloDaPagina(titulo)
     async function carregar() {
       try {
         setSalao(await buscarSalao())

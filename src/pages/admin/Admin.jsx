@@ -17,6 +17,7 @@ import {
   situacaoDoAcesso,
 } from '../../data/supabase/admin.js'
 import { avisoAoEncerrar, mensagemDoAdmin } from '../../utils/admin.js'
+import { nomeDaMarca, tituloDaPagina } from '../../utils/marca.js'
 
 const eventosDeUso = ['pointerdown', 'keydown', 'scroll', 'touchstart']
 
@@ -48,7 +49,7 @@ function Admin() {
   }
 
   useEffect(() => {
-    document.title = 'Admin · Marca Aí'
+    document.title = tituloDaPagina('Admin')
     const robos = document.createElement('meta')
     robos.setAttribute('name', 'robots')
     robos.setAttribute('content', 'noindex, nofollow')
@@ -124,7 +125,7 @@ function Admin() {
         <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-2 font-semibold">
             <ShieldCheck className="size-6 text-destaque" aria-hidden="true" />
-            Marca Aí · Admin
+            {nomeDaMarca} · Admin
           </p>
           <BotaoTema />
         </div>

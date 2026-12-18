@@ -9,7 +9,8 @@ import Esqueleto from '../../components/Esqueleto.jsx'
 import FileiraRolavel from '../../components/FileiraRolavel.jsx'
 import PainelDeTamanho from '../../components/PainelDeTamanho.jsx'
 import ResumoDaEscolha from '../../components/ResumoDaEscolha.jsx'
-import { listarCategorias, listarServicosComVariacoes } from '../../data/consultas.js'
+import AgendamentosPausados from '../../components/AgendamentosPausados.jsx'
+import { buscarSalao, listarCategorias, listarServicosComVariacoes } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { carregarEscolha, encerrarRemarcacao, resumirEscolha, salvarEscolha } from '../../utils/agendamento.js'
 
@@ -39,11 +40,17 @@ function Servicos() {
   const [categoriaAtual, setCategoriaAtual] = useState(todas)
   const [escolha, setEscolha] = useState(carregarEscolha)
   const [servicoDoPainel, setServicoDoPainel] = useState(null)
+  const [salao, setSalao] = useState(null)
 
   useEffect(() => {
     async function carregar() {
       try {
-        const [lista, nomesDasCategorias] = await Promise.all([listarServicosComVariacoes(), listarCategorias()])
+        const [lista, nomesDasCategorias, dadosDoSalao] = await Promise.all([
+          listarServicosComVariacoes(),
+          listarCategorias(),
+          buscarSalao(),
+        ])
+        setSalao(dadosDoSalao)
         setServicos(lista)
         setCategorias(nomesDasCategorias)
         setErro(null)
@@ -117,6 +124,10 @@ function Servicos() {
 
   if (erro) {
     return <ErroAoCarregar codigo={erro} aoTentarDeNovo={tentarDeNovo} tentando={carregando} />
+  }
+
+  if (salao && salao.aceita_agendamentos === false) {
+    return <AgendamentosPausados whatsapp={salao.whatsapp} />
   }
 
   return (

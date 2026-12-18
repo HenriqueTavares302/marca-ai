@@ -1,4 +1,5 @@
 import { slugValido } from '../lib/slug.js'
+import { nomeDaMarca, nomeDaEquipe } from './marca.js'
 
 const icones = {
   pequeno: '/icones/icone-192.png',
@@ -10,15 +11,15 @@ const icones = {
 export const appAntigo = {
   tipo: 'antigo',
   manifest: '/manifest.webmanifest',
-  nome: 'Marca Aí',
-  nomeCurto: 'Marca Aí',
+  nome: nomeDaMarca,
+  nomeCurto: nomeDaMarca,
   iconeDoIphone: icones.iphone,
 }
 
 export const appDaEquipe = {
   tipo: 'equipe',
   manifest: '/equipe.webmanifest',
-  nome: 'Marca Aí Equipe',
+  nome: nomeDaEquipe,
   nomeCurto: 'Equipe',
   iconeDoIphone: icones.iphone,
 }

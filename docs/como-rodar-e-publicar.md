@@ -34,6 +34,8 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `52_assinatura_dos_lembretes.sql` | Sempre, depois do `51`. Assina os pedidos para a função `lembretes` com a `lembretes_chave`, sem segredo na fila do `pg_net`. |
 | `53_termos_e_link.sql` | Sempre, depois do `52`. Regra do link do salão novo e o registro do aceite dos termos (a chave do aviso começa desligada). |
 | `54_assinaturas_e_admin.sql` | Sempre, depois do `53`, com o `pg_cron` ligado (sem ele, o script avisa e o plano da próxima cobrança não é definido sozinho). Assinaturas dos salões (todos começam em teste por 30 dias) e as funções do painel `/admin` (ver o item 7). |
+| `55_app_de_cada_salao.sql` | Sempre, depois do `54`, antes de publicar o app. Nome curto que aparece embaixo do ícone do app de cada salão. |
+| `56_bloqueio_e_cancelamento.sql` | Sempre, depois do `55`, com o `pg_cron` ligado (sem ele, o script avisa e a exclusão dos salões não roda sozinha). Bloqueio, cancelamento e exclusão do salão e a marca num lugar só; publique a função `agendar` logo depois e só então o app (ver "Bloqueio, cancelamento e exclusão" no item 7). |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
@@ -186,6 +188,36 @@ O painel encerra a sessão depois de 30 minutos sem uso e pede o código de novo
    ```
 
 Para tirar o acesso de vez: `delete from privado.administradores where conta = 'ID-DA-CONTA-ADMIN';`.
+
+### Bloqueio, cancelamento e exclusão (script 56)
+
+**Contato do suporte.** O aviso de vencimento, a página Assinatura e a tela de painel bloqueado mostram o WhatsApp e o e-mail do suporte quando eles existem. Preencha uma vez no **SQL Editor**, trocando só os dois valores (WhatsApp com 55 e DDD, só números), e não salve o SQL preenchido:
+
+```sql
+update privado.marca set whatsapp_do_suporte = 'WHATSAPP-DO-SUPORTE', email_do_suporte = 'E-MAIL-DO-SUPORTE', mudado_em = now()
+returning whatsapp_do_suporte is not null as tem_whatsapp, email_do_suporte is not null as tem_email;
+```
+
+Sem eles, as telas dizem "fale com quem te convidou".
+
+**Interruptor do bloqueio por atraso.** Começa desligado: com ele desligado, atraso nenhum trava nada (o aviso de vencimento aparece do mesmo jeito). Ligar ou desligar no **SQL Editor** (fica no registro do admin):
+
+```sql
+update privado.bloqueio_das_assinaturas set bloqueio_ligado = true returning bloqueio_ligado;
+```
+
+Ligado, o painel fecha no 8º dia de atraso e a vitrine no 31º. O cancelamento e a exclusão não dependem do interruptor. Salão isento nunca trava.
+
+**Exclusão.** O dono pede em Ajustes → Assinatura → Quero excluir o salão, com o link e a senha. Painel e vitrine fecham na hora, e ele tem 30 dias para desistir. Todo dia às 00:20 de Brasília, o job `excluir-saloes` apaga os salões com o prazo vencido e grava no registro do admin os logins e a foto da capa de cada um. Depois de cada exclusão:
+
+```sql
+select feito_em, salao_slug, depois -> 'logins_para_apagar_no_painel' as logins, depois ->> 'foto_da_capa_para_apagar_no_storage' as foto_da_capa
+from privado.registro_do_admin where acao = 'excluir_salao' order by feito_em desc limit 10;
+```
+
+Apague os logins em **Authentication → Users** e a foto da capa em **Storage → galeria** (o SQL nunca apaga nada do Storage; as fotos da galeria são apagadas pela função `lembretes`). O mínimo de cada salão excluído (nome, link, e-mail do dono, pagamentos e aceites) fica em `privado.saloes_excluidos` por 5 anos e sai sozinho depois.
+
+**Nome da marca.** O app lê o nome só de `src/utils/marca.js`; o banco, de `privado.marca`. Para trocar o nome, mude os dois e também `index.html`, `public/manifest.webmanifest` e `public/equipe.webmanifest`, que têm o nome escrito.
 
 ## 8. Backup
 

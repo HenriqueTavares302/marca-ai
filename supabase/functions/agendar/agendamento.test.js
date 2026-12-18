@@ -161,6 +161,7 @@ test('o ja_na_lista volta com 400 e é um erro conhecido', async () => {
   assert.equal(aceito.status, 200)
   assert.equal(codigoDoErroDoBanco({ message: 'ja_na_lista' }), 'ja_na_lista')
   assert.equal(codigoDoErroDoBanco({ message: 'lista_movimentada' }), 'lista_movimentada')
+  assert.equal(codigoDoErroDoBanco({ message: 'agendamentos_pausados' }), 'agendamentos_pausados')
   assert.equal(codigoDoErroDoBanco({ message: 'duplicate key value violates unique constraint' }), 'erro_inesperado')
   assert.equal(codigoDoErroDoBanco(null), 'erro_inesperado')
 })

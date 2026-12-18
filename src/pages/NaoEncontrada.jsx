@@ -5,12 +5,13 @@ import Botao from '../components/Botao.jsx'
 import BotaoTema from '../components/BotaoTema.jsx'
 import Cabecalho from '../components/Cabecalho.jsx'
 import { caminho } from '../lib/salao.js'
+import { tituloDaPagina } from '../utils/marca.js'
 
 function NaoEncontrada() {
   const navegar = useNavigate()
 
   useEffect(() => {
-    document.title = 'Página não encontrada · Marca Aí'
+    document.title = tituloDaPagina('Página não encontrada')
   }, [])
 
   return (

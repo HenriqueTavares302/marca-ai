@@ -43,6 +43,8 @@ import Comissoes from './pages/salao/Comissoes.jsx'
 import ComissaoDoProfissional from './pages/salao/ComissaoDoProfissional.jsx'
 import DivulgarSalao from './pages/salao/DivulgarSalao.jsx'
 import PagamentoPix from './pages/salao/PagamentoPix.jsx'
+import Assinatura from './pages/salao/Assinatura.jsx'
+import ExcluirSalao from './pages/salao/ExcluirSalao.jsx'
 import HorariosDeTrabalho from './pages/salao/HorariosDeTrabalho.jsx'
 import ServicosDoSalao from './pages/salao/Servicos.jsx'
 import { slugDosEnderecosAntigos, ultimoSalao } from './lib/salao.js'
@@ -126,6 +128,8 @@ const rotas = createBrowserRouter(
         <Route path="configuracoes/salao" element={<DadosDoSalao />} />
         <Route path="configuracoes/divulgar" element={<DivulgarSalao />} />
         <Route path="configuracoes/pix" element={<PagamentoPix />} />
+        <Route path="assinatura" element={<Assinatura />} />
+        <Route path="assinatura/excluir" element={<ExcluirSalao />} />
         <Route path="configuracoes/equipe" element={<Equipe />} />
         <Route path="configuracoes/equipe/novo" element={<FormularioDeProfissional />} />
         <Route path="configuracoes/equipe/:id" element={<FormularioDeProfissional key="editar" />} />

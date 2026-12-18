@@ -1,5 +1,6 @@
 import { formatarDataCurta, formatarDiaComData } from './formatos.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo, somarDias } from './fuso.js'
+import { nomeDaMarca } from './marca.js'
 
 export function diaDaMensagem(data, formatar = formatarDiaComData) {
   const hoje = hojeEmSaoPaulo()
@@ -77,7 +78,7 @@ export function mensagemDeQuemAgendou({ servicos, profissional, inicio, nomeDoCl
       formatarDiaComData(quando.data) +
       ', às ' +
       quando.hora +
-      ' pelo Marca Aí.',
+      ' pelo ' + nomeDaMarca + '.',
   ]
   if (nomeDoCliente && nomeDoCliente.trim()) linhas.push('Meu nome: ' + nomeDoCliente.trim() + '.')
   return linhas.join('\n')

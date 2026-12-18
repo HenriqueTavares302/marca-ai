@@ -325,7 +325,8 @@ select pg_temp.confere('ver a lista também entra no registro',
 select pg_temp.confere('--- DONO, PROFISSIONAL E CLIENTE', true);
 
 select pg_temp.igual('o dono vê o plano, o status e o vencimento', 'authenticated', pg_temp.conta('dono'),
-  $c$select public.minha_assinatura() - 'vencimento' - 'dias_para_vencer'$c$,
+  $c$select public.minha_assinatura() - 'vencimento' - 'dias_para_vencer' - 'bloqueio_ligado' - 'cancelada_em' - 'exclusao_em'
+    - 'whatsapp_do_suporte' - 'email_do_suporte'$c$,
   '{"fase": "em_dia", "status": "teste", "periodo": "mensal", "nome_do_plano": "Individual", "dias_de_atraso": 0,
     "profissionais_agora": 1, "valor_da_proxima_cobranca": 29.90}');
 select pg_temp.igual('o vencimento do dono é o do salão', 'authenticated', pg_temp.conta('dono'),

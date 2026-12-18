@@ -15,6 +15,7 @@ import {
   versaoDaPrivacidade,
   versaoDosTermos,
 } from '../utils/termos.js'
+import { nomeDaMarca, tituloDaPagina } from '../utils/marca.js'
 
 function AceiteDosTermos({ pendentes, aoAceitar, aoSair }) {
   const [marcado, setMarcado] = useState(false)
@@ -24,7 +25,7 @@ function AceiteDosTermos({ pendentes, aoAceitar, aoSair }) {
   const titulo = useRef(null)
 
   useEffect(() => {
-    document.title = tituloDoAceite(pendentes) + ' · Marca Aí'
+    document.title = tituloDaPagina(tituloDoAceite(pendentes))
     titulo.current?.focus()
   }, [pendentes])
 
@@ -46,7 +47,7 @@ function AceiteDosTermos({ pendentes, aoAceitar, aoSair }) {
 
   return (
     <div className="min-h-screen">
-      <Cabecalho titulo="Marca Aí" acao={<BotaoTema />} />
+      <Cabecalho titulo={nomeDaMarca} acao={<BotaoTema />} />
       <main className="mx-auto flex max-w-lg flex-col gap-5 p-4 pb-12">
         <ShieldCheck className="size-12 text-destaque" aria-hidden="true" />
         <h2 ref={titulo} tabIndex={-1} className="text-2xl font-semibold outline-none">

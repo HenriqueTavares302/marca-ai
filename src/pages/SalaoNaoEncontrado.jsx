@@ -2,10 +2,11 @@ import { useEffect } from 'react'
 import { SearchX } from 'lucide-react'
 import BotaoTema from '../components/BotaoTema.jsx'
 import Cabecalho from '../components/Cabecalho.jsx'
+import { tituloDaPagina } from '../utils/marca.js'
 
 function SalaoNaoEncontrado() {
   useEffect(() => {
-    document.title = 'Salão não encontrado · Marca Aí'
+    document.title = tituloDaPagina('Salão não encontrado')
   }, [])
 
   return (

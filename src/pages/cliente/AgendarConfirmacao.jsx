@@ -123,6 +123,7 @@ function AgendarConfirmacao() {
   const [erroAoCarregar, setErroAoCarregar] = useState(null)
   const [tentativa, setTentativa] = useState(0)
   const [limiteAtingido, setLimiteAtingido] = useState(null)
+  const [pausado, setPausado] = useState(false)
   const [pixIndisponivel, setPixIndisponivel] = useState(false)
   const [pedirWhatsapp, setPedirWhatsapp] = useState(false)
   const [foraDoPrazo, setForaDoPrazo] = useState(false)
@@ -191,6 +192,7 @@ function AgendarConfirmacao() {
       setErro('Toque no quadrado "Confirme que você é humano", acima do botão, e depois confirme de novo.')
     } else if (errosComWhatsapp.includes(codigo)) {
       setPedirWhatsapp(true)
+      if (codigo === 'agendamentos_pausados') setPausado(true)
       setErro(mensagemDoErro(codigo))
     } else if (['sem_internet', 'servidor_indisponivel', 'muitas_tentativas', 'verificacao_falhou'].includes(codigo)) {
       setErro(mensagemDoErro(codigo))
@@ -544,7 +546,7 @@ function AgendarConfirmacao() {
             {avisoDeTroca}
           </p>
         )}
-        {!original && <VerificacaoHumana verificacao={verificacao} />}
+        {!original && !pausado && <VerificacaoHumana verificacao={verificacao} />}
         {erro && <MensagemErro texto={erro} />}
         {foraDoPrazo && salao.whatsapp && (
           <Botao variante="secundario" larguraTotal linkExterno={linkDoWhatsapp(salao.whatsapp)}>
@@ -554,7 +556,7 @@ function AgendarConfirmacao() {
         )}
         {pedirWhatsapp && salao.whatsapp && (
           <Botao
-            variante="secundario"
+            variante={pausado ? 'principal' : 'secundario'}
             larguraTotal
             linkExterno={linkDoWhatsapp(salao.whatsapp, 'Olá! Tentei agendar pelo app e não consegui. Pode me ajudar?')}
           >
@@ -579,15 +581,17 @@ function AgendarConfirmacao() {
             )}
           </div>
         )}
-        <Botao
-          variante={limiteAtingido !== null ? 'secundario' : 'principal'}
-          aoClicar={confirmar}
-          carregando={confirmando}
-          larguraTotal
-          grande
-        >
-          {confirmando ? 'Confirmando...' : original ? 'Confirmar remarcação' : 'Confirmar agendamento'}
-        </Botao>
+        {!pausado && (
+          <Botao
+            variante={limiteAtingido !== null ? 'secundario' : 'principal'}
+            aoClicar={confirmar}
+            carregando={confirmando}
+            larguraTotal
+            grande
+          >
+            {confirmando ? 'Confirmando...' : original ? 'Confirmar remarcação' : 'Confirmar agendamento'}
+          </Botao>
+        )}
       </RodapeFixo>
     </>
   )

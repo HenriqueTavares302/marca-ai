@@ -785,14 +785,16 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'salao_registrar_atendimento', 'salao_horarios_passados', 'agenda_em_lista',
          'abrir_horario', 'fechar_horario_aberto', 'aviso_do_fusivel', 'termos_pendentes', 'aceitar_termos',
          'minha_assinatura', 'admin_saloes', 'admin_registrar_pagamento', 'admin_mudar_preco', 'admin_isentar',
-         'admin_estender_teste', 'admin_mudar_periodo', 'admin_pagamentos', 'admin_cancelar_pagamento', 'app_do_salao')
+         'admin_estender_teste', 'admin_mudar_periodo', 'admin_pagamentos', 'admin_cancelar_pagamento', 'app_do_salao',
+         'situacao_do_painel', 'agenda_do_painel_bloqueado', 'cancelar_assinatura', 'reativar_assinatura', 'exportar_dados_do_salao', 'admin_ligar_bloqueio',
+         'pedir_exclusao_do_salao', 'desistir_da_exclusao')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
   (select bool_and(p.proacl is not null and not exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0))
    from pg_proc p where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace)));
-select pg_temp.confere('as 25 funções security definer do Marca Aí com search_path vazio',
-  (select bool_and(p.proconfig = array['search_path=""']) and count(*) = 25 from pg_proc p
+select pg_temp.confere('as 26 funções security definer do Marca Aí com search_path vazio',
+  (select bool_and(p.proconfig = array['search_path=""']) and count(*) = 26 from pg_proc p
    where p.prosecdef and (
      (p.pronamespace = 'privado'::regnamespace and p.proname not in ('avisar_mudanca', 'valor_do_pix', 'agendamento_pelo_codigo', 'zerar_lembretes', 'foto_registrada',
        'faz_tudo_da_espera', 'vaga_na_espera', 'servicos_da_espera', 'espera_para_o_cliente', 'vejo_a_espera', 'sair_da_espera_ao_agendar',

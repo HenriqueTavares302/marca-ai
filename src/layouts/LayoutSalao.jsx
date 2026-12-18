@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { CalendarDays, Scissors, Settings, Users } from 'lucide-react'
 import AceiteDosTermos from '../components/AceiteDosTermos.jsx'
+import TelaDoPainelBloqueado from '../components/TelaDoPainelBloqueado.jsx'
 import LayoutDaArea from '../components/LayoutDaArea.jsx'
-import { buscarTermosPendentes } from '../data/consultas.js'
+import { buscarSituacaoDoPainel, buscarTermosPendentes } from '../data/consultas.js'
+import { eventoDoPainel } from '../data/supabase/assinatura.js'
 import { guardarUltimoSalao } from '../lib/salao.js'
 import { documentosPendentes } from '../utils/termos.js'
 import { aoSairDaConta, conferirSessao, profissionalLogado, sair } from '../utils/sessao.js'
@@ -134,6 +136,21 @@ const itensDoSalao = [
     voltarPara: '/salao/configuracoes',
   },
   {
+    caminho: '/salao/assinatura',
+    titulo: 'Assinatura',
+    foraDaBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/configuracoes',
+  },
+  {
+    caminho: '/salao/assinatura/excluir',
+    titulo: 'Excluir o salão',
+    foraDaBarra: true,
+    semBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/assinatura',
+  },
+  {
     caminho: '/salao/configuracoes/pix',
     titulo: 'Pagamento pelo Pix',
     foraDaBarra: true,
@@ -207,14 +224,21 @@ function LayoutSalao() {
   const { pathname } = useLocation()
   const [semSessao, setSemSessao] = useState(profissionalLogado() === null)
   const [pendentes, setPendentes] = useState([])
+  const [painel, setPainel] = useState(null)
 
   useEffect(() => {
     let ativo = true
+    async function conferirPainel() {
+      const situacao = await buscarSituacaoDoPainel()
+      if (ativo && situacao) setPainel(situacao)
+    }
     async function conferir() {
       const perfil = await conferirSessao()
       if (perfil) guardarUltimoSalao(perfil.slug)
       if (ativo && !perfil) setSemSessao(true)
-      if (!perfil || perfil.papel !== 'dono') return
+      if (!perfil) return
+      await conferirPainel()
+      if (perfil.papel !== 'dono') return
       const resposta = await buscarTermosPendentes()
       if (ativo) setPendentes(documentosPendentes(resposta))
     }
@@ -222,14 +246,20 @@ function LayoutSalao() {
     const pararDeOuvir = aoSairDaConta(() => {
       if (ativo) setSemSessao(true)
     })
+    window.addEventListener(eventoDoPainel, conferirPainel)
     return () => {
       ativo = false
       pararDeOuvir()
+      window.removeEventListener(eventoDoPainel, conferirPainel)
     }
   }, [])
 
   if (semSessao || profissionalLogado() === null) {
     return <Navigate to="/salao/entrar" replace state={{ voltarPara: pathname }} />
+  }
+
+  if (painel && painel.bloqueado === true) {
+    return <TelaDoPainelBloqueado situacao={painel} aoSair={sair} />
   }
 
   if (pendentes.length > 0) {

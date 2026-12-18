@@ -163,7 +163,7 @@ select pg_temp.confere('no máximo 4 ids', jsonb_array_length(pg_temp.mais_pedid
 select pg_temp.confere('visitante recebe só números (ids), sem contagem, cliente, data ou valor',
   (select bool_and(jsonb_typeof(v) = 'number') from jsonb_array_elements(pg_temp.mais_pedidos()) v));
 select pg_temp.confere('a vitrine não traz contagem, cliente, data ou valor de agendamento',
-  pg_temp.rodar('anon', null, $c$select public.vitrine('salao-exemplo')$c$)::text !~ '(vezes|posicao|contagem|cliente|valor_total|agendamento|criado_em|status)');
+  (pg_temp.rodar('anon', null, $c$select public.vitrine('salao-exemplo')$c$) #- '{resultado,salao,aceita_agendamentos}')::text !~ '(vezes|posicao|contagem|cliente|valor_total|agendamento|criado_em|status)');
 select pg_temp.confere('os ids da lista são serviços ativos da própria vitrine',
   (select bool_and(r -> 'servicos' @> jsonb_build_array(jsonb_build_object('id', v)))
    from (select pg_temp.rodar('anon', null, $c$select public.vitrine('salao-exemplo')$c$) -> 'resultado' as r) x,
