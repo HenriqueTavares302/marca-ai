@@ -3,6 +3,7 @@ import { ChevronRight, KeyRound, LogOut, RotateCw } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
+import BloqueioPorAtraso from './BloqueioPorAtraso.jsx'
 import SalaoDoAdmin from './SalaoDoAdmin.jsx'
 import SituacaoDoSalao from './SituacaoDoSalao.jsx'
 import TrocarSenhaDoAdmin from './TrocarSenhaDoAdmin.jsx'
@@ -11,6 +12,7 @@ import { errosDoAcesso, mensagemDoAdmin, ordenarSaloes } from '../../utils/admin
 
 function PainelDoAdmin({ aoSair }) {
   const [saloes, setSaloes] = useState(null)
+  const [bloqueioLigado, setBloqueioLigado] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [escolhido, setEscolhido] = useState(null)
@@ -29,12 +31,22 @@ function PainelDoAdmin({ aoSair }) {
       }
       setErro('')
       setSaloes(ordenarSaloes(resultado.dados))
+      setBloqueioLigado(resultado.bloqueioLigado)
     }
     carregar()
     return () => {
       ativo = false
     }
   }, [versao])
+
+  async function buscarSaloes() {
+    const resultado = await listarSaloesDoAdmin()
+    if (!resultado.erro) {
+      setSaloes(ordenarSaloes(resultado.dados))
+      setBloqueioLigado(resultado.bloqueioLigado)
+    }
+    return resultado
+  }
 
   function atualizar() {
     setCarregando(true)
@@ -85,6 +97,8 @@ function PainelDoAdmin({ aoSair }) {
           <Esqueleto classes="h-28 w-full" />
         </div>
       )}
+
+      {saloes && <BloqueioPorAtraso ligado={bloqueioLigado} aoBuscarSaloes={buscarSaloes} />}
 
       {saloes && saloes.length === 0 && <p className="text-texto-suave">Nenhum salão cadastrado.</p>}
 

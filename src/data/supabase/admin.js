@@ -261,7 +261,14 @@ export function aoEncerrarSessaoDoAdmin(funcao) {
 export async function listarSaloesDoAdmin() {
   const resultado = await chamar('admin_saloes')
   if (resultado.erro) return resultado
-  return { dados: Array.isArray(resultado.dados && resultado.dados.saloes) ? resultado.dados.saloes : [] }
+  return {
+    dados: Array.isArray(resultado.dados && resultado.dados.saloes) ? resultado.dados.saloes : [],
+    bloqueioLigado: Boolean(resultado.dados && resultado.dados.bloqueio_ligado === true),
+  }
+}
+
+export function ligarBloqueio(ligado) {
+  return chamar('admin_ligar_bloqueio', { p_ligado: ligado === true })
 }
 
 export function registrarPagamento(salaoId, valor, pagoEm, forma) {

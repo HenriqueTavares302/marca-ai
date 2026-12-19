@@ -134,7 +134,7 @@ Para desfazer um salão criado por engano (só se ainda estiver vazio): `select 
 
 ### Assinaturas e o painel do admin
 
-Cada salão novo começa com 30 dias de teste. Não há cobrança automática: o admin registra cada pagamento à mão em `https://<endereço do app>/admin`, que não tem link em lugar nenhum. Lá ficam a lista dos salões (os atrasados primeiro), registrar e cancelar pagamento, mudar o preço combinado e o período, isentar e estender o teste. O registro completo de tudo fica em `privado.registro_do_admin`, só no SQL Editor.
+Cada salão novo começa com 30 dias de teste. Não há cobrança automática: o admin registra cada pagamento à mão em `https://<endereço do app>/admin`, que não tem link em lugar nenhum. Lá ficam o cartão **Bloqueio por atraso** (ligar e desligar o interruptor), a lista dos salões (os atrasados primeiro), registrar e cancelar pagamento, mudar o preço combinado e o período, isentar e estender o teste. O registro completo de tudo fica em `privado.registro_do_admin`, só no SQL Editor.
 
 **Criar a conta do admin** (uma vez em cada projeto):
 
@@ -200,7 +200,7 @@ returning whatsapp_do_suporte is not null as tem_whatsapp, email_do_suporte is n
 
 Sem eles, as telas dizem "fale com quem te convidou".
 
-**Interruptor do bloqueio por atraso.** Começa desligado: com ele desligado, atraso nenhum trava nada (o aviso de vencimento aparece do mesmo jeito). Ligar ou desligar no **SQL Editor** (fica no registro do admin):
+**Interruptor do bloqueio por atraso.** Começa desligado: com ele desligado, atraso nenhum trava nada (o aviso de vencimento aparece do mesmo jeito). Ligar ou desligar em `/admin`, no cartão **Bloqueio por atraso**: antes de confirmar, a janela explica o que acontece e mostra, só pelo nome, os salões não isentos em atraso hoje (os que fecham painel e vitrine, os que fecham só o painel e os que ainda estão na tolerância). Também dá pelo **SQL Editor**. Dos dois jeitos fica no registro do admin:
 
 ```sql
 update privado.bloqueio_das_assinaturas set bloqueio_ligado = true returning bloqueio_ligado;

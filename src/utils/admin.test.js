@@ -2,20 +2,27 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { formatarPreco } from './formatos.js'
 import {
+  avisoDepoisDoBloqueio,
   chavesDaSessaoDoAdmin,
   codigoDoAutenticadorVenceu,
   codigoDoErroDoAdmin,
   erroDoCodigoDigitado,
   errosDaTrocaDeSenha,
+  explicacaoDoBloqueio,
+  gruposDaJanelaDoBloqueio,
   lerValorEmReais,
   linhasDoSalao,
   mensagemDoAdmin,
+  nomesEmAtraso,
   ordenarSaloes,
   passoDoAcesso,
   passouDoTempoSemUso,
+  resumoDoAtraso,
   segredoEmGrupos,
+  textoDoCartaoDoBloqueio,
   textoDoPagamento,
   textoDosVencimentos,
+  tituloDaJanelaDoBloqueio,
   valorParaOCampo,
 } from './admin.js'
 
@@ -206,5 +213,72 @@ describe('pagamentos', () => {
     const pagamento = { valor: 29.9, forma: 'pix', pago_em: '2026-12-15', vencimento_anterior: '2026-12-16', vencimento_novo: '2027-01-16' }
     assert.equal(textoDoPagamento(pagamento), formatarPreco(29.9) + ' · Pix · pago em 15/12/2026')
     assert.equal(textoDosVencimentos(pagamento), 'Vencimento de 16/12/2026 para 16/01/2027')
+  })
+})
+
+describe('bloqueio por atraso', () => {
+  const saloes = [
+    { nome: 'Salão Vitrine B', status: 'atrasada', dias_de_atraso: 31 },
+    { nome: 'Salão Vitrine A', status: 'atrasada', dias_de_atraso: 45 },
+    { nome: 'Salão Painel', status: 'atrasada', dias_de_atraso: 8 },
+    { nome: 'Salão Quase', status: 'atrasada', dias_de_atraso: 30 },
+    { nome: 'Salão Tolerância', status: 'atrasada', dias_de_atraso: 1 },
+    { nome: 'Salão Sete', status: 'atrasada', dias_de_atraso: 7 },
+    { nome: 'Salão Em Dia', status: 'ativa', dias_de_atraso: 0 },
+    { nome: 'Salão Isento', status: 'isenta', dias_de_atraso: 0 },
+    { nome: 'Salão Cancelado', status: 'atrasada', dias_de_atraso: 40, cancelada_em: '2026-11-01T12:00:00Z' },
+    { nome: 'Salão Saindo', status: 'atrasada', dias_de_atraso: 12, exclusao_pedida_em: '2026-12-10T12:00:00Z' },
+    { nome: 'Salão Sem Assinatura', status: 'sem_assinatura' },
+  ]
+
+  it('separa por dias de atraso e deixa de fora isento, em dia, cancelado e exclusão pedida', () => {
+    assert.deepEqual(nomesEmAtraso(saloes), {
+      vitrine: ['Salão Vitrine A', 'Salão Vitrine B'],
+      painel: ['Salão Painel', 'Salão Quase'],
+      tolerancia: ['Salão Sete', 'Salão Tolerância'],
+    })
+  })
+
+  it('lista vazia ou inválida não tem ninguém em atraso', () => {
+    assert.deepEqual(nomesEmAtraso(null), { vitrine: [], painel: [], tolerancia: [] })
+    assert.deepEqual(gruposDaJanelaDoBloqueio([], true), [])
+  })
+
+  it('grupos ao ligar, com a contagem', () => {
+    assert.deepEqual(
+      gruposDaJanelaDoBloqueio(saloes, true).map((grupo) => grupo.titulo),
+      ['Fecham o painel e a vitrine agora (2)', 'Fecham o painel agora (2)', 'Ainda na tolerância, fecham se não pagarem (2)'],
+    )
+  })
+
+  it('grupos ao desligar, com a contagem', () => {
+    assert.deepEqual(
+      gruposDaJanelaDoBloqueio(saloes, false).map((grupo) => grupo.titulo),
+      ['Voltam a abrir agora o painel e a vitrine (2)', 'Voltam a abrir agora o painel (2)', 'Ainda na tolerância, não fecham mais por atraso (2)'],
+    )
+  })
+
+  it('grupo vazio não aparece', () => {
+    const grupos = gruposDaJanelaDoBloqueio([{ nome: 'Só Um', status: 'atrasada', dias_de_atraso: 3 }], true)
+    assert.deepEqual(grupos, [{ chave: 'tolerancia', titulo: 'Ainda na tolerância, fecham se não pagarem (1)', nomes: ['Só Um'] }])
+  })
+
+  it('resumo da contagem', () => {
+    assert.equal(resumoDoAtraso([]), 'Nenhum salão em atraso hoje.')
+    assert.equal(resumoDoAtraso([{ nomes: ['A'] }]), '1 salão não isento está em atraso hoje:')
+    assert.equal(resumoDoAtraso(gruposDaJanelaDoBloqueio(saloes, true)), '6 salões não isentos estão em atraso hoje:')
+  })
+
+  it('textos da janela e do cartão', () => {
+    assert.equal(tituloDaJanelaDoBloqueio(true), 'Ligar o bloqueio por atraso?')
+    assert.equal(tituloDaJanelaDoBloqueio(false), 'Desligar o bloqueio por atraso?')
+    assert.match(explicacaoDoBloqueio(true), /8º dia de atraso/)
+    assert.match(explicacaoDoBloqueio(true), /31º/)
+    assert.match(explicacaoDoBloqueio(true), /isento nunca é bloqueado/)
+    assert.match(explicacaoDoBloqueio(false), /nenhum salão é fechado por atraso/)
+    assert.match(explicacaoDoBloqueio(false), /isento nunca é bloqueado/)
+    assert.equal(textoDoCartaoDoBloqueio(false), 'Nenhum salão é fechado por atraso.')
+    assert.equal(avisoDepoisDoBloqueio(true), 'Bloqueio ligado.')
+    assert.equal(avisoDepoisDoBloqueio(false), 'Bloqueio desligado.')
   })
 })

@@ -236,3 +236,74 @@ export function textoDosVencimentos(pagamento) {
   if (!antes || !depois) return ''
   return 'Vencimento de ' + antes + ' para ' + depois
 }
+
+export const diasParaFecharOPainel = 8
+export const diasParaFecharAVitrine = 31
+
+export const avisoDoBloqueioSemMudanca = 'O bloqueio já estava assim. A tela foi atualizada.'
+
+export function nomesEmAtraso(saloes) {
+  const grupos = { vitrine: [], painel: [], tolerancia: [] }
+  const lista = Array.isArray(saloes) ? saloes : []
+  lista.forEach((salao) => {
+    if (!salao || salao.status === 'isenta' || salao.status === 'sem_assinatura') return
+    if (salao.cancelada_em || salao.exclusao_pedida_em) return
+    const atraso = Number(salao.dias_de_atraso) || 0
+    if (atraso < 1) return
+    const nome = String(salao.nome || salao.slug || '')
+    if (atraso >= diasParaFecharAVitrine) grupos.vitrine.push(nome)
+    else if (atraso >= diasParaFecharOPainel) grupos.painel.push(nome)
+    else grupos.tolerancia.push(nome)
+  })
+  Object.values(grupos).forEach((nomes) => nomes.sort((a, b) => a.localeCompare(b, 'pt-BR')))
+  return grupos
+}
+
+const titulosDosGrupos = {
+  ligar: {
+    vitrine: 'Fecham o painel e a vitrine agora',
+    painel: 'Fecham o painel agora',
+    tolerancia: 'Ainda na tolerância, fecham se não pagarem',
+  },
+  desligar: {
+    vitrine: 'Voltam a abrir agora o painel e a vitrine',
+    painel: 'Voltam a abrir agora o painel',
+    tolerancia: 'Ainda na tolerância, não fecham mais por atraso',
+  },
+}
+
+export function gruposDaJanelaDoBloqueio(saloes, ligar) {
+  const grupos = nomesEmAtraso(saloes)
+  const titulos = titulosDosGrupos[ligar ? 'ligar' : 'desligar']
+  return ['vitrine', 'painel', 'tolerancia']
+    .filter((chave) => grupos[chave].length > 0)
+    .map((chave) => ({ chave, titulo: titulos[chave] + ' (' + grupos[chave].length + ')', nomes: grupos[chave] }))
+}
+
+export function resumoDoAtraso(grupos) {
+  const total = (Array.isArray(grupos) ? grupos : []).reduce((soma, grupo) => soma + grupo.nomes.length, 0)
+  if (total === 0) return 'Nenhum salão em atraso hoje.'
+  if (total === 1) return '1 salão não isento está em atraso hoje:'
+  return total + ' salões não isentos estão em atraso hoje:'
+}
+
+export function tituloDaJanelaDoBloqueio(ligar) {
+  return ligar ? 'Ligar o bloqueio por atraso?' : 'Desligar o bloqueio por atraso?'
+}
+
+export function explicacaoDoBloqueio(ligar) {
+  if (ligar) {
+    return 'Com o bloqueio ligado, o salão que não pagar tem o painel fechado a partir do 8º dia de atraso e a vitrine fechada a partir do 31º. O dono ainda consegue baixar os dados do salão. Salão isento nunca é bloqueado.'
+  }
+  return 'Com o bloqueio desligado, nenhum salão é fechado por atraso, mesmo sem pagar. Salão cancelado ou com exclusão pedida continua fechado, porque isso não depende do bloqueio. Salão isento nunca é bloqueado.'
+}
+
+export function textoDoCartaoDoBloqueio(ligado) {
+  return ligado
+    ? 'Salão em atraso fecha o painel no 8º dia e a vitrine no 31º.'
+    : 'Nenhum salão é fechado por atraso.'
+}
+
+export function avisoDepoisDoBloqueio(ligar) {
+  return ligar ? 'Bloqueio ligado.' : 'Bloqueio desligado.'
+}
