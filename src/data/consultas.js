@@ -134,4 +134,7 @@ export {
   previaDaRepeticao,
   remarcarNoSalao,
   repetirAgendamento,
+  enderecoDaCapa,
+  salvarFotoDaCapa,
+  tirarFotoDaCapa,
 } from './supabase/consultas.js'

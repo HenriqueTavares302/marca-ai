@@ -446,7 +446,7 @@ export async function salvarPix(dados) {
 }
 
 const colunasDosDadosDoSalao =
-  'id, nome, nome_curto, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, prazo_para_agendar_dias, limite_de_agendamentos_futuros, mostrar_avaliacoes, agenda_desde, agenda_ate, concluir_sozinho, oferecer_lista_de_espera'
+  'id, nome, nome_curto, descricao, endereco, whatsapp, intervalo_minutos, antecedencia_minima_minutos, cancelamento_minimo_minutos, prazo_para_agendar_dias, limite_de_agendamentos_futuros, mostrar_avaliacoes, agenda_desde, agenda_ate, concluir_sozinho, oferecer_lista_de_espera, foto_capa_url'
 
 export async function buscarDadosDoSalao() {
   const salao = await ler((c) => c.from('salao').select(colunasDosDadosDoSalao).single())
@@ -467,6 +467,7 @@ export async function buscarDadosDoSalao() {
     agendaAte: salao.agenda_ate ? minutosDaHora(salao.agenda_ate) : null,
     concluirSozinho: salao.concluir_sozinho || null,
     listaDeEspera: salao.oferecer_lista_de_espera !== false,
+    fotoCapa: salao.foto_capa_url || null,
   }
 }
 

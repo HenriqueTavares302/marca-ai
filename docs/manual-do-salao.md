@@ -278,6 +278,16 @@ O link do salão leva o cliente direto para a vitrine, onde ele marca sozinho.
 - **Mostrar QR Code:** mostra o QR Code grande, com o nome do salão embaixo. O cliente aponta a câmera do celular e abre a vitrine.
 - **Baixar imagem para imprimir:** guarda a imagem do QR Code com o nome e o link do salão, para imprimir e deixar no balcão ou no espelho. No celular, escolha **Salvar imagem** ou **Imprimir**.
 
+## Foto da capa
+
+A foto da capa aparece no topo da vitrine, atrás do nome do salão. Sem foto, a vitrine mostra a capa verde.
+
+- **Onde:** em **Ajustes → Dados do salão**, na parte **Foto da capa**. Só o dono vê essa parte.
+- **Escolher foto:** a foto é reduzida no próprio celular antes de subir. Antes de salvar, aparece a prévia de como a capa fica na vitrine, com **Prévia: a foto ainda não foi salva.** Toque em **Salvar foto da capa** ou em **Cancelar**. Essa parte tem o próprio botão de salvar, separado do **Salvar** do fim da página.
+- **Trocar foto:** escolha outra e salve. A foto antiga é apagada.
+- **Tirar foto:** confirme em **Tirar foto** (ou **Voltar**). A vitrine volta para a capa verde.
+- A vitrine escurece um pouco a foto embaixo do nome, para o nome e a descrição continuarem fáceis de ler.
+
 ## Como o cliente instala no iPhone
 
 No app, o cliente vê esses passos em **Instalar o app** (no fim da vitrine) ou em **Como instalar**. Para mandar pelo WhatsApp, copie o texto abaixo.
@@ -398,7 +408,7 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 
 | Item | Para quê |
 |---|---|
-| **Dados do salão** (só o dono) | Nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar, agendamentos futuros por cliente e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. Também **Lista de espera** (veja [Lista de espera](#lista-de-espera)) e **Concluir atendimentos** (veja [Concluir sozinho](#concluir-sozinho)). |
+| **Dados do salão** (só o dono) | **Foto da capa** (veja [Foto da capa](#foto-da-capa)), nome, descrição, endereço, WhatsApp, as regras do agendamento (de quanto em quanto tempo, antecedência, até quando o cliente pode marcar, agendamentos futuros por cliente e prazo para cancelar) e a **Agenda da equipe**: "Só o expediente" (o padrão) ou "Um horário maior", das __ às __, para a Agenda mostrar os horários fora do expediente como "Fechado para clientes". Vale para todos os profissionais; para o cliente nada muda. Também **Lista de espera** (veja [Lista de espera](#lista-de-espera)) e **Concluir atendimentos** (veja [Concluir sozinho](#concluir-sozinho)). |
 | **Divulgar o salão** | Compartilhar ou copiar o link do salão e mostrar ou baixar o QR Code. |
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Despesas** (só o dono) | Lançar, mudar e apagar o que o salão pagou, e parar as despesas que se repetem. |

@@ -36,6 +36,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `54_assinaturas_e_admin.sql` | Sempre, depois do `53`, com o `pg_cron` ligado (sem ele, o script avisa e o plano da próxima cobrança não é definido sozinho). Assinaturas dos salões (todos começam em teste por 30 dias) e as funções do painel `/admin` (ver o item 7). |
 | `55_app_de_cada_salao.sql` | Sempre, depois do `54`, antes de publicar o app. Nome curto que aparece embaixo do ícone do app de cada salão. |
 | `56_bloqueio_e_cancelamento.sql` | Sempre, depois do `55`, com o `pg_cron` ligado (sem ele, o script avisa e a exclusão dos salões não roda sozinha). Bloqueio, cancelamento e exclusão do salão e a marca num lugar só; publique a função `agendar` logo depois e só então o app (ver "Bloqueio, cancelamento e exclusão" no item 7). |
+| `57_foto_da_capa.sql` | Sempre, depois do `56`. Foto da capa pela tela Dados do salão; publique a função `lembretes` logo depois (a limpeza passa a apagar as capas antigas) e só então o app. |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
@@ -215,7 +216,7 @@ select feito_em, salao_slug, depois -> 'logins_para_apagar_no_painel' as logins,
 from privado.registro_do_admin where acao = 'excluir_salao' order by feito_em desc limit 10;
 ```
 
-Apague os logins em **Authentication → Users** e a foto da capa em **Storage → galeria** (o SQL nunca apaga nada do Storage; as fotos da galeria são apagadas pela função `lembretes`). O mínimo de cada salão excluído (nome, link, e-mail do dono, pagamentos e aceites) fica em `privado.saloes_excluidos` por 5 anos e sai sozinho depois.
+Apague os logins em **Authentication → Users**. A foto da capa não precisa ser apagada à mão: desde o script 57, a função `lembretes` apaga sozinha a foto da capa e as fotos da galeria do salão excluído (o SQL nunca apaga nada do Storage); o registro fica só para conferência. O mínimo de cada salão excluído (nome, link, e-mail do dono, pagamentos e aceites) fica em `privado.saloes_excluidos` por 5 anos e sai sozinho depois.
 
 **Nome da marca.** O app lê o nome só de `src/utils/marca.js`; o banco, de `privado.marca`. Para trocar o nome, mude os dois e também `index.html`, `public/manifest.webmanifest` e `public/equipe.webmanifest`, que têm o nome escrito.
 

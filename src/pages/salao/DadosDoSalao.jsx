@@ -36,6 +36,7 @@ import {
   whatsappParaOFormulario,
 } from '../../utils/dadosDoSalao.js'
 import { papelLogado } from '../../utils/sessao.js'
+import FotoDaCapa from './FotoDaCapa.jsx'
 import { nomeDaMarca } from '../../utils/marca.js'
 
 const classeDoSeletor = 'min-h-12 w-full rounded-xl border-2 border-texto-suave bg-superficie px-4 text-texto'
@@ -354,6 +355,15 @@ function DadosDoSalao() {
     setAviso({ id: Date.now(), tipo: 'sucesso', mensagem: 'Dados salvos. A vitrine já mostra as mudanças.' })
   }
 
+  async function recarregarCapa() {
+    try {
+      const salao = await buscarDadosDoSalao()
+      setDados((atual) => ({ ...atual, fotoCapa: salao.fotoCapa }))
+    } catch {
+      return
+    }
+  }
+
   const vitrine = linkDaVitrine()
 
   return (
@@ -418,6 +428,15 @@ function DadosDoSalao() {
           erro={erros.whatsapp}
         />
       </section>
+
+      <FotoDaCapa
+        nome={dados.nome.trim() || dados.nomeSalvo}
+        descricao={dados.descricao}
+        caminho={dados.fotoCapa}
+        aoMudarCaminho={(caminho) => setDados((atual) => ({ ...atual, fotoCapa: caminho }))}
+        aoAvisar={(mensagem) => setAviso({ id: Date.now(), tipo: 'sucesso', mensagem })}
+        aoRecarregar={recarregarCapa}
+      />
 
       <AvaliacoesNaVitrine
         ligada={dados.mostrarAvaliacoes}
@@ -499,7 +518,7 @@ function DadosDoSalao() {
             <Store className="size-5" aria-hidden="true" />
             Ver a vitrine
           </Link>
-          <p className="text-texto-suave">O link e a foto da capa não mudam por aqui. Para trocar, fale com quem te convidou para o {nomeDaMarca}.</p>
+          <p className="text-texto-suave">O link não muda por aqui. Para trocar, fale com quem te convidou para o {nomeDaMarca}.</p>
         </Card>
       </section>
 

@@ -107,3 +107,16 @@ export async function comprimirFoto(arquivo) {
     if (typeof imagem.close === 'function') imagem.close()
   }
 }
+
+export async function comprimirCapa(arquivo) {
+  if (!arquivo || (arquivo.type && !arquivo.type.startsWith('image/'))) throw new ErroDaFoto('nao_abriu')
+  const imagem = await abrirImagem(arquivo)
+  const largura = imagem.width || imagem.naturalWidth
+  const altura = imagem.height || imagem.naturalHeight
+  if (!largura || !altura) throw new ErroDaFoto('nao_abriu')
+  try {
+    return await gerar(imagem, largura, altura, tamanhoGrande)
+  } finally {
+    if (typeof imagem.close === 'function') imagem.close()
+  }
+}

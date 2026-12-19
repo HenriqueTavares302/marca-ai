@@ -5,7 +5,7 @@ function temaInicial() {
   return document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro'
 }
 
-function BotaoTema({ naCapa = false }) {
+function BotaoTema({ naCapa = false, sobreFoto = false }) {
   const [tema, setTema] = useState(temaInicial)
 
   useEffect(() => {
@@ -27,7 +27,7 @@ function BotaoTema({ naCapa = false }) {
 
   const Icone = tema === 'escuro' ? Sun : Moon
   const cores = naCapa
-    ? 'border-sobre-capa/30 bg-sobre-capa/10 text-sobre-capa focus-visible:outline-sobre-capa'
+    ? 'border-sobre-capa/30 text-sobre-capa focus-visible:outline-sobre-capa ' + (sobreFoto ? 'bg-capa/80' : 'bg-sobre-capa/10')
     : 'border-borda bg-superficie text-texto'
 
   return (

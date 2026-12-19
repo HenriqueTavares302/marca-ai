@@ -840,6 +840,7 @@ insert into pg_temp.ataques values
   ('pedir_exclusao_do_salao', 'equipe', 'recusa', $c$select to_jsonb(public.pedir_exclusao_do_salao('salao-exemplo')::text)$c$),
   ('pedir_exclusao_do_salao', 'equipe', 'recusa', $c$select to_jsonb(public.pedir_exclusao_do_salao('exemplo-b-teste')::text)$c$),
   ('desistir_da_exclusao', 'equipe', 'sem_dados', $c$select to_jsonb(public.desistir_da_exclusao()::text)$c$),
+  ('salvar_foto_da_capa', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_foto_da_capa('{salao}/capa-00000000-0000-4000-8000-000000000057.webp')::text)$c$),
   ('admin_registrar_pagamento', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_registrar_pagamento('{salao}', 10, current_date, 'pix')::text)$c$),
   ('admin_mudar_preco', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_mudar_preco('{salao}', 10)::text)$c$),
   ('admin_isentar', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_isentar('{salao}', true)::text)$c$),
@@ -1024,10 +1025,12 @@ select pg_temp.igual('a profissional B não troca o nome do próprio arquivo', '
 select pg_temp.confere('os arquivos de B continuam com o mesmo nome e os mesmos dados',
   (select count(*) from storage.objects where bucket_id = 'galeria' and name like pg_temp.salao_b()::text || '/%' and metadata is null) = 2
   and (select count(*) from storage.objects where bucket_id = 'galeria' and name in (pg_temp.id('b_arquivo') || '.webp', pg_temp.id('b_arquivo') || '-mini.webp')) = 2);
-select pg_temp.confere('o storage tem só as 3 regras da galeria, nenhuma de update',
-  (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects') = 3
+select pg_temp.confere('o storage tem só as regras da galeria (3, ou 4 com a da capa do 57), nenhuma de update',
+  (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects')
+    = 3 + (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: dono envia a capa do salao')
   and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'galeria:%'
-       and cmd in ('SELECT', 'INSERT', 'DELETE')) = 3
+       and cmd in ('SELECT', 'INSERT', 'DELETE'))
+    = (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects')
   and not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and cmd in ('UPDATE', 'ALL'))
   and not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'buckets'),
   (select string_agg(tablename || ':' || policyname || ':' || cmd, ', ') from pg_policies where schemaname = 'storage'));

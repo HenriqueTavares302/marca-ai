@@ -25,7 +25,7 @@ function Ornamento() {
   )
 }
 
-function BotaoDaConta() {
+function BotaoDaConta({ sobreFoto }) {
   const [conta, setConta] = useState(null)
 
   useEffect(() => {
@@ -44,7 +44,10 @@ function BotaoDaConta() {
   return (
     <Link
       to={conta ? caminho('/meus-agendamentos') : caminho('/entrar')}
-      className="flex min-h-12 items-center gap-2 rounded-full border border-sobre-capa/30 bg-sobre-capa/10 px-4 font-semibold text-sobre-capa focus-visible:outline-sobre-capa"
+      className={
+        'flex min-h-12 items-center gap-2 rounded-full border border-sobre-capa/30 px-4 font-semibold text-sobre-capa focus-visible:outline-sobre-capa ' +
+        (sobreFoto ? 'bg-capa/80' : 'bg-sobre-capa/10')
+      }
     >
       <Icone className="size-5 shrink-0" aria-hidden="true" />
       {conta ? 'Minha conta' : 'Entrar'}
@@ -66,25 +69,40 @@ function MediaDasAvaliacoes({ avaliacoes }) {
   )
 }
 
-function CapaDoSalao({ nome, descricao, fotoUrl, carregando, avaliacoes }) {
+function CapaDoSalao({ nome, descricao, fotoUrl, carregando, avaliacoes, previa = false }) {
+  const Titulo = previa ? 'p' : 'h1'
   return (
-    <section className="relative -mx-4 -mt-4 overflow-hidden rounded-b-[2rem] bg-capa text-sobre-capa">
+    <section
+      aria-label={previa ? 'Prévia da capa na vitrine' : undefined}
+      className={
+        'relative overflow-hidden bg-capa text-sobre-capa ' + (previa ? 'rounded-[2rem]' : '-mx-4 -mt-4 rounded-b-[2rem]')
+      }
+    >
       {fotoUrl ? (
         <>
           <img src={fotoUrl} alt="" className="absolute inset-0 size-full object-cover" />
-          <div className="absolute inset-0 bg-capa/70" aria-hidden="true" />
+          <div className="absolute inset-0 bg-capa/30" aria-hidden="true" />
         </>
       ) : (
         <Ornamento />
       )}
 
       <div className="relative flex min-h-56 flex-col justify-between gap-8 px-5 pt-4 pb-7">
-        <div className="flex items-center justify-between gap-2">
-          <BotaoDaConta />
-          <BotaoTema naCapa />
-        </div>
+        {previa ? (
+          <span />
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <BotaoDaConta sobreFoto={Boolean(fotoUrl)} />
+            <BotaoTema naCapa sobreFoto={Boolean(fotoUrl)} />
+          </div>
+        )}
 
-        <div className="flex flex-col gap-3">
+        <div
+          className={
+            'flex flex-col gap-3' +
+            (fotoUrl ? ' -mx-5 -mt-10 -mb-7 bg-linear-to-b from-transparent to-capa/80 to-[2.5rem] px-5 pt-10 pb-7' : '')
+          }
+        >
           <span className="flex items-center gap-2 text-destaque" aria-hidden="true">
             <span className="h-px w-10 bg-destaque" />✦
           </span>
@@ -95,7 +113,7 @@ function CapaDoSalao({ nome, descricao, fotoUrl, carregando, avaliacoes }) {
             </>
           ) : (
             <>
-              <h1 className="text-4xl font-semibold">{nome}</h1>
+              <Titulo className={'text-4xl font-semibold' + (previa ? ' font-titulo' : '')}>{nome}</Titulo>
               <p className="text-sobre-capa/90">{descricao}</p>
               {avaliacoes && avaliacoes.total > 0 && <MediaDasAvaliacoes avaliacoes={avaliacoes} />}
             </>

@@ -366,6 +366,7 @@ export {
   listarGaleriaDaVitrine,
   listarGaleriaDoSalao,
 } from './galeria.js'
+export { enderecoDaCapa, salvarFotoDaCapa, tirarFotoDaCapa } from './capa.js'
 export {
   entrarNaListaDeEspera,
   listarListaDeEsperaDoDia,

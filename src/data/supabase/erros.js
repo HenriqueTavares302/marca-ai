@@ -91,6 +91,7 @@ export const codigosDoBanco = [
   'salao_isento',
   'salao_nao_encontrado',
   'sem_convite',
+  'sem_mudanca',
   'sem_permissao',
   'sem_profissional',
   'sem_profissional_livre',
