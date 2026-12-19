@@ -1,18 +1,21 @@
 import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { Download, LogIn } from 'lucide-react'
 import Botao from './Botao.jsx'
 import PainelParaInstalar from './PainelParaInstalar.jsx'
 import { useInstalacao } from '../hooks/useInstalacao.js'
 import { conviteParaInstalarDispensado, dispensarConviteParaInstalar, pedirInstalacao } from '../utils/instalar.js'
+import { avisoAntesDeInstalar } from '../utils/horarioQueFalta.js'
 import { nomeDaMarca } from '../utils/marca.js'
 
-function ConviteParaInstalar() {
+function ConviteParaInstalar({ semConta = false, onde = 'meus' }) {
   const situacao = useInstalacao()
   const [dispensado, setDispensado] = useState(conviteParaInstalarDispensado)
   const [painelAberto, setPainelAberto] = useState(false)
   const [instalando, setInstalando] = useState(false)
 
   if (dispensado || situacao === 'instalado' || situacao === 'computador') return null
+
+  const aviso = avisoAntesDeInstalar(situacao, semConta, onde)
 
   async function instalar() {
     setInstalando(true)
@@ -36,6 +39,12 @@ function ConviteParaInstalar() {
           <p className="text-texto-suave">Seus horários a um toque, direto da tela inicial.</p>
         </div>
       </div>
+      {aviso && (
+        <p className="flex items-start gap-2 font-semibold">
+          <LogIn className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+          {aviso}
+        </p>
+      )}
       {situacao === 'botao' ? (
         <Botao larguraTotal carregando={instalando} aoClicar={instalar}>
           <Download className="size-5" aria-hidden="true" />

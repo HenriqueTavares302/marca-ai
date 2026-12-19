@@ -37,6 +37,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `55_app_de_cada_salao.sql` | Sempre, depois do `54`, antes de publicar o app. Nome curto que aparece embaixo do ícone do app de cada salão. |
 | `56_bloqueio_e_cancelamento.sql` | Sempre, depois do `55`, com o `pg_cron` ligado (sem ele, o script avisa e a exclusão dos salões não roda sozinha). Bloqueio, cancelamento e exclusão do salão e a marca num lugar só; publique a função `agendar` logo depois e só então o app (ver "Bloqueio, cancelamento e exclusão" no item 7). |
 | `57_foto_da_capa.sql` | Sempre, depois do `56`. Foto da capa pela tela Dados do salão; publique a função `lembretes` logo depois (a limpeza passa a apagar as capas antigas) e só então o app. |
+| `58_informar_forma_recebida.sql` | Sempre, depois do `57`, antes de publicar o app. Informar ou corrigir a forma recebida de um atendimento concluído. |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).

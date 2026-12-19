@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { CalendarCheck, Check, MessageCircle, UserCheck } from 'lucide-react'
+import { CalendarCheck, Check, LogIn, MessageCircle, UserCheck } from 'lucide-react'
 import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
 import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
@@ -8,7 +8,10 @@ import Card from '../../components/Card.jsx'
 import ConviteParaInstalar from '../../components/ConviteParaInstalar.jsx'
 import LembreteDoHorario from '../../components/LembreteDoHorario.jsx'
 import { buscarSalao } from '../../data/consultas.js'
+import { contaAberta } from '../../data/supabase/contaDoCliente.js'
 import { carregarUltimoAgendamento } from '../../utils/agendamento.js'
+import { conviteDepoisDeAgendar } from '../../utils/horarioQueFalta.js'
+import { profissionalLogado } from '../../utils/sessao.js'
 import { textoDoMarcadoEm } from '../../utils/marcadoEm.js'
 import { formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
@@ -19,6 +22,7 @@ import { caminho } from '../../lib/salao.js'
 function AgendarSucesso() {
   const [ultimo] = useState(carregarUltimoAgendamento)
   const [salao, setSalao] = useState(null)
+  const [semConta, setSemConta] = useState(false)
 
   useEffect(() => {
     async function carregar() {
@@ -29,6 +33,17 @@ function AgendarSucesso() {
       }
     }
     carregar()
+  }, [])
+
+  useEffect(() => {
+    if (profissionalLogado() !== null) return
+    let valido = true
+    contaAberta().then((conta) => {
+      if (valido) setSemConta(!conta)
+    })
+    return () => {
+      valido = false
+    }
   }, [])
 
   if (!ultimo) {
@@ -101,6 +116,16 @@ function AgendarSucesso() {
         )}
       </Card>
 
+      {semConta && ultimo.naConta !== true && (
+        <Card>
+          <p>{conviteDepoisDeAgendar}</p>
+          <Botao para={caminho('/entrar')} variante="secundario" larguraTotal>
+            <LogIn className="size-5" aria-hidden="true" />
+            Entrar com e-mail
+          </Botao>
+        </Card>
+      )}
+
       {salao && salao.whatsapp && (
         <Botao
           variante="secundario"
@@ -121,7 +146,7 @@ function AgendarSucesso() {
         </Botao>
       )}
 
-      <ConviteParaInstalar />
+      <ConviteParaInstalar semConta={semConta && ultimo.naConta !== true} onde="sucesso" />
 
       <section className="flex flex-col gap-3">
         <Botao para={caminho('/meus-agendamentos')} larguraTotal grande>

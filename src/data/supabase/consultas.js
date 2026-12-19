@@ -308,6 +308,7 @@ export {
   apagarHorarioEspecial,
   apagarServico,
   atualizarStatusAgendamento,
+  informarFormaRecebida,
   buscarAgendamentoDoSalao,
   buscarAvisoDoFusivel,
   buscarTermosPendentes,

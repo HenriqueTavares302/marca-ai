@@ -3,10 +3,12 @@ import { CalendarClock, Plus, Save, UserPen, UserRoundSearch, X } from 'lucide-r
 import Botao from './Botao.jsx'
 import CampoTexto from './CampoTexto.jsx'
 import Chip from './Chip.jsx'
+import EscolhaDaFormaRecebida from './EscolhaDaFormaRecebida.jsx'
 import MensagemErro from './MensagemErro.jsx'
 import PrecoDoServico from './PrecoDoServico.jsx'
 import {
   editarAgendamento,
+  informarFormaRecebida,
   listarClientes,
   listarServicosComVariacoes,
   previaDaEdicao,
@@ -26,6 +28,7 @@ import {
   valorParaOBanco,
 } from '../utils/edicao.js'
 import { formatarDuracao, formatarPreco } from '../utils/formatos.js'
+import { formaValida, mensagemDoErroDaForma } from '../utils/formaRecebida.js'
 import { partesEmSaoPaulo } from '../utils/fuso.js'
 import { precoParaMostrar } from '../utils/precos.js'
 import { podeRemarcar } from '../utils/repeticao.js'
@@ -88,6 +91,7 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
   const [correcao, setCorrecao] = useState({ nome: agendamento.cliente.nome, celular: agendamento.cliente.telefone ? formatarCelular(agendamento.cliente.telefone) : '' })
   const [errosDaCorrecao, setErrosDaCorrecao] = useState({})
   const [observacao, setObservacao] = useState(agendamento.observacoes || '')
+  const [forma, setForma] = useState(formaValida(agendamento.forma_recebida) ? agendamento.forma_recebida : '')
   const [tentou, setTentou] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -162,6 +166,7 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
   const situacao = itensMudaram && previa ? textoDaSituacao(previa.situacao, nomeDoProfissional) : null
   const cortesia = valor.modo === 'digitado' && lerPreco(valor.texto) === 0
   const pixPago = agendamento.forma_pagamento === 'pix' && agendamento.pago && typeof agendamento.valor_pix === 'number'
+  const formaMudou = concluido && forma !== '' && forma !== (agendamento.forma_recebida || '')
 
   function mudarTexto(texto) {
     setValor({ modo: modoAoDigitar(agendamento, texto), texto })
@@ -256,9 +261,18 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
       }
       corrigiu = correcaoFeita.mudou
     }
+    if (formaMudou) {
+      const daForma = await informarFormaRecebida(agendamento.id, forma)
+      if (daForma.erro) {
+        setSalvando(false)
+        setErro(mensagemDoErroDaForma(daForma.erro))
+        return
+      }
+    }
+    const extras = (corrigiu ? ['cliente_corrigido'] : []).concat(formaMudou ? ['forma'] : [])
     if (Object.keys(dados).length === 0) {
       setSalvando(false)
-      aoPronto({ mudou: corrigiu ? ['cliente_corrigido'] : [], agendamento: null })
+      aoPronto({ mudou: extras, agendamento: null })
       return
     }
     const resultado = await editarAgendamento(agendamento.id, dados, marcarFora)
@@ -271,7 +285,7 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
       setErro(mensagemDoErroDaEdicao(resultado.erro, nomeDoProfissional))
       return
     }
-    aoPronto({ mudou: corrigiu ? resultado.mudou.concat('cliente_corrigido') : resultado.mudou, agendamento: resultado.agendamento })
+    aoPronto({ mudou: resultado.mudou.concat(extras), agendamento: resultado.agendamento })
   }
 
   if (pergunta) {
@@ -368,6 +382,8 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
         )}
         {cortesia && <p className="text-texto-suave">Cortesia: conta como atendimento, sem entrada no caixa e sem comissão.</p>}
       </section>
+
+      {concluido && <EscolhaDaFormaRecebida nome="forma-da-edicao" valor={forma} aoEscolher={setForma} />}
 
       <Bloco titulo="Serviços">
         {itens.length === 0 ? (

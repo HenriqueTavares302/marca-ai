@@ -36,6 +36,7 @@ export {
   buscarAvaliacaoDoAtendimento,
   buscarAvaliacoesParaAVitrine,
   atualizarStatusAgendamento,
+  informarFormaRecebida,
   buscarAgendamentoDoSalao,
   buscarAvisoDoFusivel,
   buscarTermosPendentes,

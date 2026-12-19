@@ -15,6 +15,7 @@ import {
   Repeat,
   RotateCcw,
   UserX,
+  Wallet,
   X,
 } from 'lucide-react'
 import AvaliacaoDoAtendimento from './AvaliacaoDoAtendimento.jsx'
@@ -25,8 +26,9 @@ import ChipDeStatus from './ChipDeStatus.jsx'
 import ChipDoPix from './ChipDoPix.jsx'
 import Dialogo from './Dialogo.jsx'
 import EditarAgendamento from './EditarAgendamento.jsx'
+import EscolhaDaFormaRecebida from './EscolhaDaFormaRecebida.jsx'
 import FichaDoAtendimento from './FichaDoAtendimento.jsx'
-import MensagemErro from './MensagemErro.jsx'
+import InformarForma from './InformarForma.jsx'
 import OpcaoDeEscolha from './OpcaoDeEscolha.jsx'
 import PainelInferior from './PainelInferior.jsx'
 import PrecoDoServico from './PrecoDoServico.jsx'
@@ -54,6 +56,7 @@ import {
   mensagemDosProximosHorarios,
 } from '../utils/mensagens.js'
 import { formasRecebidas } from '../utils/resumo.js'
+import { formaInicialAoConcluir, semFormaInformada, textoDaFormaSalva } from '../utils/formaRecebida.js'
 import { detalheDoPix, txidDoAgendamento } from '../utils/pix.js'
 import {
   podeRemarcar,
@@ -124,6 +127,7 @@ function DetalheDoAtendimento({
   salvando,
   aoMudarStatus,
   aoPedirConclusao,
+  aoPedirForma,
   aoPedirCancelamento,
   aoPedirRemarcacao,
   aoPedirRepeticao,
@@ -249,6 +253,13 @@ function DetalheDoAtendimento({
         </p>
       ) : agendamento.forma_pagamento === 'pix' ? null : (
         <p>Pagamento: no salão · {agendamento.pago ? 'pago' : 'a pagar'}</p>
+      )}
+
+      {editavel && semFormaInformada(agendamento) && (
+        <Botao variante="secundario" larguraTotal aoClicar={aoPedirForma}>
+          <Wallet className="size-5" aria-hidden="true" />
+          Informar forma
+        </Botao>
       )}
 
       {agendamento.status === 'concluido' && agendamento.concluido_sozinho_em && (
@@ -398,7 +409,7 @@ function avisoDoValor(agendamento) {
 
 export function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar, rotuloDoBotao = 'Concluir', children }) {
   const [valor, setValor] = useState(textoDoPreco(agendamento.valor_total))
-  const [forma, setForma] = useState('')
+  const [forma, setForma] = useState(() => formaInicialAoConcluir(agendamento))
   const [tentou, setTentou] = useState(false)
   const aviso = avisoDoValor(agendamento)
   const lido = lerPreco(valor)
@@ -445,26 +456,7 @@ export function ValorCobrado({ agendamento, salvando, aoConfirmar, aoVoltar, rot
           limite={12}
         />
       </div>
-      <fieldset className="grid grid-cols-2 gap-x-3">
-        <legend className="mb-1 font-medium">
-          Forma recebida <span className="font-normal text-texto-suave">(controle do salão)</span>
-        </legend>
-        {formasRecebidas.map((opcao) => (
-          <OpcaoDeEscolha
-            key={opcao.valor}
-            nome="forma-recebida"
-            valor={opcao.valor}
-            marcado={forma === opcao.valor}
-            aoMarcar={() => setForma(opcao.valor)}
-            titulo={opcao.rotulo}
-          />
-        ))}
-        {tentou && erroDaForma && (
-          <div className="col-span-2">
-            <MensagemErro texto={erroDaForma} />
-          </div>
-        )}
-      </fieldset>
+      <EscolhaDaFormaRecebida valor={forma} aoEscolher={setForma} erro={tentou ? erroDaForma : ''} />
       <div className="flex flex-col gap-2">
         <Botao variante="secundario" larguraTotal aoClicar={aoVoltar}>
           Voltar
@@ -533,6 +525,7 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
   const [salvando, setSalvando] = useState(false)
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false)
   const [concluindo, setConcluindo] = useState(false)
+  const [informando, setInformando] = useState(false)
   const [pixParaMostrar, setPixParaMostrar] = useState(null)
   const [remarcando, setRemarcando] = useState(false)
   const [repetindo, setRepetindo] = useState(false)
@@ -714,6 +707,7 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
       salvando={salvando}
       aoMudarStatus={mudarStatus}
       aoPedirConclusao={() => setConcluindo(true)}
+      aoPedirForma={() => setInformando(true)}
       aoPedirCancelamento={() => {
         setCancelarProximos(false)
         setConfirmandoCancelamento(true)
@@ -778,6 +772,19 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
                 recebimento,
               )
             }
+          />
+        )}
+      </Dialogo>
+
+      <Dialogo aberto={informando && Boolean(aberto)} titulo="Como o cliente pagou?" aoFechar={() => setInformando(false)}>
+        {informando && aberto && (
+          <InformarForma
+            agendamento={aberto}
+            aoVoltar={() => setInformando(false)}
+            aoPronto={({ forma }) => {
+              setInformando(false)
+              aoMudar({ erro: false, mensagem: textoDaFormaSalva(forma), status: 'forma' })
+            }}
           />
         )}
       </Dialogo>

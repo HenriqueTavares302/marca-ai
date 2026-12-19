@@ -7,6 +7,7 @@ import { apenasDigitosDoCelular, errosDoCliente } from '../../utils/cliente.js'
 import { motivosParaOCliente } from '../../utils/diaFechado.js'
 import { agendamentosForaDoHorario, errosDosHorarios, horariosDosDias } from '../../utils/expediente.js'
 import { limiteDoFechamento } from '../../utils/fecharHorarios.js'
+import { listarSemForma } from '../../utils/formaRecebida.js'
 import { diaDaSemana, hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import {
   errosDoHorarioEspecial,
@@ -296,6 +297,16 @@ export async function atualizarStatusAgendamento(id, novoStatus, recebimento = n
       p_valor: recebimento ? Number(recebimento.valor) : null,
       p_forma_recebida: recebimento ? recebimento.forma : null,
     }),
+  )
+  if (resultado.erro) return { erro: resultado.erro }
+  const catalogo = await lerCatalogoDoSalao()
+  const [agendamento] = await lerAgendamentos((q) => q.eq('id', id))
+  return { agendamento: agendamento ? completarAgendamento(agendamento, catalogo) : null }
+}
+
+export async function informarFormaRecebida(id, forma) {
+  const resultado = await executar((c) =>
+    c.rpc('informar_forma_recebida', { p_agendamento_id: id, p_forma: forma }),
   )
   if (resultado.erro) return { erro: resultado.erro }
   const catalogo = await lerCatalogoDoSalao()
@@ -1106,6 +1117,7 @@ export async function buscarResumo(tipo, data, profissionalId, ate) {
   return {
     periodo,
     ...montarResumo(completos, doResumo),
+    semForma: listarSemForma(completos),
     avaliacoes: {
       ...resumirAvaliacoes(avaliacoes),
       comentarios: avaliacoes

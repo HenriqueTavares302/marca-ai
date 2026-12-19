@@ -28,6 +28,7 @@ import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import { EstrelasDaNota } from '../../components/Estrelas.jsx'
 import FormularioDeAvaliacao from '../../components/FormularioDeAvaliacao.jsx'
+import HorarioQueFalta from '../../components/HorarioQueFalta.jsx'
 import LembreteDoHorario from '../../components/LembreteDoHorario.jsx'
 import MinhasEsperas from '../../components/MinhasEsperas.jsx'
 import PainelInferior from '../../components/PainelInferior.jsx'
@@ -62,6 +63,7 @@ import { textoDoMarcadoEm } from '../../utils/marcadoEm.js'
 import { mensagemParaOSalao } from '../../utils/mensagens.js'
 import { mensagemDoErroDaAvaliacao, nomeDaNota, podeSerAvaliado } from '../../utils/avaliacao.js'
 import { caminho } from '../../lib/salao.js'
+import { profissionalLogado } from '../../utils/sessao.js'
 
 
 function nomesDosServicos(agendamento) {
@@ -563,7 +565,7 @@ function MeusAgendamentos() {
     <>
       <AvisoDaVolta texto={avisoDaVolta} />
       {avisoDeTeste && <AvisoDosHorariosDeTeste salao={salao} aoFechar={fecharAvisoDeTeste} />}
-      <ConviteParaInstalar />
+      <ConviteParaInstalar semConta={!conta && profissionalLogado() === null} />
       {contaFalhou && (
         <Card>
           <p role="alert" className="flex items-start gap-2 font-semibold">
@@ -634,6 +636,7 @@ function MeusAgendamentos() {
             Agendar horário
           </Botao>
         </Card>
+        <HorarioQueFalta comConta={Boolean(conta)} />
         <MinhasEsperas aoAvisar={setAviso} />
         {partesDaConta}
         <Aviso aviso={aviso} definirAviso={setAviso} />
@@ -713,6 +716,8 @@ function MeusAgendamentos() {
           </ul>
         </section>
       )}
+
+      <HorarioQueFalta comConta={Boolean(conta)} recolhido />
 
       {partesDaConta}
 

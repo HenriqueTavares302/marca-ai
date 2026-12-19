@@ -841,6 +841,7 @@ insert into pg_temp.ataques values
   ('pedir_exclusao_do_salao', 'equipe', 'recusa', $c$select to_jsonb(public.pedir_exclusao_do_salao('exemplo-b-teste')::text)$c$),
   ('desistir_da_exclusao', 'equipe', 'sem_dados', $c$select to_jsonb(public.desistir_da_exclusao()::text)$c$),
   ('salvar_foto_da_capa', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_foto_da_capa('{salao}/capa-00000000-0000-4000-8000-000000000057.webp')::text)$c$),
+  ('informar_forma_recebida', 'equipe', 'recusa', $c$select public.informar_forma_recebida({ag}, 'pix')$c$),
   ('admin_registrar_pagamento', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_registrar_pagamento('{salao}', 10, current_date, 'pix')::text)$c$),
   ('admin_mudar_preco', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_mudar_preco('{salao}', 10)::text)$c$),
   ('admin_isentar', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_isentar('{salao}', true)::text)$c$),

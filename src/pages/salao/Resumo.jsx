@@ -9,12 +9,14 @@ import Esqueleto from '../../components/Esqueleto.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import { EstrelasDaNota } from '../../components/Estrelas.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
+import SemFormaInformada from '../../components/SemFormaInformada.jsx'
 import { buscarCaixa, buscarResumo, listarProfissionaisAtivos } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { mudouAEquipe, useAvisosDoSalao } from '../../hooks/useAvisosDoSalao.js'
 import { textoDaMedia } from '../../utils/avaliacao.js'
 import { errosDoPeriodo, rotuloDaCategoria, textoDoSaldo } from '../../utils/despesas.js'
 import { formatarDataCurta, formatarPreco } from '../../utils/formatos.js'
+import { textoDoBotaoSemForma } from '../../utils/formaRecebida.js'
 import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 import { andarNoPeriodo, periodoDoResumo, tiposDePeriodo } from '../../utils/resumo.js'
 import { mostrarEscolhaDeProfissional, papelLogado, profissionalLogado } from '../../utils/sessao.js'
@@ -130,6 +132,7 @@ function Resumo() {
   const [erro, setErro] = useState(null)
   const [tentativa, setTentativa] = useState(0)
   const [recarga, setRecarga] = useState(0)
+  const [vendoSemForma, setVendoSemForma] = useState(false)
   const [versaoDaEquipe, setVersaoDaEquipe] = useState(0)
   const recargaVista = useRef(0)
   const ehDono = papelLogado() === 'dono'
@@ -508,10 +511,26 @@ function Resumo() {
                 />
               ))}
             </ul>
-            {resumo.formas.some((forma) => forma.forma === 'nao_informado') && (
-              <p className="text-texto-suave">"Não informado" são atendimentos concluídos antes deste controle.</p>
+            {resumo.semForma.length > 0 && (
+              <>
+                <p className="text-texto-suave">
+                  "Não informado" são atendimentos concluídos sem a forma, como os concluídos automaticamente.
+                </p>
+                <Botao variante="secundario" larguraTotal aoClicar={() => setVendoSemForma(true)}>
+                  <Wallet className="size-5" aria-hidden="true" />
+                  {textoDoBotaoSemForma(resumo.semForma.length)}
+                </Botao>
+              </>
             )}
           </section>
+
+          <SemFormaInformada
+            aberto={vendoSemForma}
+            lista={resumo.semForma}
+            mostrarProfissional={filtro === null && podeVerTodos}
+            aoFechar={() => setVendoSemForma(false)}
+            aoMudar={() => setRecarga((atual) => atual + 1)}
+          />
         </>
       )}
     </>

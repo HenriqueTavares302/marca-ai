@@ -100,7 +100,8 @@ Toque no atendimento na Agenda para abrir os detalhes:
 
 - **Ligar** e **WhatsApp** falam com o cliente. O **WhatsApp** abre só a conversa, sem mensagem pronta.
 - **Confirmar pelo WhatsApp**: manda a confirmação do horário, com o endereço e o link do salão. Num agendamento que repete, a mensagem traz os próximos horários. Aparece nos agendamentos que ainda vão acontecer, se o cliente tiver celular.
-- **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito). Se o valor estava "a combinar", o campo vem vazio para você digitar.
+- **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito). Se o valor estava "a combinar", o campo vem vazio para você digitar. Se o cliente já pagou o Pix pelo app, **Pix** vem marcado; dá para trocar.
+- **Informar forma**: aparece num atendimento concluído sem a forma recebida, como um que o app concluiu sozinho. Escolha como o cliente pagou e toque em **Salvar forma**. O valor não muda, nem o Caixa e a comissão, mesmo com a comissão já paga. Para corrigir uma forma errada, toque em **Editar**. O dono informa em qualquer atendimento; a profissional, só nos dela.
 - **Editar**: veja [Editar um agendamento](#editar-um-agendamento).
 - **Faltou**: o cliente não veio. Também vale para um atendimento já concluído, como um que o app concluiu sozinho.
 - **Remarcar**: escolha o novo dia, a nova hora e, se você é o dono, outro profissional. Toque em **Ver como fica** para conferir antes. Se o horário novo estiver ocupado ou bloqueado, o app avisa; se for fora do expediente, pergunta se é para marcar mesmo assim.
@@ -159,7 +160,7 @@ Na Agenda, toque em **Lista** (ao lado de **Por dia**).
 Em **Dados do salão**, o dono pode ligar **Concluir sozinho os atendimentos que ninguém cancelou nem marcou falta** e escolher quando: **1 hora depois do fim**, **3 horas depois do fim** ou **No fim do dia (23:59)**. Vem desligado.
 
 - Vale só para os atendimentos que terminarem depois de ligar. O app confere a cada 10 minutos.
-- Conclui com o valor combinado ou o da tabela, sem a forma de pagamento (aparece **forma não informada**). O Pix não é marcado como pago.
+- Conclui com o valor combinado ou o da tabela, sem a forma de pagamento (aparece **forma não informada**; toque em **Informar forma** para dizer como o cliente pagou). O Pix não é marcado como pago.
 - A combinar, sob consulta e sem serviço não são concluídos sozinhos: ficam em **atendimentos para concluir**, na Agenda.
 - Conta como um concluído normal no Resumo, no Caixa e nas Comissões. O cliente não recebe aviso.
 - Nos detalhes aparece **Concluído automaticamente.** Se o cliente não veio, toque em **Faltou**. Se a comissão já foi paga, o dono desfaz o pagamento antes.
@@ -307,7 +308,7 @@ No app, o cliente vê esses passos em **Instalar o app** (no fim da vitrine) ou 
 
 Não achou **Adicionar à Tela de Início**? No fim da lista, toque em **Editar Ações…** e inclua a opção.
 
-Os horários marcados pelo Safari continuam no Safari: os próximos, o cliente marca pelo app. Quem já tem o app instalado não vê esses passos, e no Android o app mostra os passos do Chrome.
+Os horários marcados pelo Safari continuam no Safari: os próximos, o cliente marca pelo app. Para ver no app o que marcou no Safari, o cliente entra com o e-mail no Safari antes de instalar e depois com o mesmo e-mail no app; por isso, no iPhone, o cartão **Instale o app** lembra de entrar com o e-mail antes. Quem já tem o app instalado não vê esses passos, e no Android o app mostra os passos do Chrome.
 
 ## App de cada salão
 
@@ -362,6 +363,8 @@ O celular avisa quando um cliente **agenda, remarca, cancela ou entra na lista d
 Na Agenda, toque em **Resumo**. Escolha **Hoje**, **Semana**, **Mês** ou **Escolher datas** (de um dia até outro, no máximo 1 ano): faturamento, ticket médio, faltas, o que ainda está previsto, os serviços mais pedidos, as avaliações e as formas recebidas (dinheiro, Pix, débito, crédito).
 
 Em **Todos**, o faturamento conta os atendimentos de todo o salão, inclusive de quem já foi desativado (aparece como "desativado" em "Por profissional"). Em **Só eu**, só os seus.
+
+**Não informado** são os atendimentos concluídos sem a forma recebida. Toque em **Ver os atendimentos sem forma** para ver a lista do período e informar a forma de cada um.
 
 ## Despesas e caixa do salão
 
@@ -459,6 +462,7 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 | O cliente vê "Este celular já está na lista desse dia" | O celular já entrou na lista de espera desse dia por outro aparelho. Do mesmo aparelho, o cliente consegue mudar o pedido; de outro, ele fala com o salão pelo WhatsApp. |
 | O cliente vê "A lista de espera recebeu muitos pedidos agora" | O app aceita até 50 entradas na lista de espera por hora no salão inteiro. Peça para ele tentar mais tarde. |
 | O cliente vê "Foram feitos muitos pedidos desta conexão na última hora" | O app aceita até 50 agendamentos e 10 entradas na lista de espera por hora vindos da mesma internet (o Wi-Fi da casa ou os dados do celular). Peça para ele tentar mais tarde ou por outra internet, ou marque pelo balcão, que não conta nesse limite. |
+| O cliente não vê um horário em Meus agendamentos | Horário marcado pelo salão não aparece lá: confirme pelo WhatsApp. Também só aparecem os horários marcados naquele aparelho e navegador, ou na conta de e-mail dele. Meus agendamentos explica isso em **Não achou seu horário?**. |
 | O cliente não acha horário | Confira os horários de trabalho, as folgas e o prazo de antecedência em Dados do salão. |
 | O cliente não consegue marcar um dia mais distante | Em **Dados do salão**, veja **Até quando o cliente pode marcar** (de 1 semana a 1 ano). Pelo balcão, o salão marca até 1 ano à frente. |
 | Marcou no horário errado | Abra o atendimento e toque em **Remarcar**. |
