@@ -43,7 +43,7 @@ export function mensagemDeRemarcacao(agendamento, nomeDoSalao) {
   )
 }
 
-export function mensagemDeConfirmacaoDoBalcao({ nomeDoCliente, salao, inicio, servicos, linkDaVitrine, proximos = [] }) {
+export function mensagemDeConfirmacaoDoBalcao({ nomeDoCliente, salao, inicio, servicos, linkDaVitrine, proximos = [], linkDoHorario = null }) {
   const quando = partesEmSaoPaulo(inicio)
   const linhas = [
     'Olá, ' +
@@ -62,6 +62,14 @@ export function mensagemDeConfirmacaoDoBalcao({ nomeDoCliente, salao, inicio, se
     linhas.push(...linhasDosHorarios(proximos))
   }
   if (salao.endereco) linhas.push('Endereço: ' + salao.endereco)
+  if (linkDoHorario) {
+    linhas.push(
+      'Para ver ' +
+        (proximos.length > 0 ? 'seus horários' : 'seu horário') +
+        ' no app (o link funciona uma vez, só no seu celular): ' +
+        linkDoHorario,
+    )
+  }
   linhas.push('Para agendar das próximas vezes: ' + linkDaVitrine)
   return linhas.join('\n')
 }

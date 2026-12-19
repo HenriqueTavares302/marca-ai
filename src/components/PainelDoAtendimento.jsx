@@ -10,7 +10,6 @@ import {
   MessageSquareText,
   Pencil,
   Phone,
-  Send,
   QrCode,
   Repeat,
   RotateCcw,
@@ -24,6 +23,7 @@ import Botao from './Botao.jsx'
 import CampoTexto from './CampoTexto.jsx'
 import ChipDeStatus from './ChipDeStatus.jsx'
 import ChipDoPix from './ChipDoPix.jsx'
+import ConfirmarPeloWhatsapp from './ConfirmarPeloWhatsapp.jsx'
 import Dialogo from './Dialogo.jsx'
 import EditarAgendamento from './EditarAgendamento.jsx'
 import EscolhaDaFormaRecebida from './EscolhaDaFormaRecebida.jsx'
@@ -38,10 +38,11 @@ import {
   atualizarStatusAgendamento,
   buscarPixDoSalao,
   cancelarEsteEOsProximos,
+  gerarLinkDoHorario,
   listarProximosDaSerie,
   marcarPixPago,
 } from '../data/consultas.js'
-import { linkDaVitrine } from '../lib/salao.js'
+import { linkDaVitrine, linkDoHorario } from '../lib/salao.js'
 import { textoDoValor, tipoDoPrecoGuardado, valorDoAgendamento } from '../utils/agenda.js'
 import { apenasDigitosDoCelular, formatarCelular } from '../utils/cliente.js'
 import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../utils/formatos.js'
@@ -79,7 +80,7 @@ function podeEditar(agendamento) {
   return papelLogado() === 'dono' || agendamento.profissional_id === profissionalLogado()
 }
 
-function mensagemDeConfirmacao(agendamento, salao, proximos) {
+function mensagemDeConfirmacao(agendamento, salao, proximos, link = null) {
   return mensagemDeConfirmacaoDoBalcao({
     nomeDoCliente: agendamento.cliente.nome,
     salao,
@@ -87,6 +88,7 @@ function mensagemDeConfirmacao(agendamento, salao, proximos) {
     servicos: agendamento.servicos.map(nomeDoItem),
     linkDaVitrine: linkDaVitrine(),
     proximos,
+    linkDoHorario: link,
   })
 }
 
@@ -190,14 +192,12 @@ function DetalheDoAtendimento({
           </div>
           <p className="text-center text-texto-suave">{formatarCelular(telefone)}</p>
           {confirmavel && (
-            <Botao
-              variante="secundario"
-              larguraTotal
-              linkExterno={linkDoWhatsapp('55' + telefone, mensagemDeConfirmacao(agendamento, salao, proximos))}
-            >
-              <Send className="size-5" aria-hidden="true" />
-              Confirmar pelo WhatsApp
-            </Botao>
+            <ConfirmarPeloWhatsapp
+              key={agendamento.id + ':' + agendamento.inicio}
+              agendamento={agendamento}
+              telefone={telefone}
+              montarMensagem={(link) => mensagemDeConfirmacao(agendamento, salao, proximos, link)}
+            />
           )}
         </>
       ) : (
@@ -539,9 +539,9 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
     return { texto: 'Avisar pelo WhatsApp', endereco: linkDoWhatsapp('55' + telefone, mensagem) }
   }
 
-  function avisoDaEdicao(mudou, novo) {
+  function avisoDaEdicao(mudou, novo, link) {
     if (!novo || !podeRemarcar(novo)) return null
-    if (mudou.includes('cliente')) return avisoPeloWhatsapp(mensagemDeConfirmacao(novo, salao, []), novo.cliente)
+    if (mudou.includes('cliente')) return avisoPeloWhatsapp(mensagemDeConfirmacao(novo, salao, [], link), novo.cliente)
     if (!['servicos', 'duracao', 'valor', 'pix_removido'].some((item) => mudou.includes(item))) return null
     return avisoPeloWhatsapp(
       mensagemDaEdicaoPelaEquipe({
@@ -558,14 +558,19 @@ function PainelDoAtendimento({ agendamento, salao, aoFechar, aoMudar, aoRemoverD
     )
   }
 
-  function aoEditar({ mudou, agendamento: novo }) {
+  async function aoEditar({ mudou, agendamento: novo }) {
     setEditando(null)
+    let link = null
+    if (novo && mudou.includes('cliente') && podeRemarcar(novo)) {
+      const gerado = await gerarLinkDoHorario(novo.id).catch(() => ({ erro: 'erro_inesperado' }))
+      if (gerado.token) link = linkDoHorario(gerado.token)
+    }
     const soCorrigiu = mudou.length === 1 && mudou[0] === 'cliente_corrigido'
     aoMudar({
       erro: false,
       mensagem: soCorrigiu ? 'Cliente corrigido.' : textoDoResultadoDaEdicao(mudou.filter((item) => item !== 'cliente_corrigido')),
       status: 'editado',
-      link: avisoDaEdicao(mudou, novo),
+      link: avisoDaEdicao(mudou, novo, link),
     })
   }
 

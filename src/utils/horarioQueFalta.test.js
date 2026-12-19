@@ -6,7 +6,7 @@ describe('motivosDoHorarioQueFalta', () => {
   it('sem conta, explica o balcão, o aparelho e o caminho do login por e-mail', () => {
     const motivos = motivosDoHorarioQueFalta(false)
     assert.equal(motivos.length, 3)
-    assert.match(motivos[0], /marcado pelo salão não aparece/)
+    assert.match(motivos[0], /aparece aqui depois que você abre o link do horário/)
     assert.match(motivos[1], /No iPhone, o app instalado e o Safari são separados/)
     assert.equal(motivos[2], 'Entre com seu e-mail no aparelho onde você agendou. Depois, entre com o mesmo e-mail aqui.')
   })

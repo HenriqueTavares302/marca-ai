@@ -26,6 +26,8 @@ O cliente agenda sem criar conta. Cada agendamento gera um **código secreto** q
 
 A conta por e-mail (código de 6 números, sem link mágico, que abriria fora do app instalado) é opcional e só guarda os códigos para outro aparelho (#45). Ela nunca é ligada ao cadastro pelo celular, porque qualquer um agenda com qualquer celular.
 
+O horário marcado pelo salão chega ao cliente por um **link de uso único** na mensagem do WhatsApp (v1.34.0). Uma mensagem pode ser encaminhada, então o link não pode virar uma chave permanente: ele vale uma vez, por 7 dias, só a mesma conexão reabre em 15 minutos, e cada uso troca o código do horário. Se o cliente perder o acesso, o salão manda um link novo, que anula o anterior. O token vai depois do `#`, que não chega ao servidor.
+
 ## Proteção contra agendamentos falsos
 
 Agendar e entrar na lista de espera passam pela função `agendar`, que confere o Cloudflare Turnstile e limita os pedidos por conexão e por hora no salão (#44). A caixinha só aparece quando a Cloudflare desconfia. O balcão e a remarcação (com código) não passam por ela.

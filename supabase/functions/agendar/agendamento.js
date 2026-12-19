@@ -17,6 +17,8 @@ export const errosConhecidos = [
   'limite_de_agendamentos_2',
   'limite_de_agendamentos_3',
   'limite_de_agendamentos_5',
+  'link_invalido',
+  'link_usado',
   'lista_cheia',
   'lista_de_espera_desligada',
   'lista_movimentada',
@@ -39,6 +41,7 @@ export const hostnamesPermitidos = ['marca-ai-nine.vercel.app']
 const hostnamesDoModoTeste = ['localhost']
 const hostnameDasChavesDeTeste = 'example.com'
 const errosDeLimite = ['muitos_pedidos', 'agenda_movimentada', 'lista_movimentada']
+const errosNaResposta = ['ja_na_lista', 'link_invalido', 'link_usado']
 
 function resposta(status, corpo) {
   return { status, corpo }
@@ -158,6 +161,14 @@ function parametrosDaEspera(dados) {
   }
 }
 
+function parametrosDoLink(dados) {
+  if (!dados || typeof dados !== 'object') return null
+  const slug = texto(dados.slug, 60)
+  const token = typeof dados.token === 'string' && /^[0-9a-f]{64}$/.test(dados.token) ? dados.token : null
+  if (!slug || !token) return null
+  return { p_slug: slug, p_token: token }
+}
+
 export async function atenderPedido({ corpo, cabecalhos, segredo, modoTeste, verificar, chamar }) {
   if (!segredo) return erro(500, 'configuracao_incompleta')
   if (!corpo || typeof corpo !== 'object') return erro(400, 'pedido_invalido')
@@ -171,6 +182,9 @@ export async function atenderPedido({ corpo, cabecalhos, segredo, modoTeste, ver
   } else if (acao === 'esperar') {
     funcao = 'esperar_pela_vitrine'
     parametros = parametrosDaEspera(corpo.dados)
+  } else if (acao === 'usar_link') {
+    funcao = 'usar_link_do_horario'
+    parametros = parametrosDoLink(corpo.dados)
   }
   if (!funcao || !parametros) return erro(400, 'pedido_invalido')
 
@@ -186,7 +200,7 @@ export async function atenderPedido({ corpo, cabecalhos, segredo, modoTeste, ver
 
     const resultado = await chamar(funcao, { p_ip_hash: await resumoDoIp(ip, segredo), ...parametros })
     if (resultado.erro) return erro(errosDeLimite.includes(resultado.erro) ? 429 : 400, resultado.erro)
-    if (resultado.dados && resultado.dados.erro === 'ja_na_lista') return erro(400, 'ja_na_lista')
+    if (resultado.dados && errosNaResposta.includes(resultado.dados.erro)) return erro(400, resultado.dados.erro)
     return resposta(200, resultado.dados)
   } catch {
     return erro(500, 'erro_inesperado')

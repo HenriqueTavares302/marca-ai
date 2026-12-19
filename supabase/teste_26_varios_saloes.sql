@@ -842,6 +842,8 @@ insert into pg_temp.ataques values
   ('desistir_da_exclusao', 'equipe', 'sem_dados', $c$select to_jsonb(public.desistir_da_exclusao()::text)$c$),
   ('salvar_foto_da_capa', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_foto_da_capa('{salao}/capa-00000000-0000-4000-8000-000000000057.webp')::text)$c$),
   ('informar_forma_recebida', 'equipe', 'recusa', $c$select public.informar_forma_recebida({ag}, 'pix')$c$),
+  ('gerar_link_do_horario', 'equipe', 'recusa', $c$select to_jsonb(public.gerar_link_do_horario({ag}))$c$),
+  ('situacao_do_link', 'equipe', 'sem_dados', $c$select public.situacao_do_link({ag})$c$),
   ('admin_registrar_pagamento', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_registrar_pagamento('{salao}', 10, current_date, 'pix')::text)$c$),
   ('admin_mudar_preco', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_mudar_preco('{salao}', 10)::text)$c$),
   ('admin_isentar', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_isentar('{salao}', true)::text)$c$),
@@ -885,7 +887,8 @@ insert into pg_temp.ataques values
   ('entrar_na_lista_de_espera', 'servidor', 'recusa', $c$select to_jsonb(public.entrar_na_lista_de_espera('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, current_date + 2, 'qualquer', 'Cliente Invasor', '00900000966', null, null, null)::text)$c$),
   ('esperar_pela_vitrine', 'servidor', 'recusa', $c$select to_jsonb(public.esperar_pela_vitrine(repeat('a', 64), '{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date + 2, 'qualquer', 'Cliente Invasor', '00900000966', null, null, null)::text)$c$),
   ('convite_preparar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_preparar('{meu_dono}', {prof}, 'invasor@exemplo.com')::text)$c$),
-  ('convite_cancelar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_cancelar('{meu_dono}', {prof})::text)$c$);
+  ('convite_cancelar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_cancelar('{meu_dono}', {prof})::text)$c$),
+  ('usar_link_do_horario', 'servidor', 'nada', $c$select public.usar_link_do_horario(repeat('a', 64), '{meu_slug}', repeat('0', 64))$c$);
 
 create function pg_temp.atacar(p_vitima text, p_papel text, p_usuario uuid, p_quem text, p_funcao text, p_modo text, p_comando text) returns void
 language plpgsql as $$

@@ -387,6 +387,7 @@ export {
   reativarAssinatura,
 } from './assinatura.js'
 export { buscarRetornoDoCliente, listarRetornos, marcarRetornoAvisado, mudarLembreteDeRetorno } from './retornos.js'
+export { buscarSituacaoDoLink, gerarLinkDoHorario, usarLinkDoHorario } from './linkDoHorario.js'
 export {
   avaliarAtendimento,
   avaliarPeloLink,

@@ -787,7 +787,8 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'minha_assinatura', 'admin_saloes', 'admin_registrar_pagamento', 'admin_mudar_preco', 'admin_isentar',
          'admin_estender_teste', 'admin_mudar_periodo', 'admin_pagamentos', 'admin_cancelar_pagamento', 'app_do_salao',
          'situacao_do_painel', 'agenda_do_painel_bloqueado', 'cancelar_assinatura', 'reativar_assinatura', 'exportar_dados_do_salao', 'admin_ligar_bloqueio',
-         'pedir_exclusao_do_salao', 'desistir_da_exclusao', 'salvar_foto_da_capa', 'informar_forma_recebida')
+         'pedir_exclusao_do_salao', 'desistir_da_exclusao', 'salvar_foto_da_capa', 'informar_forma_recebida',
+         'gerar_link_do_horario', 'situacao_do_link')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -807,7 +808,7 @@ select pg_temp.confere('as 26 funções security definer do Marca Aí com search
        'avisar_equipe_da_espera', 'avisar_cliente_da_mudanca', 'quando_para_o_cliente', 'texto_do_aviso_do_cliente',
        'prazo_para_concluir', 'valor_para_concluir', 'concluir_atendimentos_sozinho', 'criar_pelo_balcao', 'conferir_bloqueio',
        'logins_para_o_backup', 'avisar_fusivel', 'avisar_dono_do_balcao', 'conta_sem_uso',
-       'pedir_lembretes', 'termos_pendentes_do_salao'))
+       'pedir_lembretes', 'termos_pendentes_do_salao', 'soltar_link_ao_trocar_cliente'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',

@@ -223,3 +223,51 @@ test('ação desconhecida e pedido sem token', async () => {
   assert.deepEqual((await rodar(pedidoDeAgendamento({ token: '' }))).corpo, { erro: 'verificacao_falhou' })
   assert.equal(chamadas.banco.length, 0)
 })
+
+function pedidoDoLink(dados = {}) {
+  return { acao: 'usar_link', token: 'token-de-teste', dados: { slug: 'salao-exemplo', token: codigo('e'), ...dados } }
+}
+
+test('o link do horário chama usar_link_do_horario com o slug, o token e o resumo do IP', async () => {
+  const { rodar, chamadas } = montar({
+    verificacao: verificacaoReal('usar_link'),
+    respostaDoBanco: { dados: { agendamentos: [], reuso: false } },
+    cabecalhos: { 'cf-connecting-ip': '203.0.113.7' },
+  })
+  const resposta = await rodar(pedidoDoLink())
+  assert.equal(resposta.status, 200)
+  assert.equal(chamadas.banco[0].funcao, 'usar_link_do_horario')
+  assert.deepEqual(Object.keys(chamadas.banco[0].parametros).sort(), ['p_ip_hash', 'p_slug', 'p_token'])
+  assert.equal(chamadas.banco[0].parametros.p_token, codigo('e'))
+  assert.equal(chamadas.banco[0].parametros.p_ip_hash, await resumoDoIp('203.0.113.7', segredo))
+})
+
+test('o link do horário exige a action usar_link do Turnstile', async () => {
+  const { rodar, chamadas } = montar({ verificacao: verificacaoReal('agendar') })
+  const resposta = await rodar(pedidoDoLink())
+  assert.deepEqual(resposta.corpo, { erro: 'verificacao_falhou' })
+  assert.equal(chamadas.banco.length, 0)
+})
+
+test('token do link fora do formato é recusado antes da verificação', async () => {
+  for (const token of ['', 'abc', codigo('E'), codigo('e') + '0', null, 123]) {
+    const { rodar, chamadas } = montar({ verificacao: verificacaoReal('usar_link') })
+    const resposta = await rodar(pedidoDoLink({ token }))
+    assert.deepEqual(resposta.corpo, { erro: 'pedido_invalido' })
+    assert.equal(chamadas.verificar.length, 0)
+    assert.equal(chamadas.banco.length, 0)
+  }
+})
+
+test('link_usado e link_invalido voltam com 400 e muitos_pedidos com 429', async () => {
+  for (const codigoDoErro of ['link_usado', 'link_invalido']) {
+    const { rodar } = montar({ verificacao: verificacaoReal('usar_link'), respostaDoBanco: { dados: { erro: codigoDoErro } } })
+    const resposta = await rodar(pedidoDoLink())
+    assert.equal(resposta.status, 400)
+    assert.deepEqual(resposta.corpo, { erro: codigoDoErro })
+    assert.equal(codigoDoErroDoBanco({ message: codigoDoErro }), codigoDoErro)
+  }
+  const limite = montar({ verificacao: verificacaoReal('usar_link'), respostaDoBanco: { erro: 'muitos_pedidos' } })
+  const resposta = await limite.rodar(pedidoDoLink())
+  assert.equal(resposta.status, 429)
+})

@@ -38,6 +38,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `56_bloqueio_e_cancelamento.sql` | Sempre, depois do `55`, com o `pg_cron` ligado (sem ele, o script avisa e a exclusão dos salões não roda sozinha). Bloqueio, cancelamento e exclusão do salão e a marca num lugar só; publique a função `agendar` logo depois e só então o app (ver "Bloqueio, cancelamento e exclusão" no item 7). |
 | `57_foto_da_capa.sql` | Sempre, depois do `56`. Foto da capa pela tela Dados do salão; publique a função `lembretes` logo depois (a limpeza passa a apagar as capas antigas) e só então o app. |
 | `58_informar_forma_recebida.sql` | Sempre, depois do `57`, antes de publicar o app. Informar ou corrigir a forma recebida de um atendimento concluído. |
+| `59_link_do_horario.sql` | Sempre, depois do `58`. Link do horário na mensagem de confirmação do salão; publique a função `agendar` logo depois e só então o app. |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
@@ -57,7 +58,7 @@ São quatro, em `supabase/functions/`:
 
 | Função | Para quê |
 |---|---|
-| `agendar` | Agendamento e lista de espera da vitrine, com a verificação contra robôs. |
+| `agendar` | Agendamento, lista de espera e link do horário da vitrine, com a verificação contra robôs. |
 | `convidar` | Convite da equipe pelo app. |
 | `conta` | Apagar a conta do cliente. |
 | `lembretes` | Notificações de lembrete e de vaga na lista de espera, avisos para a equipe e limpeza de fotos soltas. Chamada a cada 10 minutos pelo `pg_cron` e, desde o script 29, pelo banco logo depois que um cliente agenda, remarca ou cancela (com o `lembretes_url` do Vault e, desde o script 52, pedidos assinados com a `lembretes_chave`, que valem 5 minutos e uma vez só). Desde o script 37, também avisa a equipe quando alguém entra na lista de espera e avisa o cliente com lembrete ligado quando a equipe remarca ou cancela; publique a função de novo depois de rodar o 37. |

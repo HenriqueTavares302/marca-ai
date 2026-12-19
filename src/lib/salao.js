@@ -83,6 +83,10 @@ export function linkDaVitrine() {
   return window.location.origin + (slug ? '/' + slug : '/')
 }
 
+export function linkDoHorario(token) {
+  return window.location.origin + caminhoDoSalao(slugDaEquipe(), '/horario') + '#' + token
+}
+
 export function linkDeAvaliacao(token) {
   return window.location.origin + caminhoDoSalao(slugDaEquipe(), '/avaliar/') + token
 }

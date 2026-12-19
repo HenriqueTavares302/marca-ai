@@ -6,7 +6,7 @@ export const conviteDepoisDeAgendar = 'Para ver este horário em outro celular o
 
 export function motivosDoHorarioQueFalta(comConta) {
   return [
-    'Horário marcado pelo salão não aparece aqui. Confira a mensagem do salão no WhatsApp.',
+    'Horário marcado pelo salão aparece aqui depois que você abre o link do horário que o salão manda no WhatsApp. Se não recebeu, peça ao salão.',
     'Só aparecem os horários marcados neste aparelho e neste navegador. No iPhone, o app instalado e o Safari são separados.',
     comConta
       ? 'Entre com este e-mail também no aparelho onde você agendou.'

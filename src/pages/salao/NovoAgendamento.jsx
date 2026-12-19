@@ -22,6 +22,7 @@ import {
   buscarSalao,
   criarAgendamento,
   criarAgendamentoRepetido,
+  gerarLinkDoHorario,
   listarClientes,
   listarDatasAbertas,
   listarHorariosLivres,
@@ -66,7 +67,7 @@ import { formatarMinutos, minutosDaHora } from '../../utils/horariosLivres.js'
 import { mostrarAcimaDoRodape, rolarFaixaParaODia } from '../../utils/rolagem.js'
 import { valorDoPix } from '../../utils/pix.js'
 import { mensagemDeConfirmacaoDoBalcao } from '../../utils/mensagens.js'
-import { linkDaVitrine } from '../../lib/salao.js'
+import { linkDaVitrine, linkDoHorario } from '../../lib/salao.js'
 import { precoParaMostrar } from '../../utils/precos.js'
 import {
   dataEHora,
@@ -673,6 +674,12 @@ function NovoAgendamento() {
 
     const nomeDoCliente = quem.id ? quem.nome : nomeNovo
     const celularDoCliente = quem.id ? apenasDigitosDoCelular(quem.telefone || '') : celularNovo
+    const idCriado = resultado.agendamento ? resultado.agendamento.id : resultado.agendamentoId
+    let linkDoHorarioCriado = null
+    if (celularDoCliente && !passouAgora && idCriado) {
+      const gerado = await gerarLinkDoHorario(idCriado).catch(() => ({ erro: 'erro_inesperado' }))
+      if (gerado.token) linkDoHorarioCriado = linkDoHorario(gerado.token)
+    }
     const whatsapp = celularDoCliente && !passouAgora
       ? linkDoWhatsapp(
           '55' + celularDoCliente,
@@ -683,6 +690,7 @@ function NovoAgendamento() {
             servicos: resumo.itens.map((item) => item.nome),
             linkDaVitrine: linkDaVitrine(),
             proximos: resultado.criados ? resultado.criados.map((item) => item.inicio) : [],
+            linkDoHorario: linkDoHorarioCriado,
           }),
         )
       : null

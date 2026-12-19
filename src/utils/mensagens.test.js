@@ -225,3 +225,19 @@ describe('dia nas mensagens da equipe', () => {
     )
   })
 })
+
+describe('link do horário na confirmação do balcão', () => {
+  it('a linha do link vem antes do link da vitrine, no singular ou no plural', () => {
+    agoraEm('2026-12-16T12:00:00-03:00')
+    const base = { nomeDoCliente: 'Maria Exemplo', salao, inicio: '2026-12-18T15:00:00-03:00', servicos: ['Corte'], linkDaVitrine: link }
+    const comLink = mensagemDeConfirmacaoDoBalcao({ ...base, linkDoHorario: 'https://exemplo.com/salao-exemplo/horario#' + 'a'.repeat(64) }).split('\n')
+    assert.equal(
+      comLink[comLink.length - 2],
+      'Para ver seu horário no app (o link funciona uma vez, só no seu celular): https://exemplo.com/salao-exemplo/horario#' + 'a'.repeat(64),
+    )
+    assert.equal(comLink[comLink.length - 1], 'Para agendar das próximas vezes: ' + link)
+    const daSerie = mensagemDeConfirmacaoDoBalcao({ ...base, proximos: ['2026-12-25T15:00:00-03:00'], linkDoHorario: 'L' })
+    assert.match(daSerie, /Para ver seus horários no app \(o link funciona uma vez, só no seu celular\): L\n/)
+    assert.doesNotMatch(mensagemDeConfirmacaoDoBalcao(base), /link funciona uma vez/)
+  })
+})

@@ -65,7 +65,7 @@ Qual usar:
 3. O **serviço** e o **celular** são opcionais. Sem serviço, escolha quanto tempo reservar.
 4. Toque em **Agendar**.
 
-Com o celular preenchido, aparece **Confirmar pelo WhatsApp**, com a mensagem pronta.
+Com o celular preenchido, aparece **Confirmar pelo WhatsApp**, com a mensagem pronta e o link do horário (veja [Link do horário](#link-do-horário)).
 
 - **Dia fechado ou fora do horário:** use **Marcar fora do horário** ou **Outro horário (encaixe)**. O app avisa e pergunta se é para marcar mesmo assim.
 - **Pela Agenda, fora do expediente:** toque numa linha **Fechado para clientes**. O Novo agendamento abre com o dia, a hora e o profissional preenchidos e confere o encaixe sozinho. Escreva o nome, toque em **Agendar** e confirme em **Marcar mesmo assim**. Horário ocupado ou bloqueado não aparece como fechado e continua sem deixar marcar.
@@ -99,7 +99,7 @@ Toque em **Agendar N vezes**. A Agenda avisa quantos foram marcados e quantas da
 Toque no atendimento na Agenda para abrir os detalhes:
 
 - **Ligar** e **WhatsApp** falam com o cliente. O **WhatsApp** abre só a conversa, sem mensagem pronta.
-- **Confirmar pelo WhatsApp**: manda a confirmação do horário, com o endereço e o link do salão. Num agendamento que repete, a mensagem traz os próximos horários. Aparece nos agendamentos que ainda vão acontecer, se o cliente tiver celular.
+- **Confirmar pelo WhatsApp**: manda a confirmação do horário, com o endereço, o link do horário e o link do salão. Num agendamento que repete, a mensagem traz os próximos horários. Aparece nos agendamentos que ainda vão acontecer, se o cliente tiver celular. Embaixo da linha **Link do horário** você vê se o cliente já abriu o link (veja [Link do horário](#link-do-horário)).
 - **Concluir**: confira o valor cobrado e como foi pago (dinheiro, Pix, débito ou crédito). Se o valor estava "a combinar", o campo vem vazio para você digitar. Se o cliente já pagou o Pix pelo app, **Pix** vem marcado; dá para trocar.
 - **Informar forma**: aparece num atendimento concluído sem a forma recebida, como um que o app concluiu sozinho. Escolha como o cliente pagou e toque em **Salvar forma**. O valor não muda, nem o Caixa e a comissão, mesmo com a comissão já paga. Para corrigir uma forma errada, toque em **Editar**. O dono informa em qualquer atendimento; a profissional, só nos dela.
 - **Editar**: veja [Editar um agendamento](#editar-um-agendamento).
@@ -115,6 +115,19 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - **Adicionar foto à galeria**: só com a autorização do cliente.
 - **Pedir avaliação pelo WhatsApp**: manda o link para o cliente dar a nota.
 - **Pix:** **Mostrar Pix** e **Marcar Pix como pago** (só o dono) quando o cliente escolheu pagar pelo app.
+
+## Link do horário
+
+O horário marcado pelo salão não aparece sozinho em **Meus agendamentos** do cliente. Para ele ver, cancelar e remarcar pelo app, a mensagem do **Confirmar pelo WhatsApp** leva um link do horário.
+
+- Toque em **Confirmar pelo WhatsApp**. O app cria o link e mostra **Link pronto. Funciona uma vez e vale por 7 dias. Um novo envio anula o anterior.** Toque em **Abrir o WhatsApp** e envie.
+- O cliente abre o link no celular dele e toca em **Ver meu horário**. O horário fica guardado naquele celular, e o app convida a entrar com o e-mail para ver em outro celular ou no app instalado.
+- O link funciona uma vez só. Se o cliente encaminhar a mensagem, quem abrir depois vê **Este link já foi usado. Fale com o salão.**
+- A linha **Link do horário** no atendimento mostra: **ainda não enviado**, **criado em 19/12 às 15:07, ainda não usado**, **usado em 19/12 às 15:10** ou **venceu sem ser usado**.
+- O cliente trocou de celular ou disse que o link não abriu? Toque de novo em **Confirmar pelo WhatsApp**: o link novo anula o anterior, e quem usou o antigo deixa de ver o horário.
+- Num agendamento que repete, o link leva também os próximos horários do mesmo cliente.
+- Remarcar mantém o link. Cancelar o horário ou trocar o cliente faz o link deixar de valer.
+- Horário marcado pelo próprio cliente no app já aparece para ele: a confirmação vai sem link.
 
 ## Horário do atendimento e "Marcado em"
 
@@ -462,7 +475,9 @@ Quem acabou de entrar vê **Primeiros passos** no topo da Agenda: **Dados do sal
 | O cliente vê "Este celular já está na lista desse dia" | O celular já entrou na lista de espera desse dia por outro aparelho. Do mesmo aparelho, o cliente consegue mudar o pedido; de outro, ele fala com o salão pelo WhatsApp. |
 | O cliente vê "A lista de espera recebeu muitos pedidos agora" | O app aceita até 50 entradas na lista de espera por hora no salão inteiro. Peça para ele tentar mais tarde. |
 | O cliente vê "Foram feitos muitos pedidos desta conexão na última hora" | O app aceita até 50 agendamentos e 10 entradas na lista de espera por hora vindos da mesma internet (o Wi-Fi da casa ou os dados do celular). Peça para ele tentar mais tarde ou por outra internet, ou marque pelo balcão, que não conta nesse limite. |
-| O cliente não vê um horário em Meus agendamentos | Horário marcado pelo salão não aparece lá: confirme pelo WhatsApp. Também só aparecem os horários marcados naquele aparelho e navegador, ou na conta de e-mail dele. Meus agendamentos explica isso em **Não achou seu horário?**. |
+| O cliente não vê um horário em Meus agendamentos | Horário marcado pelo salão só aparece lá depois que o cliente abre o link do horário: toque em **Confirmar pelo WhatsApp** e envie. Também só aparecem os horários guardados naquele aparelho e navegador, ou na conta de e-mail dele. Meus agendamentos explica isso em **Não achou seu horário?**. |
+| O cliente vê "Este link já foi usado" ou "Este link não vale mais" | O link funciona uma vez e vale por 7 dias. Toque de novo em **Confirmar pelo WhatsApp** para mandar um link novo. |
+| O cliente vê "Muitas tentativas. Tente de novo mais tarde." | Foram muitas tentativas de abrir links da mesma internet na última hora (até 10). Peça para ele esperar e tentar de novo. |
 | O cliente não acha horário | Confira os horários de trabalho, as folgas e o prazo de antecedência em Dados do salão. |
 | O cliente não consegue marcar um dia mais distante | Em **Dados do salão**, veja **Até quando o cliente pode marcar** (de 1 semana a 1 ano). Pelo balcão, o salão marca até 1 ano à frente. |
 | Marcou no horário errado | Abra o atendimento e toque em **Remarcar**. |
