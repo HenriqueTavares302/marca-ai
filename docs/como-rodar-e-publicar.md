@@ -72,7 +72,7 @@ Publique cada uma com:
 npx supabase functions deploy agendar --project-ref <ref do projeto>
 ```
 
-As seis rodam com **Verify JWT desligado** (`supabase/config.toml`): cada uma confere quem chama por conta própria. Confira no painel depois de publicar.
+As seis rodam com **Verify JWT desligado** (`supabase/config.toml`): cada uma confere quem chama por conta própria. Confira no painel depois de publicar. A `cobrancas` e a `asaas` respondem 503 a todo pedido enquanto faltar qualquer um dos secrets delas ou a chave do Asaas não for do `ASAAS_AMBIENTE`.
 
 Secrets (em **Edge Functions → Secrets**, nunca no repositório):
 
@@ -239,7 +239,7 @@ update privado.cobranca_pelo_asaas set ligada = true, ambiente = 'sandbox' retur
 
 Desligar é o mesmo `update` com `ligada = false`: o app volta a mostrar o **Como pagar** de antes, e as cobranças abertas continuam valendo no Asaas até vencer. Trocar o ambiente é recusado (`cobrancas_abertas`) enquanto houver cobrança aberta. Toda mudança fica no `registro_do_admin`.
 
-**Webhook no painel do Asaas** (Integrações → Webhooks): endereço da função `asaas`, o token do `ASAAS_WEBHOOK_TOKEN`, API v3, envio sequencial e os eventos de cobrança (`PAYMENT_*`) e de chave de API. O Asaas só aceita resposta 200: depois de 15 falhas seguidas a fila para e o `/admin` mostra o aviso. Para voltar, corrija a causa e reative a fila no mesmo lugar; a conferência de hora em hora já aplica os pagamentos que ficaram para trás.
+**Webhook no painel do Asaas** (Integrações → Webhooks): endereço da função `asaas`, o token do `ASAAS_WEBHOOK_TOKEN`, API v3, envio **não sequencial** (cada evento é conferido de novo no Asaas, então a ordem não importa, e um evento com problema não segura os outros) e os eventos de cobrança (`PAYMENT_*`) e de chave de API. O Asaas só aceita resposta 200: depois de 15 falhas seguidas a fila para e o `/admin` mostra o aviso. Para voltar, corrija a causa e reative a fila no mesmo lugar; a conferência de hora em hora já aplica os pagamentos que ficaram para trás.
 
 **Só cobranças do app.** O webhook e a conferência de hora em hora só aplicam pagamento de cobrança criada pelo app: o id precisa existir em `privado.cobrancas_do_asaas` e o `externalReference` precisa ser o nosso id da cobrança, do mesmo salão e do mesmo cliente do Asaas. Cobrança criada à mão no painel do Asaas, ou de outro salão, só gera aviso no `/admin` e nunca muda assinatura.
 

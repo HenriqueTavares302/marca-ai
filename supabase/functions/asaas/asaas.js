@@ -24,6 +24,7 @@ export function situacaoDaChave(chave, ambiente) {
   if (!Object.hasOwn(enderecosDoAsaas, ambiente || '')) return 'ambiente_invalido'
   if (typeof chave !== 'string' || chave === '') return 'sem_chave'
   if (!chave.startsWith(prefixosDaChave[ambiente])) return 'chave_de_outro_ambiente'
+  if (chave.length <= prefixosDaChave[ambiente].length) return 'sem_chave'
   return 'ok'
 }
 
