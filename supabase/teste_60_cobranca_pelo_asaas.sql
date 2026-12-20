@@ -554,24 +554,87 @@ select pg_temp.faz('o dono do A reativa a assinatura', 'authenticated', pg_temp.
 select pg_temp.preparar_vencimento('b', 3);
 select pg_temp.guarde('b1', pg_temp.rodar('service_role', null, pg_temp.reservar('sandbox', pg_temp.g('b_salao')))
   #>> '{resultado,cobrancas,0,cobranca}');
-select pg_temp.faz('falha 1 ao gerar a cobrança do B', 'service_role', null,
-  format('select to_jsonb(public.asaas_falhou(%L::uuid, %L))', pg_temp.g('b1'), 'asaas_400 invalid_customer'));
+select pg_temp.faz('falha 1 ao gerar a cobrança do B, depois do POST', 'service_role', null,
+  format('select to_jsonb(public.asaas_falhou(%L::uuid, %L))', pg_temp.g('b1'), 'POST /payments 200 id_fora_do_formato'));
+select pg_temp.confere('o último erro guarda a chamada, o status e o motivo, com a barra',
+  exists (select 1 from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid and status = 'falhou' and falhas = 1
+    and ultimo_erro = 'POST /payments 200 id_fora_do_formato'));
+select pg_temp.faz('erro com caracteres estranhos', 'service_role', null,
+  format('select to_jsonb(public.asaas_falhou(%L::uuid, %L))', pg_temp.g('b1'), 'nada <script>'));
+select pg_temp.confere('o asaas_falhou só vale para cobrança em criação (a que já falhou fica como estava)',
+  exists (select 1 from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid and falhas = 1
+    and ultimo_erro = 'POST /payments 200 id_fora_do_formato'));
 select pg_temp.confere('depois de uma falha, a reserva espera uma hora para tentar de novo',
   jsonb_array_length(pg_temp.rodar('service_role', null, pg_temp.reservar('sandbox', pg_temp.g('b_salao'))) #> '{resultado,cobrancas}') = 0);
 update privado.cobrancas_do_asaas set atualizada_em = now() - interval '2 hours' where id = pg_temp.g('b1')::uuid;
 select pg_temp.guarde('b2', pg_temp.rodar('service_role', null, pg_temp.reservar('sandbox', pg_temp.g('b_salao')))
   #>> '{resultado,cobrancas,0,cobranca}');
+select pg_temp.confere('a nova tentativa reabre a mesma cobrança (mesmo id, o mesmo externalReference no Asaas)',
+  pg_temp.g('b2') = pg_temp.g('b1'));
+select pg_temp.confere('e não cria outra linha para o mesmo vencimento',
+  (select count(*) from privado.cobrancas_do_asaas c where c.salao_id = pg_temp.g('b_salao')::uuid
+    and c.vencimento_referente = (select x.vencimento_referente from privado.cobrancas_do_asaas x where x.id = pg_temp.g('b1')::uuid)) = 1
+  and exists (select 1 from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid and status = 'criando' and falhas = 1));
+select pg_temp.confere('a reabertura fica no registro do admin',
+  exists (select 1 from privado.registro_do_admin where acao = 'asaas_reabrir_cobranca' and depois ->> 'cobranca' = pg_temp.g('b1')));
+select pg_temp.confere('reaberta e em criação, ela não é reservada duas vezes',
+  jsonb_array_length(pg_temp.rodar('service_role', null, pg_temp.reservar('sandbox', pg_temp.g('b_salao'))) #> '{resultado,cobrancas}') = 0);
 select pg_temp.faz('falha 2', 'service_role', null,
-  format('select to_jsonb(public.asaas_falhou(%L::uuid, %L))', pg_temp.g('b2'), 'asaas_500'));
-update privado.cobrancas_do_asaas set atualizada_em = now() - interval '2 hours' where id = pg_temp.g('b2')::uuid;
-select pg_temp.guarde('b3', pg_temp.rodar('service_role', null, pg_temp.reservar('sandbox', pg_temp.g('b_salao')))
-  #>> '{resultado,cobrancas,0,cobranca}');
+  format('select to_jsonb(public.asaas_falhou(%L::uuid, %L))', pg_temp.g('b1'), 'GET /payments 503 erro'));
+update privado.cobrancas_do_asaas set atualizada_em = now() - interval '2 hours' where id = pg_temp.g('b1')::uuid;
+select pg_temp.confere('a terceira tentativa ainda é a mesma cobrança',
+  (pg_temp.rodar('service_role', null, pg_temp.reservar('sandbox', pg_temp.g('b_salao'))) #>> '{resultado,cobrancas,0,cobranca}') = pg_temp.g('b1'));
 select pg_temp.faz('falha 3', 'service_role', null,
-  format('select to_jsonb(public.asaas_falhou(%L::uuid, %L))', pg_temp.g('b3'), 'asaas_500'));
-select pg_temp.confere('na terceira falha o admin recebe o aviso falha_ao_gerar (uma vez)',
-  (select count(*) from privado.avisos_do_asaas where tipo = 'falha_ao_gerar' and salao_id = pg_temp.g('b_salao')::uuid) = 1);
+  format('select to_jsonb(public.asaas_falhou(%L::uuid, %L))', pg_temp.g('b1'), 'POST /payments sem_resposta'));
+select pg_temp.confere('na terceira falha o admin recebe o aviso falha_ao_gerar (uma vez), com o último erro',
+  (select count(*) from privado.avisos_do_asaas where tipo = 'falha_ao_gerar' and salao_id = pg_temp.g('b_salao')::uuid) = 1
+  and exists (select 1 from privado.avisos_do_asaas where tipo = 'falha_ao_gerar' and salao_id = pg_temp.g('b_salao')::uuid
+    and (detalhe ->> 'falhas')::int = 3 and detalhe ->> 'ultimo_erro' = 'POST /payments sem_resposta'));
+update privado.cobrancas_do_asaas set falhas = 5, atualizada_em = now() - interval '2 hours' where id = pg_temp.g('b1')::uuid;
+select pg_temp.confere('com 5 falhas a reserva para de tentar',
+  jsonb_array_length(pg_temp.rodar('service_role', null, pg_temp.reservar('sandbox', pg_temp.g('b_salao'))) #> '{resultado,cobrancas}') = 0);
+update privado.cobrancas_do_asaas set falhas = 3 where id = pg_temp.g('b1')::uuid;
+select pg_temp.confere('abaixo de 5 falhas, a mesma cobrança volta a ser reservada',
+  (pg_temp.rodar('service_role', null, pg_temp.reservar('sandbox', pg_temp.g('b_salao'))) #>> '{resultado,cobrancas,0,cobranca}') = pg_temp.g('b1'));
+select pg_temp.faz('o cliente do B no Asaas, com sublinhado e hífen no id', 'service_role', null,
+  format('select to_jsonb(public.asaas_guardar_cliente(%L::uuid, %L, %L, %s))',
+    pg_temp.g('b_salao'), 'sandbox', 'cus_0_exemplo-60b', (select versao from privado.dados_de_cobranca where salao_id = pg_temp.g('b_salao')::uuid)));
+select pg_temp.recusa('id de cobrança com mais de 60 letras depois do pay_ é recusado', 'service_role', null,
+  pg_temp.guardar(pg_temp.g('b1'), 'pay_' || repeat('a', 61), 'https://sandbox.asaas.com/b/pdf/0_exemplo60b1', 'cus_0_exemplo-60b'), 'cobranca_invalida');
+select pg_temp.recusa('id de cobrança com barra é recusado', 'service_role', null,
+  pg_temp.guardar(pg_temp.g('b1'), 'pay_0/exemplo', 'https://sandbox.asaas.com/b/pdf/0_exemplo60b1', 'cus_0_exemplo-60b'), 'cobranca_invalida');
+select pg_temp.recusa('link de boleto da produção numa cobrança do sandbox é recusado', 'service_role', null,
+  pg_temp.guardar(pg_temp.g('b1'), 'pay_0_exemplo60b1', 'https://www.asaas.com/b/pdf/0_exemplo60b1', 'cus_0_exemplo-60b'), 'dados_invalidos');
+select pg_temp.recusa('link de boleto de subdomínio desconhecido é recusado', 'service_role', null,
+  pg_temp.guardar(pg_temp.g('b1'), 'pay_0_exemplo60b1', 'https://outro.asaas.com/b/pdf/0_exemplo60b1', 'cus_0_exemplo-60b'), 'dados_invalidos');
+select pg_temp.recusa('link de boleto sem https é recusado', 'service_role', null,
+  pg_temp.guardar(pg_temp.g('b1'), 'pay_0_exemplo60b1', 'http://sandbox.asaas.com/b/pdf/0_exemplo60b1', 'cus_0_exemplo-60b'), 'dados_invalidos');
+select pg_temp.resultado('a cobrança reaberta é guardada com o id que tem sublinhado e os links do sandbox',
+  pg_temp.guardar(pg_temp.g('b1'), 'pay_0_exemplo60b1', 'https://sandbox.asaas.com/b/pdf/0_exemplo60b1', 'cus_0_exemplo-60b'), 'ok');
+select pg_temp.confere('ficou pendente na mesma linha, com Pix, boleto e fatura, e o último erro saiu',
+  exists (select 1 from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid and status = 'pendente'
+    and asaas_id = 'pay_0_exemplo60b1' and asaas_cliente = 'cus_0_exemplo-60b' and ultimo_erro is null
+    and boleto_url = 'https://sandbox.asaas.com/b/pdf/0_exemplo60b1' and fatura_url = 'https://sandbox.asaas.com/i/exemplo60'
+    and pix_copia_e_cola is not null)
+  and (select count(*) from privado.cobrancas_do_asaas c where c.salao_id = pg_temp.g('b_salao')::uuid
+    and c.vencimento_referente = (select x.vencimento_referente from privado.cobrancas_do_asaas x where x.id = pg_temp.g('b1')::uuid)) = 1);
+select pg_temp.confere('nenhuma cobrança do B foi mandada cancelar no Asaas',
+  not exists (select 1 from privado.pendencias_do_asaas where asaas_id = 'pay_0_exemplo60b1'));
+select pg_temp.resultado('o pagamento com id de sublinhado chega pelo aviso e é aplicado',
+  pg_temp.evento('evt_60_b1', 'PAYMENT_RECEIVED', 'pay_0_exemplo60b1', 'RECEIVED',
+    (select valor from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid), 'pix', '', 'cus_0_exemplo-60b'), 'aplicado');
+select pg_temp.confere('a cobrança do B ficou paga',
+  exists (select 1 from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid and status = 'paga'));
+with nova as (
+  insert into privado.cobrancas_do_asaas (salao_id, ambiente, vencimento_referente, periodo, plano, valor, vence_em, status, falhas)
+  select salao_id, ambiente, vencimento_referente - 30, periodo, plano, valor, vence_em - 30, 'falhou', 1
+  from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid
+  returning id)
+select pg_temp.guarde('bx', id::text) from nova;
 select pg_temp.resultado('guardar uma cobrança que falhou manda apagar no Asaas',
-  pg_temp.guardar(pg_temp.g('b3'), 'pay_exemplo60b3'), 'apagar');
+  pg_temp.guardar(pg_temp.g('bx'), 'pay_exemplo60bx', 'https://sandbox.asaas.com/b/pdf/exemplo60', 'cus_0_exemplo-60b'), 'apagar');
+select pg_temp.confere('e ela vira pendência de cancelar',
+  exists (select 1 from privado.pendencias_do_asaas where asaas_id = 'pay_exemplo60bx' and tipo = 'cancelar_cobranca'));
 select pg_temp.resultado('guardar uma cobrança que não existe manda apagar no Asaas',
   pg_temp.guardar(gen_random_uuid()::text, 'pay_exemplo60xx'), 'apagar');
 

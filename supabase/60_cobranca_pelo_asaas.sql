@@ -94,7 +94,7 @@ create table privado.dados_de_cobranca (
   documento text not null,
   nome text not null check (char_length(nome) between 2 and 100 and nome = btrim(nome) and nome !~ '[[:cntrl:]]'),
   versao integer not null default 1 check (versao >= 1),
-  asaas_cliente text check (asaas_cliente ~ '^cus_[A-Za-z0-9]{1,40}$'),
+  asaas_cliente text check (asaas_cliente ~ '^cus_[A-Za-z0-9_-]{1,60}$'),
   ambiente_do_cliente text check (ambiente_do_cliente in ('sandbox', 'producao')),
   enviada_a_versao integer,
   informado_por uuid not null,
@@ -111,8 +111,8 @@ create table privado.cobrancas_do_asaas (
   id uuid primary key default gen_random_uuid(),
   salao_id uuid not null references public.salao (id) on delete cascade,
   ambiente text not null check (ambiente in ('sandbox', 'producao')),
-  asaas_id text unique check (asaas_id ~ '^pay_[A-Za-z0-9]{1,40}$'),
-  asaas_cliente text check (asaas_cliente ~ '^cus_[A-Za-z0-9]{1,40}$'),
+  asaas_id text unique check (asaas_id ~ '^pay_[A-Za-z0-9_-]{1,60}$'),
+  asaas_cliente text check (asaas_cliente ~ '^cus_[A-Za-z0-9_-]{1,60}$'),
   vencimento_referente date not null,
   periodo text not null check (periodo in ('mensal', 'anual')),
   plano text not null references privado.planos (codigo),
@@ -122,8 +122,8 @@ create table privado.cobrancas_do_asaas (
     check (status in ('criando', 'pendente', 'vencida', 'cancelando', 'cancelada', 'paga', 'estornada', 'falhou')),
   pix_copia_e_cola text check (char_length(pix_copia_e_cola) between 20 and 1000 and pix_copia_e_cola !~ '[[:cntrl:]]'),
   pix_vence_em timestamptz,
-  boleto_url text check (char_length(boleto_url) <= 300 and boleto_url ~ '^https://([a-z0-9-]+\.)*asaas\.com/[A-Za-z0-9/_.?=&-]*$'),
-  fatura_url text check (char_length(fatura_url) <= 300 and fatura_url ~ '^https://([a-z0-9-]+\.)*asaas\.com/[A-Za-z0-9/_.?=&-]*$'),
+  boleto_url text check (char_length(boleto_url) <= 300),
+  fatura_url text check (char_length(fatura_url) <= 300),
   linha_digitavel text check (linha_digitavel ~ '^[0-9]{44,48}$'),
   paga_em date,
   forma text check (forma in ('pix', 'boleto')),
@@ -133,6 +133,14 @@ create table privado.cobrancas_do_asaas (
   criada_em timestamptz not null default now(),
   atualizada_em timestamptz not null default now(),
   conferida_em timestamptz,
+  falhas integer not null default 0 check (falhas between 0 and 1000),
+  constraint links_do_ambiente check (
+    (boleto_url is null or boleto_url ~ case ambiente
+      when 'sandbox' then '^https://sandbox\.asaas\.com/[A-Za-z0-9/_.?=&-]*$'
+      else '^https://(www\.)?asaas\.com/[A-Za-z0-9/_.?=&-]*$' end)
+    and (fatura_url is null or fatura_url ~ case ambiente
+      when 'sandbox' then '^https://sandbox\.asaas\.com/[A-Za-z0-9/_.?=&-]*$'
+      else '^https://(www\.)?asaas\.com/[A-Za-z0-9/_.?=&-]*$' end)),
   constraint paga_completa check (
     (status in ('paga', 'estornada')) = (paga_em is not null and forma is not null and valor_pago is not null and aplicada is not null)),
   constraint aberta_com_id check (status not in ('pendente', 'vencida', 'paga', 'estornada')
@@ -178,7 +186,7 @@ create table privado.pendencias_do_asaas (
   id bigint generated always as identity primary key,
   tipo text not null check (tipo in ('cancelar_cobranca', 'apagar_cliente')),
   ambiente text not null check (ambiente in ('sandbox', 'producao')),
-  asaas_id text not null check (asaas_id ~ '^(pay|cus)_[A-Za-z0-9]{1,40}$'),
+  asaas_id text not null check (asaas_id ~ '^(pay|cus)_[A-Za-z0-9_-]{1,60}$'),
   criada_em timestamptz not null default now(),
   feita_em timestamptz,
   tentativas integer not null default 0 check (tentativas >= 0),
@@ -516,14 +524,30 @@ begin
       and not exists (
         select 1 from privado.cobrancas_do_asaas c
         where c.salao_id = a.salao_id and c.vencimento_referente = a.vencimento and c.status = 'falhou'
-          and c.atualizada_em > now() - interval '1 hour')
-      and (select count(*) from privado.cobrancas_do_asaas c
-           where c.salao_id = a.salao_id and c.vencimento_referente = a.vencimento and c.status = 'falhou') < 5
+          and (c.atualizada_em > now() - interval '1 hour' or c.falhas >= 5))
     order by a.vencimento, a.salao_id
     limit v_limite
     for update of a skip locked
   loop
     v_id := null;
+    update privado.cobrancas_do_asaas c
+    set status = 'criando', plano = r.plano, periodo = r.periodo, valor = r.valor,
+      vence_em = greatest(r.vencimento, r.hoje), atualizada_em = now()
+    where c.id = (
+      select x.id from privado.cobrancas_do_asaas x
+      where x.salao_id = r.salao_id and x.vencimento_referente = r.vencimento and x.status = 'falhou'
+        and x.ambiente = p_ambiente and x.asaas_id is null
+      order by x.criada_em desc
+      limit 1)
+    returning c.id into v_id;
+    if v_id is not null then
+      v_ids := v_ids || v_id;
+      perform privado.registrar_do_asaas('asaas_reabrir_cobranca', r.salao_id,
+        jsonb_build_object('cobranca', v_id, 'status', 'falhou'),
+        jsonb_build_object('cobranca', v_id, 'status', 'criando', 'valor', r.valor, 'vencimento_referente', r.vencimento,
+          'plano', r.plano, 'periodo', r.periodo));
+      continue;
+    end if;
     insert into privado.cobrancas_do_asaas (salao_id, ambiente, vencimento_referente, periodo, plano, valor, vence_em)
     values (r.salao_id, p_ambiente, r.vencimento, r.periodo, r.plano, r.valor, greatest(r.vencimento, r.hoje))
     on conflict do nothing
@@ -582,7 +606,7 @@ begin
   if p_ambiente is null or p_ambiente not in ('sandbox', 'producao') then
     raise exception 'ambiente_invalido';
   end if;
-  if p_cliente is null or p_cliente !~ '^cus_[A-Za-z0-9]{1,40}$' then
+  if p_cliente is null or p_cliente !~ '^cus_[A-Za-z0-9_-]{1,60}$' then
     raise exception 'cliente_invalido';
   end if;
   update privado.dados_de_cobranca d
@@ -601,10 +625,10 @@ language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_cobranca privado.cobrancas_do_asaas;
 begin
-  if p_asaas_id is null or p_asaas_id !~ '^pay_[A-Za-z0-9]{1,40}$' then
+  if p_asaas_id is null or p_asaas_id !~ '^pay_[A-Za-z0-9_-]{1,60}$' then
     raise exception 'cobranca_invalida';
   end if;
-  if p_cliente is null or p_cliente !~ '^cus_[A-Za-z0-9]{1,40}$' then
+  if p_cliente is null or p_cliente !~ '^cus_[A-Za-z0-9_-]{1,60}$' then
     raise exception 'cliente_invalido';
   end if;
   select c.* into v_cobranca from privado.cobrancas_do_asaas c where c.id = p_cobranca for update;
@@ -665,11 +689,10 @@ begin
     return;
   end if;
   update privado.cobrancas_do_asaas
-  set status = 'falhou', ultimo_erro = left(regexp_replace(coalesce(p_erro, 'erro'), '[^A-Za-z0-9_ :.-]', '', 'g'), 200),
-    atualizada_em = now()
-  where id = p_cobranca;
-  select count(*) into v_falhas from privado.cobrancas_do_asaas c
-  where c.salao_id = v_cobranca.salao_id and c.vencimento_referente = v_cobranca.vencimento_referente and c.status = 'falhou';
+  set status = 'falhou', ultimo_erro = left(regexp_replace(coalesce(p_erro, 'erro'), '[^A-Za-z0-9_ :./-]', '', 'g'), 200),
+    falhas = least(falhas + 1, 1000), atualizada_em = now()
+  where id = p_cobranca
+  returning falhas into v_falhas;
   if v_falhas >= 3 and not exists (
     select 1 from privado.avisos_do_asaas v
     where v.tipo = 'falha_ao_gerar' and v.salao_id = v_cobranca.salao_id and v.resolvido_em is null
@@ -743,7 +766,7 @@ begin
   else
     update privado.pendencias_do_asaas
     set tentativas = tentativas + 1,
-      ultimo_erro = left(regexp_replace(coalesce(p_erro, 'erro'), '[^A-Za-z0-9_ :.-]', '', 'g'), 200)
+      ultimo_erro = left(regexp_replace(coalesce(p_erro, 'erro'), '[^A-Za-z0-9_ :./-]', '', 'g'), 200)
     where id = p_pendencia;
   end if;
 end;
@@ -864,13 +887,13 @@ begin
   if p_tipo is null or p_tipo !~ '^PAYMENT_[A-Z_]{3,50}$' then
     raise exception 'tipo_invalido';
   end if;
-  if v_asaas_id is null or v_asaas_id !~ '^pay_[A-Za-z0-9]{1,40}$' or coalesce(v_status, '') !~ '^[A-Z_]{3,40}$' then
+  if v_asaas_id is null or v_asaas_id !~ '^pay_[A-Za-z0-9_-]{1,60}$' or coalesce(v_status, '') !~ '^[A-Z_]{3,40}$' then
     raise exception 'pagamento_invalido';
   end if;
   if v_referencia ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
     v_ref := v_referencia::uuid;
   end if;
-  if v_cliente !~ '^cus_[A-Za-z0-9]{1,40}$' then
+  if v_cliente !~ '^cus_[A-Za-z0-9_-]{1,60}$' then
     v_cliente := null;
   end if;
   if p_evento is not null then

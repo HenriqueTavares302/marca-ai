@@ -1,9 +1,13 @@
 import {
   ErroDoAsaas,
+  chamadaDoAsaas,
+  codigoDoErro,
   exigirSucesso,
+  falhaNaResposta,
   formatoDoCliente,
   formatoDoPagamento,
   horaDoAsaas,
+  linkDoAsaas,
   pagamentoParaOBanco,
 } from './asaas.js'
 
@@ -13,12 +17,20 @@ export class ChaveRecusada extends Error {}
 
 export const horaDoChamadoDiario = 9
 
+const situacoesAbertas = ['PENDING', 'OVERDUE']
+
 function contarChamadas(pedir, resumo) {
   return async (metodo, caminho, corpo) => {
     resumo.chamadas_ao_asaas++
-    const resposta = await pedir(metodo, caminho, corpo)
+    const chamada = chamadaDoAsaas(metodo, caminho)
+    let resposta
+    try {
+      resposta = await pedir(metodo, caminho, corpo)
+    } catch {
+      throw new ErroDoAsaas(chamada + ' sem_resposta')
+    }
     if (resposta.status === 401) throw new ChaveRecusada()
-    return resposta
+    return { ...resposta, chamada }
   }
 }
 
@@ -40,7 +52,7 @@ async function fazerPendencias({ chamar, pedir, ambiente, resumo }) {
     let erro = null
     try {
       const resposta = await pedir('DELETE', caminho + pendencia.asaas_id)
-      if (resposta.status !== 200 && resposta.status !== 404) erro = 'asaas_' + resposta.status
+      if (resposta.status !== 200 && resposta.status !== 404) erro = codigoDoErro(resposta)
     } catch (falha) {
       if (falha instanceof ChaveRecusada) throw falha
       erro = codigoDaFalha(falha)
@@ -65,8 +77,9 @@ async function prepararCliente({ chamar, pedir, ambiente, cliente }) {
       id = existente.id
       atualizar = atualizar && typeof cliente.nome === 'string'
     } else {
-      const criado = exigirSucesso(await pedir('POST', '/customers', { ...dadosDoCliente(cliente), externalReference: cliente.salao }))
-      if (!formatoDoCliente.test(criado?.id || '')) throw new ErroDoAsaas('asaas_resposta_invalida')
+      const resposta = await pedir('POST', '/customers', { ...dadosDoCliente(cliente), externalReference: cliente.salao })
+      const criado = exigirSucesso(resposta)
+      if (!formatoDoCliente.test(criado?.id || '')) throw falhaNaResposta(resposta, 'id_fora_do_formato')
       await chamar('asaas_guardar_cliente', { p_salao: cliente.salao, p_ambiente: ambiente, p_cliente: criado.id, p_versao: cliente.versao })
       return criado.id
     }
@@ -101,8 +114,43 @@ async function lerLinha(pedir, idDoPagamento) {
   }
 }
 
-function linkOuNada(texto) {
-  return typeof texto === 'string' && texto.startsWith('https://') ? texto : null
+function mesmaCobranca(pagamento, cobranca) {
+  return Math.round(Number(pagamento.value) * 100) === Math.round(Number(cobranca.valor) * 100)
+    && pagamento.dueDate === cobranca.vence_em
+}
+
+function escolherExistente(existentes, cobranca) {
+  return existentes.find((p) => !situacoesAbertas.includes(p.status))
+    || existentes.find((p) => mesmaCobranca(p, cobranca))
+    || null
+}
+
+async function cancelarNoAsaas(pedir, idDoPagamento) {
+  const resposta = await pedir('DELETE', '/payments/' + idDoPagamento)
+  if (resposta.status !== 200 && resposta.status !== 404) throw new ErroDoAsaas(codigoDoErro(resposta))
+}
+
+async function acharOuCriarPagamento({ pedir, cliente, cobranca }) {
+  const busca = exigirSucesso(await pedir('GET', '/payments?externalReference=' + cobranca.cobranca))
+  const existentes = (busca?.data || []).filter((p) => p && p.deleted !== true && p.customer === cliente
+    && p.externalReference === cobranca.cobranca && formatoDoPagamento.test(p.id || ''))
+  const escolhido = escolherExistente(existentes, cobranca)
+  for (const sobra of existentes) {
+    if (sobra !== escolhido && situacoesAbertas.includes(sobra.status)) await cancelarNoAsaas(pedir, sobra.id)
+  }
+  if (escolhido) return { pagamento: escolhido, reaproveitada: true }
+  const resposta = await pedir('POST', '/payments', {
+    customer: cliente,
+    billingType: 'BOLETO',
+    value: cobranca.valor,
+    dueDate: cobranca.vence_em,
+    description: cobranca.descricao,
+    externalReference: cobranca.cobranca,
+    daysAfterDueDateToRegistrationCancellation: 30,
+  })
+  const pagamento = exigirSucesso(resposta)
+  if (!formatoDoPagamento.test(pagamento?.id || '')) throw falhaNaResposta(resposta, 'id_fora_do_formato')
+  return { pagamento, reaproveitada: false }
 }
 
 async function criarCobranca({ chamar, pedir, ambiente, cobranca }) {
@@ -110,21 +158,7 @@ async function criarCobranca({ chamar, pedir, ambiente, cobranca }) {
     throw new ErroDoAsaas('cobranca_invalida')
   }
   const cliente = await prepararCliente({ chamar, pedir, ambiente, cliente: cobranca.cliente })
-  const busca = exigirSucesso(await pedir('GET', '/payments?externalReference=' + cobranca.cobranca))
-  let pagamento = (busca?.data || []).find((p) => p && p.deleted !== true && p.customer === cliente
-    && formatoDoPagamento.test(p.id || ''))
-  if (!pagamento) {
-    pagamento = exigirSucesso(await pedir('POST', '/payments', {
-      customer: cliente,
-      billingType: 'BOLETO',
-      value: cobranca.valor,
-      dueDate: cobranca.vence_em,
-      description: cobranca.descricao,
-      externalReference: cobranca.cobranca,
-      daysAfterDueDateToRegistrationCancellation: 30,
-    }))
-  }
-  if (!formatoDoPagamento.test(pagamento?.id || '')) throw new ErroDoAsaas('asaas_resposta_invalida')
+  const { pagamento, reaproveitada } = await acharOuCriarPagamento({ pedir, cliente, cobranca })
   const { pix, venceEm } = await lerPix(pedir, pagamento.id)
   const linha = await lerLinha(pedir, pagamento.id)
   const resultado = await chamar('asaas_guardar_cobranca', {
@@ -133,8 +167,8 @@ async function criarCobranca({ chamar, pedir, ambiente, cobranca }) {
     p_cliente: cliente,
     p_pix: pix,
     p_pix_vence_em: venceEm,
-    p_boleto_url: linkOuNada(pagamento.bankSlipUrl),
-    p_fatura_url: linkOuNada(pagamento.invoiceUrl),
+    p_boleto_url: linkDoAsaas(pagamento.bankSlipUrl, ambiente),
+    p_fatura_url: linkDoAsaas(pagamento.invoiceUrl, ambiente),
     p_linha: linha,
   })
   if (resultado?.resultado === 'apagar') {
@@ -145,7 +179,7 @@ async function criarCobranca({ chamar, pedir, ambiente, cobranca }) {
     }
     return 'apagada'
   }
-  return 'criada'
+  return reaproveitada ? 'reaproveitada' : 'criada'
 }
 
 async function gerarCobrancas({ chamar, pedir, ambiente, salao, resumo }) {
@@ -153,7 +187,9 @@ async function gerarCobrancas({ chamar, pedir, ambiente, salao, resumo }) {
   resumo.ligada = reserva.ligada === true
   for (const cobranca of reserva.cobrancas || []) {
     try {
-      if ((await criarCobranca({ chamar, pedir, ambiente, cobranca })) === 'criada') resumo.criadas++
+      const feito = await criarCobranca({ chamar, pedir, ambiente, cobranca })
+      if (feito === 'criada' || feito === 'reaproveitada') resumo.criadas++
+      if (feito === 'reaproveitada') resumo.reaproveitadas++
     } catch (falha) {
       if (falha instanceof ChaveRecusada) throw falha
       resumo.falhas++
@@ -208,7 +244,7 @@ async function conferirCobrancas({ chamar, pedir, ambiente, agora, resumo }) {
 }
 
 export async function processarCobrancas({ chamar, pedir: pedirAoAsaas, ambiente, salao, agora }) {
-  const resumo = { ligada: false, pendencias: 0, criadas: 0, falhas: 0, conferidas: 0, falhas_na_conferencia: 0, chamadas_ao_asaas: 0 }
+  const resumo = { ligada: false, pendencias: 0, criadas: 0, reaproveitadas: 0, falhas: 0, conferidas: 0, falhas_na_conferencia: 0, chamadas_ao_asaas: 0 }
   const pedir = contarChamadas(pedirAoAsaas, resumo)
   const soUmSalao = formatoDoUuid.test(salao || '') ? salao : null
   try {

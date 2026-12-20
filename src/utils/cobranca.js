@@ -4,6 +4,12 @@ import { partesEmSaoPaulo } from './fuso.js'
 
 export const tamanhoMaximoDoNome = 100
 
+const formatoDoLinkDoAsaas = /^https:\/\/(sandbox\.asaas\.com|www\.asaas\.com|asaas\.com)\/[A-Za-z0-9/_.?=&-]*$/
+
+export function linkDoBoleto(texto) {
+  return typeof texto === 'string' && texto.length <= 300 && formatoDoLinkDoAsaas.test(texto) ? texto : ''
+}
+
 export function limparDocumento(texto) {
   return String(texto ?? '').replace(/[\s./-]/g, '').toUpperCase()
 }
@@ -81,7 +87,7 @@ export function textosDaCobranca(dados, agora = new Date()) {
       valor: formatarPreco(Number(cobranca.valor)),
       vencimento: quandoVence(cobranca, hoje),
       pix: typeof cobranca.pix_copia_e_cola === 'string' && cobranca.pix_copia_e_cola ? cobranca.pix_copia_e_cola : '',
-      boleto: typeof cobranca.boleto_url === 'string' && cobranca.boleto_url.startsWith('https://') ? cobranca.boleto_url : '',
+      boleto: linkDoBoleto(cobranca.boleto_url),
       linha: typeof cobranca.linha_digitavel === 'string' ? cobranca.linha_digitavel : '',
     }
   }

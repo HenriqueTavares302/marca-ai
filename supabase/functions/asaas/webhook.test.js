@@ -163,3 +163,26 @@ test('avisos da chave vão para o banco com os dados da chave, sem chamar o Asaa
   } }])
   assert.equal(asaas.chamadas.length, 0)
 })
+
+test('o id de hoje do Asaas, com sublinhado, é conferido e vai ao banco', async () => {
+  const banco = bancoFalso({ asaas_aplicar: { resultado: 'aplicado' } })
+  const asaas = asaasFalso({
+    'GET /payments/pay_0_9exemplo00000a': { status: 200, dados: { id: 'pay_0_9exemplo00000a', status: 'RECEIVED', value: 49.9, billingType: 'PIX',
+      externalReference: cobranca, customer: 'cus_000000000060', paymentDate: '2026-12-21' } },
+  })
+  const evento = eventoDePagamento('PAYMENT_RECEIVED', { id: 'pay_0_9exemplo00000a', customer: 'cus_000000000060' })
+  const resposta = await processarEvento({ evento, chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', agora })
+  assert.deepEqual(resposta, { status: 200, corpo: { resultado: 'aplicado' } })
+  assert.deepEqual(asaas.chamadas, [{ metodo: 'GET', caminho: '/payments/pay_0_9exemplo00000a' }])
+  assert.equal(banco.chamadas[0].parametros.p_pagamento.id, 'pay_0_9exemplo00000a')
+})
+
+test('id fora do formato no aviso não chega ao Asaas nem ao banco', async () => {
+  for (const id of ['pay_a/b', 'pay_../x', 'pay_' + 'a'.repeat(61), 'cus_1']) {
+    const banco = bancoFalso()
+    const asaas = asaasFalso({})
+    const resposta = await processarEvento({ evento: eventoDePagamento('PAYMENT_RECEIVED', { id }), chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', agora })
+    assert.deepEqual(resposta, { status: 200, corpo: { resultado: 'ignorado' } }, id)
+    assert.equal(asaas.chamadas.length + banco.chamadas.length, 0, id)
+  }
+})

@@ -5,6 +5,7 @@ import {
   etapaDaCobranca,
   limparDocumento,
   limparNome,
+  linkDoBoleto,
   mensagemDaCobranca,
   textoDoDocumento,
   textosDaCobranca,
@@ -89,4 +90,13 @@ test('textos da cobrança aberta, vencida e paga', () => {
 test('mensagens dos erros do banco', () => {
   assert.equal(mensagemDaCobranca('mudancas_demais'), 'Os dados de cobrança já foram trocados 10 vezes hoje. Tente de novo amanhã.')
   assert.equal(mensagemDaCobranca('outro', 'Padrão.'), 'Padrão.')
+})
+
+test('o botão do boleto só abre link https do Asaas', () => {
+  assert.equal(linkDoBoleto('https://sandbox.asaas.com/b/pdf/0_9exemplo00000a'), 'https://sandbox.asaas.com/b/pdf/0_9exemplo00000a')
+  assert.equal(linkDoBoleto('https://www.asaas.com/b/pdf/080225913252'), 'https://www.asaas.com/b/pdf/080225913252')
+  for (const link of ['http://sandbox.asaas.com/b/pdf/1', 'https://exemplo.com/b/pdf/1', 'https://sandbox.asaas.com.exemplo.com/b/1',
+    'https://sandbox.asaas.com@exemplo.com/b/1', 'javascript:alert(1)', null, 'https://sandbox.asaas.com/' + 'a'.repeat(300)]) {
+    assert.equal(linkDoBoleto(link), '', String(link))
+  }
 })

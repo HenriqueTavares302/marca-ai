@@ -1,7 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { processarCobrancas, horaDoChamadoDiario } from './cobrancas.js'
-import { codigoDoErro, criarAsaas, horaDoAsaas, pagamentoParaOBanco, situacaoDaChave } from './asaas.js'
+import { readFileSync } from 'node:fs'
+import {
+  chamadaDoAsaas,
+  codigoDoErro,
+  criarAsaas,
+  exigirSucesso,
+  formatoDoCliente,
+  formatoDoPagamento,
+  horaDoAsaas,
+  linkDoAsaas,
+  pagamentoParaOBanco,
+  situacaoDaChave,
+} from './asaas.js'
 
 const salao = '00000000-0000-4000-8000-0000000000a1'
 const cobranca = '00000000-0000-4000-8000-0000000000c1'
@@ -85,7 +97,7 @@ test('o cliente do Asaas manda a chave no access_token, o User-Agent e o endere�
   assert.equal(recebido.opcoes.headers.access_token, '$aact_hmlg_exemplo')
   assert.equal(recebido.opcoes.headers['User-Agent'], 'marca-ai')
   assert.equal(recebido.opcoes.body, '{"name":"Exemplo"}')
-  assert.deepEqual(resposta, { status: 200, dados: { id: 'cus_1' } })
+  assert.deepEqual(resposta, { status: 200, dados: { id: 'cus_1' }, problema: null })
   const producao = criarAsaas({ chave: '$aact_prod_exemplo', ambiente: 'producao', buscar })
   await producao('GET', '/payments/pay_1')
   assert.equal(recebido.endereco, 'https://api.asaas.com/v3/payments/pay_1')
@@ -93,9 +105,81 @@ test('o cliente do Asaas manda a chave no access_token, o User-Agent e o endere�
 
 test('o código do erro do Asaas sai sem a descrição, que pode ter dados', () => {
   const resposta = { status: 400, dados: { errors: [{ code: 'invalid_cpfCnpj', description: 'O CPF 000.000.001-91 é inválido' }] } }
-  assert.equal(codigoDoErro(resposta), 'asaas_400:invalid_cpfCnpj')
-  assert.equal(codigoDoErro({ status: 500, dados: null }), 'asaas_500')
-  assert.equal(codigoDoErro({ status: 400, dados: { errors: [{ code: 'a b<c>' }] } }), 'asaas_400:abc')
+  assert.equal(codigoDoErro({ ...resposta, chamada: 'POST /customers' }), 'POST /customers 400 invalid_cpfCnpj')
+  assert.equal(codigoDoErro({ status: 500, dados: null, chamada: 'GET /payments/:id' }), 'GET /payments/:id 500 erro')
+  assert.equal(codigoDoErro({ status: 400, dados: { errors: [{ code: 'a b<c>' }] }, chamada: 'PUT /customers/:id' }), 'PUT /customers/:id 400 abc')
+})
+
+test('a chamada do erro sai sem ids, sem consulta e sem dados', () => {
+  assert.equal(chamadaDoAsaas('GET', '/customers?externalReference=' + salao), 'GET /customers')
+  assert.equal(chamadaDoAsaas('POST', '/payments'), 'POST /payments')
+  assert.equal(chamadaDoAsaas('GET', '/payments/pay_0_9exemplo00000a/pixQrCode'), 'GET /payments/:id/pixQrCode')
+  assert.equal(chamadaDoAsaas('PUT', '/customers/cus_000000000060'), 'PUT /customers/:id')
+  assert.equal(chamadaDoAsaas('DELETE', '/payments/pay_<x>@exemplo.com'), 'DELETE /payments/:id')
+})
+
+test('os ids do Asaas aceitam sublinhado e hífen, com limite de tamanho', () => {
+  for (const id of ['pay_0_9exemplo00000a', 'pay_080225913252', 'pay_abc-def', 'pay_' + 'a'.repeat(60)]) {
+    assert.equal(formatoDoPagamento.test(id), true, id)
+  }
+  for (const id of ['pay_', 'pay_' + 'a'.repeat(61), 'pay_a b', 'pay_a/b', 'pay_a.b', 'cus_1', 'pay_1\n', '../pay_1']) {
+    assert.equal(formatoDoPagamento.test(id), false, id)
+  }
+  for (const id of ['cus_000000000060', 'cus_G7Dvo4iphUNk', 'cus_0_ab-c']) assert.equal(formatoDoCliente.test(id), true, id)
+  for (const id of ['cus_', 'pay_1', 'cus_a/b', 'cus_' + 'a'.repeat(61)]) assert.equal(formatoDoCliente.test(id), false, id)
+})
+
+test('os links do boleto e da fatura só valem com https e o domínio do Asaas do ambiente', () => {
+  assert.equal(linkDoAsaas('https://sandbox.asaas.com/b/pdf/0_9exemplo00000a', 'sandbox'), 'https://sandbox.asaas.com/b/pdf/0_9exemplo00000a')
+  assert.equal(linkDoAsaas('https://sandbox.asaas.com/i/0_9exemplo00000a', 'sandbox'), 'https://sandbox.asaas.com/i/0_9exemplo00000a')
+  assert.equal(linkDoAsaas('https://www.asaas.com/i/0_9exemplo00000a', 'producao'), 'https://www.asaas.com/i/0_9exemplo00000a')
+  assert.equal(linkDoAsaas('https://asaas.com/b/pdf/080225913252', 'producao'), 'https://asaas.com/b/pdf/080225913252')
+  for (const [link, ambiente] of [
+    ['https://sandbox.asaas.com/i/1', 'producao'],
+    ['https://www.asaas.com/i/1', 'sandbox'],
+    ['http://sandbox.asaas.com/i/1', 'sandbox'],
+    ['https://sandbox.asaas.com.exemplo.com/i/1', 'sandbox'],
+    ['https://exemplo.com/sandbox.asaas.com/i/1', 'sandbox'],
+    ['https://outro.asaas.com/i/1', 'producao'],
+    ['https://sandbox.asaas.com:8443/i/1', 'sandbox'],
+    ['https://usuario@sandbox.asaas.com/i/1', 'sandbox'],
+    ['https://SANDBOX.asaas.com/i/1', 'sandbox'],
+    ['https://sandbox.asaas.com/i/1"><script>', 'sandbox'],
+    ['javascript:alert(1)', 'sandbox'],
+    ['https://sandbox.asaas.com/' + 'a'.repeat(300), 'sandbox'],
+    [null, 'sandbox'],
+    ['https://sandbox.asaas.com/i/1', 'toString'],
+  ]) {
+    assert.equal(linkDoAsaas(link, ambiente), null, String(link) + ' ' + ambiente)
+  }
+})
+
+test('as duas funções usam o mesmo asaas.js', () => {
+  const daCobranca = readFileSync(new URL('./asaas.js', import.meta.url), 'utf8')
+  const doWebhook = readFileSync(new URL('../asaas/asaas.js', import.meta.url), 'utf8')
+  assert.equal(daCobranca, doWebhook)
+})
+
+test('o prazo da leitura do corpo é separado do prazo do pedido', async () => {
+  const lento = async (endereco, opcoes) => new Response(new ReadableStream({
+    start(controle) {
+      controle.enqueue(new TextEncoder().encode('{"id":'))
+      opcoes.signal.addEventListener('abort', () => controle.error(new Error('cortado')))
+    },
+  }), { status: 200 })
+  const pedir = criarAsaas({ chave: '$aact_hmlg_exemplo', ambiente: 'sandbox', buscar: lento, prazoDoPedido: 5000, prazoDoCorpo: 30 })
+  const resposta = await pedir('POST', '/payments', {})
+  assert.deepEqual(resposta, { status: 200, dados: null, problema: 'sem_corpo' })
+  assert.throws(() => exigirSucesso({ ...resposta, chamada: 'POST /payments' }), { codigo: 'POST /payments 200 sem_corpo' })
+  const quebrado = async () => new Response('<html>', { status: 200 })
+  const outro = criarAsaas({ chave: '$aact_hmlg_exemplo', ambiente: 'sandbox', buscar: quebrado })
+  const invalido = await outro('GET', '/payments/pay_1')
+  assert.deepEqual(invalido, { status: 200, dados: null, problema: 'corpo_invalido' })
+  const parado = async (endereco, opcoes) => new Promise((resolver, recusar) => {
+    opcoes.signal.addEventListener('abort', () => recusar(new Error('cortado')))
+  })
+  const semResposta = criarAsaas({ chave: '$aact_hmlg_exemplo', ambiente: 'sandbox', buscar: parado, prazoDoPedido: 30 })
+  await assert.rejects(semResposta('GET', '/payments/pay_1'), { codigo: 'sem_resposta' })
 })
 
 test('a hora do Pix do Asaas vira horário de Brasília', () => {
@@ -173,7 +257,7 @@ test('procura antes de criar: reaproveita o cliente e a cobrança que já existe
     'PUT /customers/cus_existe': { status: 200, dados: { id: 'cus_existe' } },
     ['GET /payments?externalReference=' + cobranca]: {
       status: 200,
-      dados: { data: [{ id: 'pay_outro', customer: 'cus_outro' }, { id: 'pay_novo1', customer: 'cus_existe', bankSlipUrl: 'https://sandbox.asaas.com/b/pdf/1' }] },
+      dados: { data: [{ id: 'pay_outro', customer: 'cus_outro' }, { id: 'pay_novo1', customer: 'cus_existe', externalReference: cobranca, status: 'PENDING', value: 29.9, dueDate: '2027-01-15', bankSlipUrl: 'https://sandbox.asaas.com/b/pdf/1' }] },
     },
   }))
   await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
@@ -181,6 +265,181 @@ test('procura antes de criar: reaproveita o cliente e a cobrança que já existe
   assert.deepEqual(asaas.chamadas.find((c) => c.metodo === 'PUT').corpo, { name: 'Dono Exemplo', cpfCnpj: '00000000191', notificationDisabled: true })
   assert.equal(banco.de('asaas_guardar_cobranca')[0].p_asaas_id, 'pay_novo1')
   assert.equal(banco.de('asaas_guardar_cobranca')[0].p_cliente, 'cus_existe')
+})
+
+const idComSublinhado = 'pay_0_9exemplo00000a'
+const clienteDoSandbox = 'cus_000000000060'
+const cobrancaReaberta = {
+  ...cobrancaNova,
+  valor: 49.9,
+  vence_em: '2026-12-25',
+  cliente: { salao, asaas_cliente: clienteDoSandbox, atualizar: false, versao: 1, nome: null, documento: null },
+}
+const pagamentoDoSandbox = {
+  object: 'payment',
+  id: idComSublinhado,
+  customer: clienteDoSandbox,
+  status: 'PENDING',
+  value: 49.9,
+  dueDate: '2026-12-25',
+  billingType: 'BOLETO',
+  externalReference: cobranca,
+  deleted: false,
+  invoiceUrl: 'https://sandbox.asaas.com/i/0_9exemplo00000a',
+  bankSlipUrl: 'https://sandbox.asaas.com/b/pdf/0_9exemplo00000a',
+}
+
+function rotasDoSandbox(extra = {}) {
+  return {
+    ['GET /payments/' + idComSublinhado + '/pixQrCode']: { status: 200, dados: { payload: '00020101exemplo', expirationDate: '2026-12-26 23:59:59' } },
+    ['GET /payments/' + idComSublinhado + '/identificationField']: { status: 200, dados: { identificationField: '00190000090000000000000000000000000000000000000' } },
+    ...extra,
+  }
+}
+
+test('a resposta de hoje do Asaas, com sublinhado no id, é guardada com Pix, boleto e fatura', async () => {
+  const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+  const asaas = asaasFalso(rotasDoSandbox({
+    ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { data: [] } },
+    'POST /payments': { status: 200, dados: pagamentoDoSandbox },
+  }))
+  const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.equal(resumo.criadas, 1)
+  assert.equal(resumo.reaproveitadas, 0)
+  assert.equal(resumo.falhas, 0)
+  const guardada = banco.de('asaas_guardar_cobranca')[0]
+  assert.equal(guardada.p_asaas_id, idComSublinhado)
+  assert.equal(guardada.p_cliente, clienteDoSandbox)
+  assert.equal(guardada.p_boleto_url, 'https://sandbox.asaas.com/b/pdf/0_9exemplo00000a')
+  assert.equal(guardada.p_fatura_url, 'https://sandbox.asaas.com/i/0_9exemplo00000a')
+  assert.equal(guardada.p_pix, '00020101exemplo')
+})
+
+test('falhou depois do POST: a nova tentativa acha a cobrança pelo externalReference e não cria outra', async () => {
+  const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+  const asaas = asaasFalso(rotasDoSandbox({
+    ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { object: 'list', hasMore: false, totalCount: 1, data: [pagamentoDoSandbox] } },
+  }))
+  const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.deepEqual(asaas.chamadas.map((c) => c.metodo + ' ' + c.caminho), [
+    'GET /payments?externalReference=' + cobranca,
+    'GET /payments/' + idComSublinhado + '/pixQrCode',
+    'GET /payments/' + idComSublinhado + '/identificationField',
+  ])
+  assert.equal(asaas.chamadas.some((c) => c.metodo === 'POST' || c.metodo === 'DELETE'), false)
+  assert.equal(resumo.criadas, 1)
+  assert.equal(resumo.reaproveitadas, 1)
+  assert.equal(resumo.chamadas_ao_asaas, 3)
+  assert.deepEqual(banco.de('asaas_guardar_cobranca'), [{
+    p_cobranca: cobranca,
+    p_asaas_id: idComSublinhado,
+    p_cliente: clienteDoSandbox,
+    p_pix: '00020101exemplo',
+    p_pix_vence_em: '2026-12-26T23:59:59-03:00',
+    p_boleto_url: 'https://sandbox.asaas.com/b/pdf/0_9exemplo00000a',
+    p_fatura_url: 'https://sandbox.asaas.com/i/0_9exemplo00000a',
+    p_linha: '00190000090000000000000000000000000000000000000',
+  }])
+  assert.equal(banco.de('asaas_falhou').length, 0)
+})
+
+test('a busca pelo externalReference ignora cobrança apagada, de outro cliente ou com outra referência', async () => {
+  const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+  const asaas = asaasFalso(rotasDoSandbox({
+    ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { data: [
+      { ...pagamentoDoSandbox, id: 'pay_apagada', deleted: true },
+      { ...pagamentoDoSandbox, id: 'pay_outro_cliente', customer: 'cus_outro' },
+      { ...pagamentoDoSandbox, id: 'pay_outra_ref', externalReference: '00000000-0000-4000-8000-0000000000c9' },
+    ] } },
+    'POST /payments': { status: 200, dados: pagamentoDoSandbox },
+  }))
+  const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.equal(asaas.chamadas.filter((c) => c.metodo === 'POST').length, 1)
+  assert.equal(asaas.chamadas.some((c) => c.metodo === 'DELETE'), false)
+  assert.equal(resumo.reaproveitadas, 0)
+})
+
+test('cobrança aberta no Asaas com outro valor ou vencimento: cancela a antiga e cria a certa', async () => {
+  const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+  const antiga = { ...pagamentoDoSandbox, id: 'pay_valor_antigo', value: 29.9 }
+  const asaas = asaasFalso(rotasDoSandbox({
+    ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { data: [antiga] } },
+    'DELETE /payments/pay_valor_antigo': { status: 200, dados: { deleted: true } },
+    'POST /payments': { status: 200, dados: pagamentoDoSandbox },
+  }))
+  const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  const ordem = asaas.chamadas.map((c) => c.metodo + ' ' + c.caminho)
+  assert.ok(ordem.indexOf('DELETE /payments/pay_valor_antigo') < ordem.indexOf('POST /payments'))
+  assert.equal(banco.de('asaas_guardar_cobranca')[0].p_asaas_id, idComSublinhado)
+  assert.equal(resumo.reaproveitadas, 0)
+})
+
+test('se não consegue cancelar a antiga, não cria outra e guarda a falha', async () => {
+  const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+  const asaas = asaasFalso(rotasDoSandbox({
+    ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { data: [{ ...pagamentoDoSandbox, id: 'pay_valor_antigo', dueDate: '2026-12-20' }] } },
+    'DELETE /payments/pay_valor_antigo': { status: 400, dados: { errors: [{ code: 'invalid_action' }] } },
+  }))
+  const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.equal(asaas.chamadas.some((c) => c.metodo === 'POST'), false)
+  assert.equal(resumo.falhas, 1)
+  assert.deepEqual(banco.de('asaas_falhou'), [{ p_cobranca: cobranca, p_erro: 'DELETE /payments/:id 400 invalid_action' }])
+})
+
+test('cobrança já paga no Asaas é reaproveitada mesmo com outro valor, e nada é cancelado', async () => {
+  const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+  const asaas = asaasFalso(rotasDoSandbox({
+    ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { data: [{ ...pagamentoDoSandbox, status: 'RECEIVED', value: 29.9 }] } },
+  }))
+  const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.equal(asaas.chamadas.some((c) => c.metodo === 'POST' || c.metodo === 'DELETE'), false)
+  assert.equal(resumo.reaproveitadas, 1)
+  assert.equal(banco.de('asaas_guardar_cobranca')[0].p_asaas_id, idComSublinhado)
+})
+
+test('duas cobranças abertas iguais no Asaas: fica uma e a sobra é cancelada', async () => {
+  const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+  const asaas = asaasFalso(rotasDoSandbox({
+    ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { data: [pagamentoDoSandbox, { ...pagamentoDoSandbox, id: 'pay_repetida' }] } },
+    'DELETE /payments/pay_repetida': { status: 200, dados: { deleted: true } },
+  }))
+  await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.deepEqual(asaas.chamadas.filter((c) => c.metodo === 'DELETE').map((c) => c.caminho), ['/payments/pay_repetida'])
+  assert.equal(asaas.chamadas.some((c) => c.metodo === 'POST'), false)
+  assert.equal(banco.de('asaas_guardar_cobranca')[0].p_asaas_id, idComSublinhado)
+})
+
+test('o último erro diz a chamada, o status e o motivo, sem id nem dados', async () => {
+  const casos = [
+    [{ 'POST /payments': { status: 200, dados: { ...pagamentoDoSandbox, id: 'pay_a/b' } } }, 'POST /payments 200 id_fora_do_formato'],
+    [{ 'POST /payments': { status: 200, dados: null, problema: 'sem_corpo' } }, 'POST /payments 200 sem_corpo'],
+    [{ 'POST /payments': { status: 200, dados: null, problema: 'corpo_invalido' } }, 'POST /payments 200 corpo_invalido'],
+    [{ 'POST /payments': { status: 400, dados: { errors: [{ code: 'invalid_value', description: 'Dono Exemplo 00000000191' }] } } }, 'POST /payments 400 invalid_value'],
+    [{ 'POST /payments': () => { throw new Error('rede') } }, 'POST /payments sem_resposta'],
+    [{ ['GET /payments?externalReference=' + cobranca]: { status: 503, dados: null } }, 'GET /payments 503 erro'],
+  ]
+  for (const [rotas, esperado] of casos) {
+    const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+    const asaas = asaasFalso(rotasDoSandbox({ ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { data: [] } }, ...rotas }))
+    await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+    assert.deepEqual(banco.de('asaas_falhou'), [{ p_cobranca: cobranca, p_erro: esperado }], esperado)
+  }
+  const banco = bancoFalso(reservaCom([cobrancaNova]))
+  const asaas = asaasFalso(rotasDaCriacao({ 'POST /customers': { status: 200, dados: { id: 'cus_a b' } } }))
+  await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.deepEqual(banco.de('asaas_falhou'), [{ p_cobranca: cobranca, p_erro: 'POST /customers 200 id_fora_do_formato' }])
+})
+
+test('link do boleto de outro ambiente ou de outro domínio não é guardado', async () => {
+  const banco = bancoFalso(reservaCom([cobrancaReaberta]))
+  const asaas = asaasFalso(rotasDoSandbox({
+    ['GET /payments?externalReference=' + cobranca]: { status: 200, dados: { data: [{
+      ...pagamentoDoSandbox, bankSlipUrl: 'https://www.asaas.com/b/pdf/0_9exemplo00000a', invoiceUrl: 'https://exemplo.com/i/1',
+    }] } },
+  }))
+  await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.equal(banco.de('asaas_guardar_cobranca')[0].p_boleto_url, null)
+  assert.equal(banco.de('asaas_guardar_cobranca')[0].p_fatura_url, null)
 })
 
 test('cliente já guardado e sem mudança: não manda o CPF de novo', async () => {
@@ -222,7 +481,7 @@ test('a falha do Asaas vai para o banco só com o código, sem CPF nem nome', as
   }))
   const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
   assert.equal(resumo.falhas, 1)
-  assert.deepEqual(banco.de('asaas_falhou'), [{ p_cobranca: cobranca, p_erro: 'asaas_400:invalid_cpfCnpj' }])
+  assert.deepEqual(banco.de('asaas_falhou'), [{ p_cobranca: cobranca, p_erro: 'POST /customers 400 invalid_cpfCnpj' }])
   assert.equal(JSON.stringify(resumo).includes('00000000191'), false)
 })
 
@@ -236,7 +495,7 @@ test('o Asaas fora do ar vira falha da cobrança, e as outras seguem', async () 
   const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
   assert.equal(resumo.falhas, 1)
   assert.equal(resumo.criadas, 1)
-  assert.equal(banco.de('asaas_falhou')[0].p_erro, 'erro_inesperado')
+  assert.equal(banco.de('asaas_falhou')[0].p_erro, 'GET /customers sem_resposta')
 })
 
 test('chave recusada (401): avisa o admin e para a rodada', async () => {
@@ -271,7 +530,7 @@ test('pendências: remove a cobrança e o cliente no Asaas, e 404 também conta 
     { p_pendencia: 2, p_ok: true, p_erro: null },
     { p_pendencia: 3, p_ok: true, p_erro: null },
     { p_pendencia: 4, p_ok: false, p_erro: 'id_invalido' },
-    { p_pendencia: 5, p_ok: false, p_erro: 'asaas_500' },
+    { p_pendencia: 5, p_ok: false, p_erro: 'DELETE /payments/:id 500 erro' },
   ])
   assert.equal(resumo.pendencias, 3)
   assert.equal(asaas.chamadas.some((c) => c.caminho.includes('..')), false)
