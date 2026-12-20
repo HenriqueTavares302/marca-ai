@@ -2,19 +2,22 @@ import { useEffect, useState } from 'react'
 import { BadgeCheck, TriangleAlert } from 'lucide-react'
 import Botao from './Botao.jsx'
 import ContatoDoSuporte from './ContatoDoSuporte.jsx'
-import { buscarMinhaAssinatura } from '../data/consultas.js'
+import { buscarMinhaAssinatura, buscarMinhaCobranca } from '../data/consultas.js'
 import { avisoDaAssinatura } from '../utils/assinatura.js'
+import { etapaDaCobranca } from '../utils/cobranca.js'
 
 function AvisoDaAssinatura() {
   const [aviso, setAviso] = useState(null)
 
   useEffect(() => {
     let ativo = true
-    buscarMinhaAssinatura()
-      .then((assinatura) => {
-        if (ativo) setAviso(avisoDaAssinatura(assinatura))
-      })
-      .catch(() => {})
+    async function carregar() {
+      const assinatura = await buscarMinhaAssinatura()
+      if (!ativo || !avisoDaAssinatura(assinatura)) return
+      const cobranca = await buscarMinhaCobranca()
+      if (ativo) setAviso(avisoDaAssinatura(assinatura, etapaDaCobranca(cobranca) !== 'desligada'))
+    }
+    carregar().catch(() => {})
     return () => {
       ativo = false
     }

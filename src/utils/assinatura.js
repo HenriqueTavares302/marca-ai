@@ -73,12 +73,14 @@ function quandoVence(faltam) {
   return 'em ' + textoDeDias(faltam)
 }
 
-export function avisoDaAssinatura(assinatura) {
+export const fraseDoPagamentoPeloApp = 'Pague pelo app, com Pix ou boleto: toque em Ver assinatura.'
+
+export function avisoDaAssinatura(assinatura, pagaPeloApp = false) {
   if (!assinatura || typeof assinatura !== 'object' || assinatura.status === 'isenta') return null
   const vencimento = formatarDataDoBanco(assinatura.vencimento)
   if (!vencimento) return null
   const valor = textoDoValorDoPlano(assinatura.valor_da_proxima_cobranca, assinatura.periodo)
-  const contato = contatoDoSuporte(assinatura)
+  const contato = pagaPeloApp ? { linkDoWhatsapp: '', linkDoEmail: '', email: '' } : contatoDoSuporte(assinatura)
 
   if (assinatura.cancelada_em) {
     return {
@@ -95,7 +97,7 @@ export function avisoDaAssinatura(assinatura) {
     if (assinatura.bloqueio_ligado === true && atraso <= 7) {
       linhas.push('Pague até ' + formatarDataDoBanco(somarDias(assinatura.vencimento, 7)) + ' para a agenda continuar aberta.')
     }
-    linhas.push(frasePagamento(contato))
+    linhas.push(pagaPeloApp ? fraseDoPagamentoPeloApp : frasePagamento(contato))
     return { tipo: 'atraso', titulo: 'Sua assinatura está atrasada', linhas, contato }
   }
 
@@ -105,14 +107,14 @@ export function avisoDaAssinatura(assinatura) {
     return {
       tipo: 'aviso',
       titulo: 'Seu teste grátis termina ' + quandoVence(faltam),
-      linhas: ['Último dia do teste: ' + vencimento + '.' + (valor ? ' Para continuar, o valor é ' + valor + '.' : '')],
+      linhas: ['Último dia do teste: ' + vencimento + '.' + (valor ? ' Para continuar, o valor é ' + valor + '.' : ''), ...(pagaPeloApp ? [fraseDoPagamentoPeloApp] : [])],
       contato: { linkDoWhatsapp: '', linkDoEmail: '', email: '' },
     }
   }
   return {
     tipo: 'aviso',
     titulo: 'Sua assinatura vence ' + quandoVence(faltam),
-    linhas: ['Vencimento: ' + vencimento + '.' + (valor ? ' Valor: ' + valor + '.' : '')],
+    linhas: ['Vencimento: ' + vencimento + '.' + (valor ? ' Valor: ' + valor + '.' : ''), ...(pagaPeloApp ? [fraseDoPagamentoPeloApp] : [])],
     contato: { linkDoWhatsapp: '', linkDoEmail: '', email: '' },
   }
 }
@@ -123,7 +125,9 @@ export function pagamentoDaAssinatura(assinatura) {
   return { texto: frasePagamento(contato), contato }
 }
 
-export function textosDoBloqueio(situacao) {
+export const fraseDoPagamentoNoBloqueio = 'Pague pelo app, com Pix ou boleto, logo abaixo.'
+
+export function textosDoBloqueio(situacao, pagaPeloApp = false) {
   if (!situacao || situacao.bloqueado !== true) return null
   const contato = contatoDoSuporte(situacao)
   if (situacao.dono !== true) {
@@ -168,7 +172,7 @@ export function textosDoBloqueio(situacao) {
         ? 'Os clientes também não conseguem marcar pela vitrine.'
         : 'Os clientes continuam marcando pela vitrine.',
       'Seus dados continuam guardados. Quando o pagamento for registrado, tudo volta na hora.',
-      frasePagamento(contato),
+      pagaPeloApp ? fraseDoPagamentoNoBloqueio : frasePagamento(contato),
     ],
     contato,
   }

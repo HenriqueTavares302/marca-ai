@@ -14,6 +14,19 @@ export async function buscarMinhaAssinatura() {
   return resultado.dados
 }
 
+export async function buscarMinhaCobranca() {
+  const resultado = await executar((c) => c.rpc('minha_cobranca'))
+  if (resultado.erro || !resultado.dados || typeof resultado.dados !== 'object') return null
+  return resultado.dados
+}
+
+export async function salvarDadosDeCobranca(documento, nome) {
+  const resultado = await executar((c) => c.rpc('salvar_dados_de_cobranca', { p_documento: documento, p_nome: nome }))
+  if (resultado.erro) return resultado
+  if (!resultado.dados || typeof resultado.dados !== 'object') return { erro: 'erro_inesperado' }
+  return resultado
+}
+
 export async function buscarAgendaDoPainelBloqueado() {
   const resultado = await executar((c) => c.rpc('agenda_do_painel_bloqueado'))
   if (resultado.erro || !resultado.dados || !Array.isArray(resultado.dados.agendamentos)) return null

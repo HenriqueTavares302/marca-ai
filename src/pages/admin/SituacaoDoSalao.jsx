@@ -1,5 +1,6 @@
 import Chip from '../../components/Chip.jsx'
 import { faseAtrasada, linhasDoSalao, textoDaFase, textoDoPagamento, textoDoStatus } from '../../utils/admin.js'
+import { textoDaCobrancaAberta } from '../../utils/asaasNoAdmin.js'
 
 function varianteDoStatus(salao) {
   if (salao.status === 'atrasada' || faseAtrasada(salao.fase)) return 'perigo'
@@ -18,7 +19,13 @@ function SituacaoDoSalao({ salao }) {
       {linhasDoSalao(salao).map((linha) => (
         <span key={linha}>{linha}</span>
       ))}
-      {salao.ultimo_pagamento && <span className="text-texto-suave">Último pagamento: {textoDoPagamento(salao.ultimo_pagamento)}</span>}
+      {salao.cobranca_aberta && <span className="font-semibold">{textoDaCobrancaAberta(salao.cobranca_aberta)}</span>}
+      {salao.ultimo_pagamento && (
+        <span className="text-texto-suave">
+          Último pagamento: {textoDoPagamento(salao.ultimo_pagamento)}
+          {salao.ultimo_pagamento.origem === 'asaas' ? ' · pelo Asaas' : ''}
+        </span>
+      )}
     </span>
   )
 }

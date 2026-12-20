@@ -7,6 +7,7 @@ import BotaoTema from './BotaoTema.jsx'
 import Cabecalho from './Cabecalho.jsx'
 import ContatoDoSuporte from './ContatoDoSuporte.jsx'
 import MensagemErro from './MensagemErro.jsx'
+import PagarPeloApp from './PagarPeloApp.jsx'
 import { desistirDaExclusao, reativarAssinatura } from '../data/consultas.js'
 import { mensagemDoErro } from '../data/supabase/erros.js'
 import { mensagemDaAssinatura, textosDoBloqueio } from '../utils/assinatura.js'
@@ -14,7 +15,8 @@ import { nomeDaMarca, tituloDaPagina } from '../utils/marca.js'
 import { slugLogado } from '../utils/sessao.js'
 
 function TelaDoPainelBloqueado({ situacao, aoSair }) {
-  const textos = textosDoBloqueio(situacao)
+  const [pagaPeloApp, setPagaPeloApp] = useState(false)
+  const textos = textosDoBloqueio(situacao, pagaPeloApp)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
   const titulo = useRef(null)
@@ -66,7 +68,8 @@ function TelaDoPainelBloqueado({ situacao, aoSair }) {
             <MensagemErro texto={erro} />
           </div>
         )}
-        {dono && <ContatoDoSuporte contato={textos.contato} variante={situacao.motivo === 'atraso' ? 'principal' : 'secundario'} />}
+        {dono && situacao.motivo === 'atraso' && <PagarPeloApp aoCarregar={(etapa) => setPagaPeloApp(etapa !== 'desligada')} />}
+        {dono && <ContatoDoSuporte contato={textos.contato} variante={situacao.motivo === 'atraso' && !pagaPeloApp ? 'principal' : 'secundario'} />}
         <AgendaDoPainelBloqueado dono={dono} />
         {dono && <BaixarDadosDoSalao slug={slugLogado()} />}
 

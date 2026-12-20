@@ -264,7 +264,20 @@ export async function listarSaloesDoAdmin() {
   return {
     dados: Array.isArray(resultado.dados && resultado.dados.saloes) ? resultado.dados.saloes : [],
     bloqueioLigado: Boolean(resultado.dados && resultado.dados.bloqueio_ligado === true),
+    cobrancaLigada: Boolean(resultado.dados && resultado.dados.cobranca_ligada === true),
+    ambienteDaCobranca: (resultado.dados && resultado.dados.ambiente_da_cobranca) || '',
+    avisosDoAsaas: Number(resultado.dados && resultado.dados.avisos_do_asaas) || 0,
   }
+}
+
+export async function listarAvisosDoAsaas() {
+  const resultado = await chamar('admin_avisos_do_asaas')
+  if (resultado.erro) return resultado
+  return { dados: Array.isArray(resultado.dados && resultado.dados.avisos) ? resultado.dados.avisos : [] }
+}
+
+export function resolverAvisoDoAsaas(avisoId) {
+  return chamar('admin_resolver_aviso_do_asaas', { p_aviso: avisoId })
 }
 
 export function ligarBloqueio(ligado) {
@@ -294,7 +307,12 @@ export function estenderTeste(salaoId, dias) {
 export async function listarPagamentosDoSalao(salaoId) {
   const resultado = await chamar('admin_pagamentos', { p_salao: salaoId })
   if (resultado.erro) return resultado
-  return { dados: Array.isArray(resultado.dados && resultado.dados.pagamentos) ? resultado.dados.pagamentos : [] }
+  const dados = resultado.dados || {}
+  return {
+    dados: Array.isArray(dados.pagamentos) ? dados.pagamentos : [],
+    cobrancas: Array.isArray(dados.cobrancas) ? dados.cobrancas : [],
+    dadosDeCobranca: dados.dados_de_cobranca && typeof dados.dados_de_cobranca === 'object' ? dados.dados_de_cobranca : null,
+  }
 }
 
 export function cancelarPagamento(pagamentoId) {

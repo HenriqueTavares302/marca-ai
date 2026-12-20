@@ -3,6 +3,7 @@ import { ChevronRight, KeyRound, LogOut, RotateCw } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
+import AvisosDoAsaas from './AvisosDoAsaas.jsx'
 import BloqueioPorAtraso from './BloqueioPorAtraso.jsx'
 import SalaoDoAdmin from './SalaoDoAdmin.jsx'
 import SituacaoDoSalao from './SituacaoDoSalao.jsx'
@@ -13,6 +14,7 @@ import { errosDoAcesso, mensagemDoAdmin, ordenarSaloes } from '../../utils/admin
 function PainelDoAdmin({ aoSair }) {
   const [saloes, setSaloes] = useState(null)
   const [bloqueioLigado, setBloqueioLigado] = useState(false)
+  const [cobranca, setCobranca] = useState({ ligada: false, ambiente: '', avisos: 0 })
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [escolhido, setEscolhido] = useState(null)
@@ -32,6 +34,7 @@ function PainelDoAdmin({ aoSair }) {
       setErro('')
       setSaloes(ordenarSaloes(resultado.dados))
       setBloqueioLigado(resultado.bloqueioLigado)
+      setCobranca({ ligada: resultado.cobrancaLigada, ambiente: resultado.ambienteDaCobranca, avisos: resultado.avisosDoAsaas })
     }
     carregar()
     return () => {
@@ -44,6 +47,7 @@ function PainelDoAdmin({ aoSair }) {
     if (!resultado.erro) {
       setSaloes(ordenarSaloes(resultado.dados))
       setBloqueioLigado(resultado.bloqueioLigado)
+      setCobranca({ ligada: resultado.cobrancaLigada, ambiente: resultado.ambienteDaCobranca, avisos: resultado.avisosDoAsaas })
     }
     return resultado
   }
@@ -96,6 +100,10 @@ function PainelDoAdmin({ aoSair }) {
           <Esqueleto classes="h-28 w-full" />
           <Esqueleto classes="h-28 w-full" />
         </div>
+      )}
+
+      {saloes && (
+        <AvisosDoAsaas ligada={cobranca.ligada} ambiente={cobranca.ambiente} quantos={cobranca.avisos} aoMudar={buscarSaloes} />
       )}
 
       {saloes && <BloqueioPorAtraso ligado={bloqueioLigado} aoBuscarSaloes={buscarSaloes} />}

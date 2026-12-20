@@ -7,6 +7,7 @@ import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
+import PagarPeloApp from '../../components/PagarPeloApp.jsx'
 import { buscarMinhaAssinatura, cancelarAssinatura, reativarAssinatura } from '../../data/consultas.js'
 import { mensagemDoErro } from '../../data/supabase/erros.js'
 import { formatarDataDoBanco, linhasDaAssinatura, mensagemDaAssinatura, pagamentoDaAssinatura } from '../../utils/assinatura.js'
@@ -104,13 +105,17 @@ function Assinatura() {
       )}
 
       {pagamento && (
-        <section aria-labelledby="titulo-como-pagar" className="flex flex-col gap-3 rounded-2xl border-2 border-borda bg-superficie p-4">
-          <h2 id="titulo-como-pagar" className="text-xl font-semibold">
-            Como pagar
-          </h2>
-          <p>{pagamento.texto}</p>
-          <ContatoDoSuporte contato={pagamento.contato} />
-        </section>
+        <PagarPeloApp
+          seDesligada={
+            <section aria-labelledby="titulo-como-pagar" className="flex flex-col gap-3 rounded-2xl border-2 border-borda bg-superficie p-4">
+              <h2 id="titulo-como-pagar" className="text-xl font-semibold">
+                Como pagar
+              </h2>
+              <p>{pagamento.texto}</p>
+              <ContatoDoSuporte contato={pagamento.contato} />
+            </section>
+          }
+        />
       )}
 
       {aviso && (

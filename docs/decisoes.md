@@ -46,6 +46,10 @@ A cobrança é combinada direto com cada salão e registrada à mão no painel d
 
 O dono cancela e reativa sozinho, e o cancelamento só vale no fim do período já pago. Excluir pede o link do salão e a senha, porque não tem volta: painel e vitrine fecham na hora, e ele tem 30 dias para desistir. Antes de apagar, fica guardado só o mínimo (nome, link, e-mail do dono, pagamentos e aceites dos termos) por 5 anos, para prestar contas, e nada de cliente. Em qualquer bloqueio, o dono ainda baixa os dados do salão e a equipe vê os próximos horários, só para ler, para não deixar cliente sem atendimento.
 
+## Cobrança pelo Asaas
+
+A assinatura pode ser paga pelo app, com Pix ou boleto, pelo Asaas (por enquanto só no sandbox). A cobrança é avulsa, uma por vencimento, criada 7 dias antes, e não uma assinatura recorrente do Asaas: o preço, o período e o vencimento continuam sendo decididos pelo nosso banco, e qualquer mudança cancela a cobrança aberta. O webhook não é confiado sozinho: a função consulta de novo a cobrança no Asaas, e o banco só aplica pagamento de cobrança que ele mesmo criou, conferindo o id, o `externalReference`, o salão e o cliente. Qualquer coisa fora disso (cobrança feita à mão no painel, estorno, contestação) vira aviso para o admin decidir, nunca uma mudança automática. As notificações do Asaas ficam desligadas: o dono vê a cobrança no próprio app. O CPF ou CNPJ é pedido só ao dono, só para emitir a cobrança, e nunca volta inteiro para a tela.
+
 ## Agenda pensada para o balcão
 
 Pedidos do dono do salão depois de usar o app (#55 a #62):

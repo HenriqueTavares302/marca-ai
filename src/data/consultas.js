@@ -6,6 +6,8 @@ export {
   buscarAtendimentoDaFoto,
   buscarCaixa,
   buscarMinhaAssinatura,
+  buscarMinhaCobranca,
+  salvarDadosDeCobranca,
   buscarAgendaDoPainelBloqueado,
   buscarSituacaoDoPainel,
   cancelarAssinatura,

@@ -379,12 +379,14 @@ export { listarAniversariantes } from './aniversarios.js'
 export {
   buscarAgendaDoPainelBloqueado,
   buscarMinhaAssinatura,
+  buscarMinhaCobranca,
   buscarSituacaoDoPainel,
   cancelarAssinatura,
   desistirDaExclusao,
   exportarDadosDoSalao,
   pedirExclusaoDoSalao,
   reativarAssinatura,
+  salvarDadosDeCobranca,
 } from './assinatura.js'
 export { buscarRetornoDoCliente, listarRetornos, marcarRetornoAvisado, mudarLembreteDeRetorno } from './retornos.js'
 export { buscarSituacaoDoLink, gerarLinkDoHorario, usarLinkDoHorario } from './linkDoHorario.js'

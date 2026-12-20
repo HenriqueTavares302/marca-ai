@@ -19,3 +19,13 @@ entrypoint = "./functions/agendar/index.js"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/conta/index.js"
+
+[functions.cobrancas]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/cobrancas/index.js"
+
+[functions.asaas]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/asaas/index.js"

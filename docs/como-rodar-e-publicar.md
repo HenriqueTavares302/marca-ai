@@ -39,6 +39,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `57_foto_da_capa.sql` | Sempre, depois do `56`. Foto da capa pela tela Dados do salão; publique a função `lembretes` logo depois (a limpeza passa a apagar as capas antigas) e só então o app. |
 | `58_informar_forma_recebida.sql` | Sempre, depois do `57`, antes de publicar o app. Informar ou corrigir a forma recebida de um atendimento concluído. |
 | `59_link_do_horario.sql` | Sempre, depois do `58`. Link do horário na mensagem de confirmação do salão; publique a função `agendar` logo depois e só então o app. |
+| `60_cobranca_pelo_asaas.sql` | Sempre, depois do `59`, com o `pg_cron` e o `pg_net` ligados e, antes, no **Vault**, o `cobrancas_url` (endereço da função `cobrancas`) e o `cobrancas_chave` (gere com `node scripts/gerar-chave-dos-lembretes.mjs producao cobrancas` ou `teste cobrancas`; diferente da `lembretes_chave`). Sem eles, o script avisa e o cron das cobranças não é criado. A cobrança começa **desligada**: ver "Cobrança pelo Asaas" no item 7. |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
@@ -54,13 +55,15 @@ Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e te
 
 ## 4. Funções (Edge Functions)
 
-São quatro, em `supabase/functions/`:
+São seis, em `supabase/functions/`:
 
 | Função | Para quê |
 |---|---|
 | `agendar` | Agendamento, lista de espera e link do horário da vitrine, com a verificação contra robôs. |
 | `convidar` | Convite da equipe pelo app. |
 | `conta` | Apagar a conta do cliente. |
+| `cobrancas` | Cobrança da assinatura pelo Asaas (script 60): cria o cliente e a cobrança 7 dias antes do vencimento, confere de hora em hora as cobranças abertas e cancela no Asaas as que o banco mandou cancelar. Chamada pelo `pg_cron` aos 15 minutos de cada hora e pelo banco quando o dono salva os dados de cobrança, sempre com pedidos assinados com a `cobrancas_chave`. |
+| `asaas` | Webhook do Asaas: confere o token, consulta de novo a cobrança no Asaas e só então manda o resultado para o banco. |
 | `lembretes` | Notificações de lembrete e de vaga na lista de espera, avisos para a equipe e limpeza de fotos soltas. Chamada a cada 10 minutos pelo `pg_cron` e, desde o script 29, pelo banco logo depois que um cliente agenda, remarca ou cancela (com o `lembretes_url` do Vault e, desde o script 52, pedidos assinados com a `lembretes_chave`, que valem 5 minutos e uma vez só). Desde o script 37, também avisa a equipe quando alguém entra na lista de espera e avisa o cliente com lembrete ligado quando a equipe remarca ou cancela; publique a função de novo depois de rodar o 37. |
 
 Publique cada uma com:
@@ -69,7 +72,7 @@ Publique cada uma com:
 npx supabase functions deploy agendar --project-ref <ref do projeto>
 ```
 
-As quatro rodam com **Verify JWT desligado** (`supabase/config.toml`): cada uma confere quem chama por conta própria. Confira no painel depois de publicar.
+As seis rodam com **Verify JWT desligado** (`supabase/config.toml`): cada uma confere quem chama por conta própria. Confira no painel depois de publicar.
 
 Secrets (em **Edge Functions → Secrets**, nunca no repositório):
 
@@ -78,6 +81,10 @@ Secrets (em **Edge Functions → Secrets**, nunca no repositório):
 | `TURNSTILE_SEGREDO` | `agendar` (secret key do Turnstile) |
 | `LEMBRETES_CHAVE` | `lembretes` (o mesmo valor da `lembretes_chave` do Vault; desde o script 52, no lugar do antigo `LEMBRETES_SEGREDO`) |
 | `VAPID_CHAVE_PUBLICA` e `VAPID_CHAVE_PRIVADA` | `lembretes` (par de chaves das notificações; a pública também vai no `VITE_VAPID_PUBLIC_KEY`) |
+| `ASAAS_API_KEY` | `cobrancas` e `asaas` (chave de API do Asaas: `$aact_hmlg_` no sandbox, `$aact_prod_` na produção) |
+| `ASAAS_AMBIENTE` | `cobrancas` e `asaas` (`sandbox` ou `producao`; a chave tem de ser do mesmo ambiente, senão as funções recusam) |
+| `COBRANCAS_CHAVE` | `cobrancas` (o mesmo valor do `cobrancas_chave` do Vault) |
+| `ASAAS_WEBHOOK_TOKEN` | `asaas` (o mesmo token cadastrado no webhook do painel do Asaas; gere com `node scripts/gerar-chave-dos-lembretes.mjs producao webhook-asaas` ou `teste webhook-asaas`) |
 | `TURNSTILE_MODO_TESTE=sim` | **Só no projeto de teste**, para aceitar as chaves de teste da Cloudflare. Nunca na produção. |
 
 A chave secreta do próprio Supabase as funções já recebem sozinhas.
@@ -219,6 +226,28 @@ from privado.registro_do_admin where acao = 'excluir_salao' order by feito_em de
 ```
 
 Apague os logins em **Authentication → Users**. A foto da capa não precisa ser apagada à mão: desde o script 57, a função `lembretes` apaga sozinha a foto da capa e as fotos da galeria do salão excluído (o SQL nunca apaga nada do Storage); o registro fica só para conferência. O mínimo de cada salão excluído (nome, link, e-mail do dono, pagamentos e aceites) fica em `privado.saloes_excluidos` por 5 anos e sai sozinho depois.
+
+### Cobrança pelo Asaas (script 60)
+
+O dono paga a assinatura pelo app, com Pix ou boleto, sem o admin registrar nada: a cobrança avulsa é criada 7 dias antes do vencimento (no mínimo com o vencimento de hoje), e o pagamento confirmado pelo Asaas registra o pagamento e avança o vencimento como o **Registrar pagamento** do admin, com a etiqueta **Asaas** no histórico. O registro à mão continua valendo; ao registrar, o admin é avisado se há uma cobrança aberta no Asaas.
+
+**Ligar.** Na ordem: o script 60, os secrets das duas funções, publicar `cobrancas` e `asaas`, cadastrar o webhook e só então, no **SQL Editor** (o ambiente tem de ser o mesmo do `ASAAS_AMBIENTE`):
+
+```sql
+update privado.cobranca_pelo_asaas set ligada = true, ambiente = 'sandbox' returning ligada, ambiente;
+```
+
+Desligar é o mesmo `update` com `ligada = false`: o app volta a mostrar o **Como pagar** de antes, e as cobranças abertas continuam valendo no Asaas até vencer. Trocar o ambiente é recusado (`cobrancas_abertas`) enquanto houver cobrança aberta. Toda mudança fica no `registro_do_admin`.
+
+**Webhook no painel do Asaas** (Integrações → Webhooks): endereço da função `asaas`, o token do `ASAAS_WEBHOOK_TOKEN`, API v3, envio sequencial e os eventos de cobrança (`PAYMENT_*`) e de chave de API. O Asaas só aceita resposta 200: depois de 15 falhas seguidas a fila para e o `/admin` mostra o aviso. Para voltar, corrija a causa e reative a fila no mesmo lugar; a conferência de hora em hora já aplica os pagamentos que ficaram para trás.
+
+**Só cobranças do app.** O webhook e a conferência de hora em hora só aplicam pagamento de cobrança criada pelo app: o id precisa existir em `privado.cobrancas_do_asaas` e o `externalReference` precisa ser o nosso id da cobrança, do mesmo salão e do mesmo cliente do Asaas. Cobrança criada à mão no painel do Asaas, ou de outro salão, só gera aviso no `/admin` e nunca muda assinatura.
+
+**Faixa de avisos no `/admin`.** Pagamento que não confere, estorno, contestação, baixa manual no painel do Asaas, falha ao gerar a cobrança e os avisos da chave aparecem no topo do painel até alguém tocar em **Resolvido**. Estorno e contestação nunca desfazem o pagamento sozinhos: o admin decide.
+
+**Chave de API.** O Asaas desativa a chave depois de 3 meses sem uso e a apaga depois de 6; a função `cobrancas` faz uma consulta por dia para mantê-la ativa. Quando o Asaas avisa que a chave vai vencer ou foi desativada, ou quando ela é recusada, o aviso aparece no `/admin`. Para trocar: gere a chave nova no painel do Asaas, troque o secret `ASAAS_API_KEY`, publique as duas funções de novo e confira a próxima rodada; só então apague a chave antiga no Asaas.
+
+**Dados de cobrança.** O CPF ou CNPJ e o nome que o dono informa ficam em `privado.dados_de_cobranca`, fora da API, e só voltam mascarados para a tela. Saem com o salão na exclusão, e a função pede ao Asaas para apagar o cliente lá.
 
 **Nome da marca.** O app lê o nome só de `src/utils/marca.js`; o banco, de `privado.marca`. Para trocar o nome, mude os dois e também `index.html`, `public/manifest.webmanifest` e `public/equipe.webmanifest`, que têm o nome escrito.
 

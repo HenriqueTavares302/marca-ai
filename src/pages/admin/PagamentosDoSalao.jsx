@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Undo2 } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
+import Chip from '../../components/Chip.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
 import { cancelarPagamento, listarPagamentosDoSalao } from '../../data/supabase/admin.js'
 import { errosDoAcesso, mensagemDoAdmin, textoDoPagamento, textoDosVencimentos } from '../../utils/admin.js'
+import { textoDaCobrancaDoAdmin, textoDosDadosDeCobranca } from '../../utils/asaasNoAdmin.js'
 import { formatarDataDoBanco } from '../../utils/assinatura.js'
 import { partesEmSaoPaulo } from '../../utils/fuso.js'
 
@@ -17,6 +19,8 @@ function quando(instante) {
 
 function PagamentosDoSalao({ salaoId, aoMudar }) {
   const [pagamentos, setPagamentos] = useState(null)
+  const [cobrancas, setCobrancas] = useState([])
+  const [dadosDeCobranca, setDadosDeCobranca] = useState(null)
   const [erro, setErro] = useState('')
   const [versao, setVersao] = useState(0)
   const [cancelando, setCancelando] = useState(null)
@@ -35,6 +39,8 @@ function PagamentosDoSalao({ salaoId, aoMudar }) {
       }
       setErro('')
       setPagamentos(resultado.dados)
+      setCobrancas(resultado.cobrancas)
+      setDadosDeCobranca(resultado.dadosDeCobranca)
     }
     carregar()
     return () => {
@@ -89,7 +95,13 @@ function PagamentosDoSalao({ salaoId, aoMudar }) {
         <ul className="flex flex-col gap-3">
           {pagamentos.map((pagamento) => (
             <li key={pagamento.id} className="flex flex-col gap-1 rounded-2xl border-2 border-borda bg-superficie p-4">
-              <p className={pagamento.cancelado_em ? 'font-semibold line-through' : 'font-semibold'}>{textoDoPagamento(pagamento)}</p>
+              <p className="flex flex-wrap items-center gap-2">
+                <span className={pagamento.cancelado_em ? 'font-semibold line-through' : 'font-semibold'}>{textoDoPagamento(pagamento)}</span>
+                {pagamento.origem === 'asaas' && <Chip variante="principal">Asaas</Chip>}
+              </p>
+              {pagamento.origem === 'asaas' && !pagamento.cancelado_em && (
+                <p className="text-texto-suave">Veio do Asaas: para desfazer, faça o estorno pelo painel do Asaas.</p>
+              )}
               <p className="text-texto-suave">{textoDosVencimentos(pagamento)}</p>
               <p className="text-texto-suave">Registrado em {quando(pagamento.registrado_em)}</p>
               {pagamento.cancelado_em && <p className="font-semibold text-perigo">Cancelado em {quando(pagamento.cancelado_em)}</p>}
@@ -109,6 +121,27 @@ function PagamentosDoSalao({ salaoId, aoMudar }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {pagamentos && (
+        <section aria-labelledby="titulo-cobrancas-no-asaas" className="flex flex-col gap-3 pt-2">
+          <h3 id="titulo-cobrancas-no-asaas" className="text-xl font-semibold">
+            Cobranças no Asaas
+          </h3>
+          <p className="text-texto-suave">Dados de cobrança: {textoDosDadosDeCobranca(dadosDeCobranca)}</p>
+          {cobrancas.length === 0 && <p className="text-texto-suave">Nenhuma cobrança gerada.</p>}
+          {cobrancas.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {cobrancas.map((cobranca, indice) => (
+                <li key={(cobranca.asaas_id || 'sem-id') + '-' + indice} className="flex flex-col gap-1 rounded-xl border-2 border-borda p-3">
+                  <p className="font-semibold">{textoDaCobrancaDoAdmin(cobranca)}</p>
+                  {cobranca.asaas_id && <p className="text-texto-suave break-all">{cobranca.asaas_id}</p>}
+                  {cobranca.ultimo_erro && <p className="text-perigo">Último erro: {cobranca.ultimo_erro}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       <Dialogo aberto={cancelando !== null} titulo="Cancelar este pagamento?" aoFechar={() => setCancelando(null)}>

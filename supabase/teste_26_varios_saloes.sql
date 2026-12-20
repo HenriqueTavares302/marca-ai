@@ -844,6 +844,10 @@ insert into pg_temp.ataques values
   ('informar_forma_recebida', 'equipe', 'recusa', $c$select public.informar_forma_recebida({ag}, 'pix')$c$),
   ('gerar_link_do_horario', 'equipe', 'recusa', $c$select to_jsonb(public.gerar_link_do_horario({ag}))$c$),
   ('situacao_do_link', 'equipe', 'sem_dados', $c$select public.situacao_do_link({ag})$c$),
+  ('minha_cobranca', 'equipe', 'sem_dados', $c$select to_jsonb(public.minha_cobranca()::text)$c$),
+  ('salvar_dados_de_cobranca', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_dados_de_cobranca('00000000191', 'Invasor Exemplo')::text)$c$),
+  ('admin_avisos_do_asaas', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_avisos_do_asaas()::text)$c$),
+  ('admin_resolver_aviso_do_asaas', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_resolver_aviso_do_asaas(1)::text)$c$),
   ('admin_registrar_pagamento', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_registrar_pagamento('{salao}', 10, current_date, 'pix')::text)$c$),
   ('admin_mudar_preco', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_mudar_preco('{salao}', 10)::text)$c$),
   ('admin_isentar', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_isentar('{salao}', true)::text)$c$),
@@ -888,7 +892,9 @@ insert into pg_temp.ataques values
   ('esperar_pela_vitrine', 'servidor', 'recusa', $c$select to_jsonb(public.esperar_pela_vitrine(repeat('a', 64), '{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date + 2, 'qualquer', 'Cliente Invasor', '00900000966', null, null, null)::text)$c$),
   ('convite_preparar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_preparar('{meu_dono}', {prof}, 'invasor@exemplo.com')::text)$c$),
   ('convite_cancelar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_cancelar('{meu_dono}', {prof})::text)$c$),
-  ('usar_link_do_horario', 'servidor', 'nada', $c$select public.usar_link_do_horario(repeat('a', 64), '{meu_slug}', repeat('0', 64))$c$);
+  ('usar_link_do_horario', 'servidor', 'nada', $c$select public.usar_link_do_horario(repeat('a', 64), '{meu_slug}', repeat('0', 64))$c$),
+  ('asaas_aplicar', 'servidor', 'nada', $c$select to_jsonb(public.asaas_aplicar('evt_invasor26', 'PAYMENT_RECEIVED', 'sandbox', jsonb_build_object('id', 'pay_invasor26', 'status', 'RECEIVED', 'value', 10, 'externalReference', '{salao}', 'customer', 'cus_invasor26'))::text)$c$),
+  ('asaas_guardar_cobranca', 'servidor', 'nada', $c$select public.asaas_guardar_cobranca('{salao}', 'pay_invasor26', 'cus_invasor26', null, null, null, null, null)$c$);
 
 create function pg_temp.atacar(p_vitima text, p_papel text, p_usuario uuid, p_quem text, p_funcao text, p_modo text, p_comando text) returns void
 language plpgsql as $$
@@ -967,7 +973,8 @@ select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica
       and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
         'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes',
         'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe', 'avisos_do_cliente_para_enviar', 'marcar_avisos_do_cliente',
-        'usar_nonce_dos_lembretes')
+        'usar_nonce_dos_lembretes', 'asaas_reservar_cobrancas', 'asaas_guardar_cliente', 'asaas_falhou', 'asaas_cobrancas_para_conferir',
+        'asaas_pendencias', 'asaas_pendencia_feita', 'asaas_evento_da_chave', 'asaas_chave_recusada')
   ),
   (select string_agg(p.proname, ', ') from pg_proc p
    where p.pronamespace = 'public'::regnamespace
@@ -977,7 +984,8 @@ select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica
      and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
        'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes',
        'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe', 'avisos_do_cliente_para_enviar', 'marcar_avisos_do_cliente',
-        'usar_nonce_dos_lembretes')));
+        'usar_nonce_dos_lembretes', 'asaas_reservar_cobrancas', 'asaas_guardar_cliente', 'asaas_falhou', 'asaas_cobrancas_para_conferir',
+        'asaas_pendencias', 'asaas_pendencia_feita', 'asaas_evento_da_chave', 'asaas_chave_recusada')));
 
 
 select pg_temp.confere('--- CADA SALÃO NO PRÓPRIO SALÃO', true);

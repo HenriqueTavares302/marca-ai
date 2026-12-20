@@ -198,6 +198,11 @@ function SalaoDoAdmin({ salao, aoMudar, aoVoltar }) {
         <form noValidate onSubmit={confirmar} className="flex flex-col gap-4">
           {acao === 'pagamento' && (
             <>
+              {salao.cobranca_aberta && (
+                <p className="rounded-xl bg-fundo p-3 font-semibold">
+                  Este salão tem uma cobrança aberta no Asaas. Registrar à mão cancela essa cobrança.
+                </p>
+              )}
               <CampoTexto
                 rotulo="Valor (R$)"
                 valor={campos.valor}
