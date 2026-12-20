@@ -239,6 +239,18 @@ update privado.cobranca_pelo_asaas set ligada = true, ambiente = 'sandbox' retur
 
 Desligar é o mesmo `update` com `ligada = false`: o app volta a mostrar o **Como pagar** de antes, e as cobranças abertas continuam valendo no Asaas até vencer. Trocar o ambiente é recusado (`cobrancas_abertas`) enquanto houver cobrança aberta. Toda mudança fica no `registro_do_admin`.
 
+**Testar sem esperar o vencimento** (só no projeto de teste). A cobrança só é criada quando o `definir_planos` já definiu o plano da próxima cobrança, e ele só conta o salão quando `contado_para` é diferente do vencimento. Para trazer o vencimento para perto, mude o vencimento, deixe o `contado_para` vazio e rode o `definir_planos` na mesma hora (nunca grave o `contado_para` à mão):
+
+```sql
+update privado.assinaturas a set status = 'ativa', vencimento = current_date + 5, dia_do_vencimento = extract(day from current_date + 5)::int, contado_para = null
+from public.salao s where s.id = a.salao_id and s.slug = 'salao-exemplo' returning a.vencimento;
+select privado.definir_planos(now());
+select a.plano_da_proxima_cobranca, a.contado_para = a.vencimento as pronto_para_a_reserva
+from privado.assinaturas a join public.salao s on s.id = a.salao_id where s.slug = 'salao-exemplo';
+```
+
+A cobrança sai na rodada seguinte do cron `cobrancas` (aos 15 minutos de cada hora), ou na hora com `select privado.chamar_cobrancas(s.id) from public.salao s where s.slug = 'salao-exemplo';`.
+
 **Webhook no painel do Asaas** (Integrações → Webhooks): endereço da função `asaas`, o token do `ASAAS_WEBHOOK_TOKEN`, API v3, envio **não sequencial** (cada evento é conferido de novo no Asaas, então a ordem não importa, e um evento com problema não segura os outros) e os eventos de cobrança (`PAYMENT_*`) e de chave de API. O Asaas só aceita resposta 200: depois de 15 falhas seguidas a fila para e o `/admin` mostra o aviso. Para voltar, corrija a causa e reative a fila no mesmo lugar; a conferência de hora em hora já aplica os pagamentos que ficaram para trás.
 
 **Só cobranças do app.** O webhook e a conferência de hora em hora só aplicam pagamento de cobrança criada pelo app: o id precisa existir em `privado.cobrancas_do_asaas` e o `externalReference` precisa ser o nosso id da cobrança, do mesmo salão e do mesmo cliente do Asaas. Cobrança criada à mão no painel do Asaas, ou de outro salão, só gera aviso no `/admin` e nunca muda assinatura.
