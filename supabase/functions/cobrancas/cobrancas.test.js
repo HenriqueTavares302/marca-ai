@@ -558,6 +558,50 @@ test('conferência: aplica o pagamento pelo que o Asaas diz agora, com a forma e
   assert.equal(banco.de('asaas_guardar_cobranca').length, 0)
 })
 
+test('pago no Asaas sem nenhum aviso: a conferência da hora seguinte aplica', async () => {
+  const banco = bancoFalso({
+    ...reservaCom([]),
+    asaas_cobrancas_para_conferir: { cobrancas: [{ cobranca, asaas_id: idComSublinhado, cliente: clienteDoSandbox, status: 'pendente' }] },
+    asaas_aplicar: { resultado: 'aplicado' },
+  })
+  const asaas = asaasFalso({
+    ['GET /payments/' + idComSublinhado]: { status: 200, dados: { ...pagamentoDoSandbox, status: 'RECEIVED', billingType: 'PIX',
+      paymentDate: '2026-12-20', clientPaymentDate: '2026-12-20' } },
+  })
+  const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaas.pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.deepEqual(asaas.chamadas.map((c) => c.metodo + ' ' + c.caminho), ['GET /payments/' + idComSublinhado])
+  assert.equal(resumo.conferidas, 1)
+  assert.equal(resumo.falhas_na_conferencia, 0)
+  assert.deepEqual(banco.de('asaas_aplicar'), [{
+    p_evento: null,
+    p_tipo: 'PAYMENT_CONFERIDO',
+    p_ambiente: 'sandbox',
+    p_pagamento: { id: idComSublinhado, status: 'RECEIVED', value: 49.9, externalReference: cobranca, customer: clienteDoSandbox,
+      deleted: false, forma: 'pix', paymentDate: '2026-12-20' },
+  }])
+  assert.deepEqual(banco.de('asaas_cobrancas_para_conferir'), [{ p_ambiente: 'sandbox', p_limite: 50 }])
+})
+
+test('conferência: busca outra página enquanto vier cheia, até 4 páginas por rodada', async () => {
+  const pagina = (quantas, inicio) => Array.from({ length: quantas }, (_, i) => ({
+    cobranca, asaas_id: 'pay_conferir' + (inicio + i), cliente: 'cus_novo1', status: 'pendente' }))
+  const asaasQueResponde = () => asaasFalso(new Proxy({}, {
+    get: (_, rota) => (typeof rota === 'string' && rota.startsWith('GET /payments/pay_conferir') && !rota.endsWith('pixQrCode')
+      ? { status: 200, dados: { id: rota.slice('GET /payments/'.length), status: 'PENDING', value: 29.9, billingType: 'BOLETO' } }
+      : undefined),
+  }))
+  const paginas = [pagina(50, 0), pagina(10, 50)]
+  const banco = bancoFalso({ ...reservaCom([]), asaas_cobrancas_para_conferir: () => ({ cobrancas: paginas.shift() || [] }), asaas_aplicar: { resultado: 'ignorado' } })
+  const resumo = await processarCobrancas({ chamar: banco.chamar, pedir: asaasQueResponde().pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.equal(banco.de('asaas_cobrancas_para_conferir').length, 2)
+  assert.equal(resumo.conferidas, 60)
+  let rodada = 0
+  const cheio = bancoFalso({ ...reservaCom([]), asaas_cobrancas_para_conferir: () => ({ cobrancas: pagina(50, 100 * rodada++) }), asaas_aplicar: { resultado: 'ignorado' } })
+  const outro = await processarCobrancas({ chamar: cheio.chamar, pedir: asaasQueResponde().pedir, ambiente: 'sandbox', salao: null, agora: foraDoChamado })
+  assert.equal(cheio.de('asaas_cobrancas_para_conferir').length, 4)
+  assert.equal(outro.conferidas, 200)
+})
+
 test('conferência: cobrança que sumiu do Asaas vai como apagada, com o nosso id e o cliente guardado', async () => {
   const banco = bancoFalso({
     ...reservaCom([]),

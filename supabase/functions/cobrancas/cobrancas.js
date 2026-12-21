@@ -230,16 +230,22 @@ async function conferirUma({ chamar, pedir, ambiente, cobranca, agora }) {
   })
 }
 
+export const cobrancasPorPagina = 50
+export const paginasPorRodada = 4
+
 async function conferirCobrancas({ chamar, pedir, ambiente, agora, resumo }) {
-  const { cobrancas } = await chamar('asaas_cobrancas_para_conferir', { p_ambiente: ambiente, p_limite: 50 })
-  for (const cobranca of cobrancas) {
-    try {
-      await conferirUma({ chamar, pedir, ambiente, cobranca, agora })
-      resumo.conferidas++
-    } catch (falha) {
-      if (falha instanceof ChaveRecusada) throw falha
-      resumo.falhas_na_conferencia++
+  for (let pagina = 0; pagina < paginasPorRodada; pagina++) {
+    const { cobrancas } = await chamar('asaas_cobrancas_para_conferir', { p_ambiente: ambiente, p_limite: cobrancasPorPagina })
+    for (const cobranca of cobrancas) {
+      try {
+        await conferirUma({ chamar, pedir, ambiente, cobranca, agora })
+        resumo.conferidas++
+      } catch (falha) {
+        if (falha instanceof ChaveRecusada) throw falha
+        resumo.falhas_na_conferencia++
+      }
     }
+    if (cobrancas.length < cobrancasPorPagina) return
   }
 }
 

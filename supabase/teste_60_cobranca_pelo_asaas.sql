@@ -352,15 +352,19 @@ select pg_temp.resultado('o service_role guarda a cobrança criada no Asaas', pg
 select pg_temp.confere('a cobrança ficou pendente, com Pix, boleto e linha digitável',
   exists (select 1 from privado.cobrancas_do_asaas where id = pg_temp.g('c1')::uuid and status = 'pendente'
     and asaas_id = 'pay_exemplo60c1' and pix_copia_e_cola is not null and boleto_url is not null and linha_digitavel is not null));
-select pg_temp.confere('a cobrança recém guardada não entra na conferência de hora em hora',
+select pg_temp.confere('a cobrança recém guardada não entra na conferência da mesma rodada',
   (pg_temp.rodar('service_role', null, $c$select public.asaas_cobrancas_para_conferir('sandbox', 50)$c$)
     #> '{resultado,cobrancas}') = '[]'::jsonb);
-update privado.cobrancas_do_asaas set conferida_em = now() - interval '7 hours' where id = pg_temp.g('c1')::uuid;
-select pg_temp.confere('conferida há mais de 6 horas, ela volta para a conferência com o id e o cliente do Asaas',
+update privado.cobrancas_do_asaas set conferida_em = now() - interval '20 minutes' where id = pg_temp.g('c1')::uuid;
+select pg_temp.confere('conferida há 20 minutos, ela ainda não volta (não confere duas vezes na mesma hora)',
+  (pg_temp.rodar('service_role', null, $c$select public.asaas_cobrancas_para_conferir('sandbox', 50)$c$)
+    #> '{resultado,cobrancas}') = '[]'::jsonb);
+update privado.cobrancas_do_asaas set conferida_em = now() - interval '61 minutes' where id = pg_temp.g('c1')::uuid;
+select pg_temp.confere('na rodada da hora seguinte ela volta para a conferência com o id e o cliente do Asaas',
   (pg_temp.rodar('service_role', null, $c$select public.asaas_cobrancas_para_conferir('sandbox', 50)$c$)
     #> '{resultado,cobrancas}') = jsonb_build_array(jsonb_build_object('cobranca', pg_temp.g('c1')::uuid,
       'asaas_id', 'pay_exemplo60c1', 'cliente', 'cus_exemplo60a', 'status', 'pendente')));
-select pg_temp.confere('e não volta de novo na rodada seguinte',
+select pg_temp.confere('e não volta de novo na mesma rodada',
   (pg_temp.rodar('service_role', null, $c$select public.asaas_cobrancas_para_conferir('sandbox', 50)$c$)
     #> '{resultado,cobrancas}') = '[]'::jsonb);
 select pg_temp.confere('a conferência da produção não traz cobranças do sandbox',
@@ -620,11 +624,31 @@ select pg_temp.confere('ficou pendente na mesma linha, com Pix, boleto e fatura,
     and c.vencimento_referente = (select x.vencimento_referente from privado.cobrancas_do_asaas x where x.id = pg_temp.g('b1')::uuid)) = 1);
 select pg_temp.confere('nenhuma cobrança do B foi mandada cancelar no Asaas',
   not exists (select 1 from privado.pendencias_do_asaas where asaas_id = 'pay_0_exemplo60b1'));
-select pg_temp.resultado('o pagamento com id de sublinhado chega pelo aviso e é aplicado',
+select pg_temp.guarde('b_vencimento', (select vencimento::text from privado.assinaturas where salao_id = pg_temp.g('b_salao')::uuid));
+update privado.cobrancas_do_asaas set conferida_em = now() - interval '61 minutes' where id = pg_temp.g('b1')::uuid;
+select pg_temp.confere('pago no Asaas sem nenhum aviso: a conferência da hora seguinte traz a cobrança',
+  (pg_temp.rodar('service_role', null, $c$select public.asaas_cobrancas_para_conferir('sandbox', 50)$c$)
+    #> '{resultado,cobrancas}') @> jsonb_build_array(jsonb_build_object('cobranca', pg_temp.g('b1')::uuid,
+      'asaas_id', 'pay_0_exemplo60b1', 'cliente', 'cus_0_exemplo-60b', 'status', 'pendente')));
+select pg_temp.resultado('a conferência manda o que o Asaas diz (RECEIVED) e o pagamento é aplicado',
+  format('select public.asaas_aplicar(null, %L, %L, %L::jsonb)', 'PAYMENT_CONFERIDO', 'sandbox',
+    jsonb_build_object('id', 'pay_0_exemplo60b1', 'status', 'RECEIVED',
+      'value', (select valor from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid),
+      'forma', 'pix', 'paymentDate', pg_temp.hoje(), 'customer', 'cus_0_exemplo-60b', 'deleted', false,
+      'externalReference', pg_temp.g('b1'))::text), 'aplicado');
+select pg_temp.confere('a cobrança do B ficou paga e o vencimento avançou, sem nenhum evento do webhook',
+  exists (select 1 from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid and status = 'paga' and aplicada)
+  and exists (select 1 from privado.pagamentos_da_assinatura where cobranca_id = pg_temp.g('b1')::uuid and origem = 'asaas'
+    and vencimento_anterior = pg_temp.g('b_vencimento')::date)
+  and (select vencimento from privado.assinaturas where salao_id = pg_temp.g('b_salao')::uuid) > pg_temp.g('b_vencimento')::date
+  and not exists (select 1 from privado.eventos_do_asaas where asaas_id = 'pay_0_exemplo60b1'));
+select pg_temp.confere('paga, ela sai da conferência',
+  not ((pg_temp.rodar('service_role', null, $c$select public.asaas_cobrancas_para_conferir('sandbox', 50)$c$) #> '{resultado,cobrancas}') @> jsonb_build_array(jsonb_build_object('cobranca', pg_temp.g('b1')::uuid))));
+select pg_temp.resultado('o aviso do webhook que chega depois não aplica de novo',
   pg_temp.evento('evt_60_b1', 'PAYMENT_RECEIVED', 'pay_0_exemplo60b1', 'RECEIVED',
-    (select valor from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid), 'pix', '', 'cus_0_exemplo-60b'), 'aplicado');
-select pg_temp.confere('a cobrança do B ficou paga',
-  exists (select 1 from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid and status = 'paga'));
+    (select valor from privado.cobrancas_do_asaas where id = pg_temp.g('b1')::uuid), 'pix', '', 'cus_0_exemplo-60b'), 'repetido');
+select pg_temp.confere('um pagamento só para a cobrança do B',
+  (select count(*) from privado.pagamentos_da_assinatura where cobranca_id = pg_temp.g('b1')::uuid) = 1);
 with nova as (
   insert into privado.cobrancas_do_asaas (salao_id, ambiente, vencimento_referente, periodo, plano, valor, vence_em, status, falhas)
   select salao_id, ambiente, vencimento_referente - 30, periodo, plano, valor, vence_em - 30, 'falhou', 1

@@ -715,8 +715,7 @@ begin
     select c.id from privado.cobrancas_do_asaas c
     where c.ambiente = p_ambiente and c.asaas_id is not null
       and c.status in ('pendente', 'vencida', 'cancelando')
-      and (c.conferida_em is null or c.conferida_em < now() - interval '6 hours'
-        or (c.pix_vence_em is not null and c.pix_vence_em < now() + interval '1 day'))
+      and (c.conferida_em is null or c.conferida_em < now() - interval '30 minutes')
     order by c.conferida_em nulls first, c.criada_em
     limit greatest(least(coalesce(p_limite, 50), 100), 1)
     for update skip locked
