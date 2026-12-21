@@ -74,7 +74,7 @@ create function pg_temp.comandos_de_admin() returns table (funcao text, comando 
 language sql as $$
   select * from (values
     ('admin_saloes', $c$select public.admin_saloes()$c$),
-    ('admin_registrar_pagamento', format($c$select public.admin_registrar_pagamento(%L, 29.90, current_date, 'pix')$c$, pg_temp.salao('exemplo-a54-teste'))),
+    ('admin_registrar_pagamento', format($c$select public.admin_registrar_pagamento(%L, 29.90, %L, 'pix')$c$, pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste'))),
     ('admin_mudar_preco', format($c$select public.admin_mudar_preco(%L, 10)$c$, pg_temp.salao('exemplo-a54-teste'))),
     ('admin_isentar', format($c$select public.admin_isentar(%L, true)$c$, pg_temp.salao('exemplo-a54-teste'))),
     ('admin_estender_teste', format($c$select public.admin_estender_teste(%L, 10)$c$, pg_temp.salao('exemplo-a54-teste'))),
@@ -474,18 +474,18 @@ select pg_temp.confere('anual soma 12 meses, e 29/02 vira 28/02', privado.proxim
 select pg_temp.confere('--- PAGAMENTO', true);
 
 select pg_temp.recusa('valor inválido é recusado', 'authenticated', pg_temp.conta('admin'),
-  format($c$select public.admin_registrar_pagamento(%L, 0, current_date, 'pix')$c$, pg_temp.salao('exemplo-a54-teste')), 'valor_invalido');
+  format($c$select public.admin_registrar_pagamento(%L, 0, %L, 'pix')$c$, pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste')), 'valor_invalido');
 select pg_temp.recusa('data no futuro é recusada', 'authenticated', pg_temp.conta('admin'),
-  format($c$select public.admin_registrar_pagamento(%L, 69.90, current_date + 2, 'pix')$c$, pg_temp.salao('exemplo-a54-teste')), 'data_invalida');
+  format($c$select public.admin_registrar_pagamento(%L, 69.90, %L, 'pix')$c$, pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste') + 2), 'data_invalida');
 select pg_temp.recusa('forma desconhecida é recusada', 'authenticated', pg_temp.conta('admin'),
-  format($c$select public.admin_registrar_pagamento(%L, 69.90, current_date, 'cheque')$c$, pg_temp.salao('exemplo-a54-teste')), 'forma_invalida');
+  format($c$select public.admin_registrar_pagamento(%L, 69.90, %L, 'cheque')$c$, pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste')), 'forma_invalida');
 select pg_temp.recusa('salão isento não recebe pagamento', 'authenticated', pg_temp.conta('admin'),
-  format($c$select public.admin_registrar_pagamento(%L, 10, current_date, 'pix')$c$, pg_temp.salao('exemplo-b54-teste')), 'salao_isento');
+  format($c$select public.admin_registrar_pagamento(%L, 10, %L, 'pix')$c$, pg_temp.salao('exemplo-b54-teste'), pg_temp.hoje('exemplo-b54-teste')), 'salao_isento');
 
 create temp table antes_do_pagamento as select to_jsonb(a) as assinatura from pg_temp.assinatura('exemplo-a54-teste') a;
 select pg_temp.igual('o pagamento avança o vencimento um mês e deixa a assinatura ativa', 'authenticated', pg_temp.conta('admin'),
   format($c$select jsonb_build_object('status', s -> 'status', 'vencimento', s -> 'vencimento', 'plano', s -> 'plano', 'preco', s -> 'preco')
-    from public.admin_registrar_pagamento(%L, 69.90, current_date, 'pix') s$c$, pg_temp.salao('exemplo-a54-teste')),
+    from public.admin_registrar_pagamento(%L, 69.90, %L, 'pix') s$c$, pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste')),
   jsonb_build_object('status', 'ativa', 'plano', 'salao_plus', 'preco', 69.90,
     'vencimento', privado.proximo_vencimento(pg_temp.hoje('exemplo-a54-teste') + 10, 'mensal',
       (select dia_do_vencimento from pg_temp.assinatura('exemplo-a54-teste')))));
@@ -499,7 +499,7 @@ select pg_temp.confere('o pagamento entra no registro com antes e depois',
     and r.conta = 'a5400000-0000-4000-8000-000000000004' and r.salao_id = pg_temp.salao('exemplo-a54-teste')
     and r.antes ->> 'status' = 'teste' and r.depois ->> 'status' = 'ativa' and (r.depois -> 'pagamento' ->> 'valor')::numeric = 69.90));
 select pg_temp.recusa('outro pagamento logo em seguida é recusado', 'authenticated', pg_temp.conta('admin'),
-  format($c$select public.admin_registrar_pagamento(%L, 69.90, current_date, 'pix')$c$, pg_temp.salao('exemplo-a54-teste')), 'pagamento_repetido');
+  format($c$select public.admin_registrar_pagamento(%L, 69.90, %L, 'pix')$c$, pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste')), 'pagamento_repetido');
 select pg_temp.recusa('estender o teste de quem já pagou é recusado', 'authenticated', pg_temp.conta('admin'),
   format($c$select public.admin_estender_teste(%L, 5)$c$, pg_temp.salao('exemplo-a54-teste')), 'fora_do_teste');
 
@@ -527,8 +527,8 @@ select pg_temp.igual('o pagamento cancelado não aparece como último pagamento 
     where s ->> 'salao_id' = %L$c$, pg_temp.salao('exemplo-a54-teste')), 'null');
 
 select pg_temp.igual('depois de cancelar dá para registrar o pagamento certo', 'authenticated', pg_temp.conta('admin'),
-  format($c$select public.admin_registrar_pagamento(%L, 69.90, current_date - 1, 'transferencia') -> 'status'$c$,
-    pg_temp.salao('exemplo-a54-teste')), '"ativa"');
+  format($c$select public.admin_registrar_pagamento(%L, 69.90, %L, 'transferencia') -> 'status'$c$,
+    pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste') - 1), '"ativa"');
 select pg_temp.igual('o último pagamento da lista é o novo, não o cancelado', 'authenticated', pg_temp.conta('admin'),
   format($c$select s -> 'ultimo_pagamento' -> 'forma' from jsonb_array_elements(public.admin_saloes() -> 'saloes') s
     where s ->> 'salao_id' = %L$c$, pg_temp.salao('exemplo-a54-teste')), '"transferencia"');
@@ -540,7 +540,7 @@ select pg_temp.recusa('cancelar depois de 24 horas é recusado', 'authenticated'
 update privado.pagamentos_da_assinatura set registrado_em = now() - interval '3 minutes'
 where salao_id = pg_temp.salao('exemplo-a54-teste') and cancelado_em is null;
 select pg_temp.igual('um segundo pagamento avança mais um mês', 'authenticated', pg_temp.conta('admin'),
-  format($c$select public.admin_registrar_pagamento(%L, 69.90, current_date, 'pix') -> 'vencimento'$c$, pg_temp.salao('exemplo-a54-teste')),
+  format($c$select public.admin_registrar_pagamento(%L, 69.90, %L, 'pix') -> 'vencimento'$c$, pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste')),
   to_jsonb(privado.proximo_vencimento(privado.proximo_vencimento(pg_temp.hoje('exemplo-a54-teste') + 10, 'mensal',
     (select dia_do_vencimento from pg_temp.assinatura('exemplo-a54-teste'))), 'mensal',
     (select dia_do_vencimento from pg_temp.assinatura('exemplo-a54-teste')))));
@@ -571,7 +571,7 @@ update privado.pagamentos_da_assinatura set registrado_em = now() - interval '3 
 where salao_id = pg_temp.salao('exemplo-a54-teste');
 select pg_temp.confere('o pagamento seguinte avança 12 meses',
   (select (pg_temp.rodar('authenticated', pg_temp.conta('admin'),
-     format($c$select public.admin_registrar_pagamento(%L, 200, current_date, 'pix') -> 'vencimento'$c$, pg_temp.salao('exemplo-a54-teste')))
+     format($c$select public.admin_registrar_pagamento(%L, 200, %L, 'pix') -> 'vencimento'$c$, pg_temp.salao('exemplo-a54-teste'), pg_temp.hoje('exemplo-a54-teste')))
      -> 'resultado' #>> '{}')::date = privado.proximo_vencimento(a.vencimento, 'anual', a.dia_do_vencimento)
    from pg_temp.assinatura('exemplo-a54-teste') a));
 select pg_temp.recusa('trocar para o mesmo período é recusado', 'authenticated', pg_temp.conta('admin'),
@@ -581,8 +581,8 @@ select pg_temp.recusa('tirar a isenção sem vencimento é recusado', 'authentic
   format($c$select public.admin_isentar(%L, false)$c$, pg_temp.salao('exemplo-b54-teste')), 'vencimento_invalido');
 select pg_temp.igual('tirar a isenção com vencimento deixa a assinatura ativa', 'authenticated', pg_temp.conta('admin'),
   format($c$select jsonb_build_object('status', s -> 'status', 'vencimento', s -> 'vencimento')
-    from public.admin_isentar(%L, false, current_date + 20) s$c$, pg_temp.salao('exemplo-b54-teste')),
-  jsonb_build_object('status', 'ativa', 'vencimento', current_date + 20));
+    from public.admin_isentar(%L, false, %L) s$c$, pg_temp.salao('exemplo-b54-teste'), pg_temp.hoje('exemplo-b54-teste') + 20),
+  jsonb_build_object('status', 'ativa', 'vencimento', pg_temp.hoje('exemplo-b54-teste') + 20));
 select pg_temp.igual('isentar de novo', 'authenticated', pg_temp.conta('admin'),
   format($c$select public.admin_isentar(%L, true) -> 'status'$c$, pg_temp.salao('exemplo-b54-teste')), '"isenta"');
 select pg_temp.recusa('isentar quem já é isento é recusado', 'authenticated', pg_temp.conta('admin'),
