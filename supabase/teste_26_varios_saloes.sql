@@ -857,7 +857,7 @@ insert into pg_temp.ataques values
   ('gerar_link_do_horario', 'equipe', 'recusa', $c$select to_jsonb(public.gerar_link_do_horario({ag}))$c$),
   ('situacao_do_link', 'equipe', 'sem_dados', $c$select public.situacao_do_link({ag})$c$),
   ('minha_cobranca', 'equipe', 'sem_dados', $c$select to_jsonb(public.minha_cobranca()::text)$c$),
-  ('salvar_dados_de_cobranca', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_dados_de_cobranca('00000000191', 'Invasor Exemplo')::text)$c$),
+  ('salvar_dados_de_cobranca', 'equipe', 'sem_dados', $c$select to_jsonb(public.salvar_dados_de_cobranca('00000000191', 'Invasor Exemplo')::text)$c$),
   ('admin_avisos_do_asaas', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_avisos_do_asaas()::text)$c$),
   ('admin_resolver_aviso_do_asaas', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_resolver_aviso_do_asaas(1)::text)$c$),
   ('admin_registrar_pagamento', 'equipe', 'sem_dados', $c$select to_jsonb(public.admin_registrar_pagamento('{salao}', 10, current_date, 'pix')::text)$c$),
@@ -1100,6 +1100,101 @@ select pg_temp.confere('lembretes_para_enviar diz o salão',
 select pg_temp.confere('esperas_para_avisar diz o salão',
   (pg_temp.rodar('service_role', null, 'select public.esperas_para_avisar()') -> 'resultado')
     @> '[{"endpoint": "https://fcm.googleapis.com/fcm/send/espera-bexemplo", "salao": "Salão Bexemplo", "slug": "exemplo-b-teste"}]');
+
+
+select pg_temp.confere('--- DADOS DE COBRANÇA: CADA DONO SÓ NO PRÓPRIO SALÃO', true);
+
+create function pg_temp.cobranca_do_salao(p_salao uuid) returns text
+language sql as $$
+  select coalesce((select md5(to_jsonb(d)::text) from privado.dados_de_cobranca d where d.salao_id = p_salao), 'sem dados')
+    || '|' || (select count(*) from privado.cobrancas_do_asaas c where c.salao_id = p_salao and c.status <> 'cancelada')
+$$;
+
+create function pg_temp.isento(p_salao uuid) returns boolean
+language sql as $$
+  select coalesce((select a.status = 'isenta' from privado.assinaturas a where a.salao_id = p_salao), false)
+$$;
+
+create function pg_temp.salvar_cobranca(p_documento text, p_nome text) returns text
+language sql as $$
+  select format('select public.salvar_dados_de_cobranca(%L, %L)', p_documento, p_nome)
+$$;
+
+create function pg_temp.dono_salva_no_proprio(p_dono text, p_usuario uuid, p_salao uuid, p_outro uuid, p_documento text, p_nome text) returns void
+language plpgsql as $$
+declare
+  v_outro_antes text := pg_temp.cobranca_do_salao(p_outro);
+  v_proprio_antes text := pg_temp.cobranca_do_salao(p_salao);
+  r jsonb := pg_temp.rodar('authenticated', p_usuario, pg_temp.salvar_cobranca(p_documento, p_nome));
+begin
+  if pg_temp.isento(p_salao) then
+    perform pg_temp.confere('cobrança ligada: o dono ' || p_dono || ', com o salão isento, é recusado e nada muda',
+      not (r ->> 'ok')::boolean and r ->> 'erro' like '%salao_isento%' and pg_temp.cobranca_do_salao(p_salao) = v_proprio_antes,
+      coalesce(r ->> 'erro', 'foi aceito'));
+  else
+    perform pg_temp.confere('cobrança ligada: o dono ' || p_dono || ' grava os dados no próprio salão',
+      (r ->> 'ok')::boolean
+      and exists (select 1 from privado.dados_de_cobranca d where d.salao_id = p_salao and d.nome = p_nome
+        and d.documento = p_documento and d.informado_por = p_usuario),
+      coalesce(r ->> 'erro', (r -> 'resultado')::text));
+    perform pg_temp.confere('cobrança ligada: a resposta ao dono ' || p_dono || ' traz só os dados do próprio salão',
+      (r -> 'resultado' -> 'dados' ->> 'nome') = p_nome,
+      (r -> 'resultado')::text);
+  end if;
+  perform pg_temp.confere('cobrança ligada: o dono ' || p_dono || ' não mexe nos dados de cobrança do outro salão',
+    pg_temp.cobranca_do_salao(p_outro) = v_outro_antes);
+  perform pg_temp.confere('cobrança ligada: os dados que o dono ' || p_dono || ' mandou não foram para outro salão',
+    not exists (select 1 from privado.dados_de_cobranca d where d.nome = p_nome and d.salao_id <> p_salao));
+end;
+$$;
+
+select pg_temp.confere('salvar_dados_de_cobranca e minha_cobranca não recebem id de salão',
+  (select bool_and(p.pronargs = case p.proname when 'salvar_dados_de_cobranca' then 2 else 0 end
+     and not ('uuid'::regtype = any (p.proargtypes::oid[])) and not ('bigint'::regtype = any (p.proargtypes::oid[])))
+     and count(*) = 2
+   from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('salvar_dados_de_cobranca', 'minha_cobranca')));
+
+update privado.cobranca_pelo_asaas set ligada = false;
+select pg_temp.guarde('cobranca_a', pg_temp.cobranca_do_salao('00000000-0000-4000-8000-000000000001'));
+select pg_temp.guarde('cobranca_b', pg_temp.cobranca_do_salao(pg_temp.salao_b()));
+select pg_temp.recusa('cobrança desligada: o dono ' || d.nome || ' não grava dados de cobrança', 'authenticated', d.usuario,
+  pg_temp.salvar_cobranca('00000000272', 'Cobrança Desligada Exemplo'), 'cobranca_desligada')
+from (values ('A', 'c6000000-0000-4000-8000-000000000001'::uuid), ('B', 'c6000000-0000-4000-8000-000000000011'::uuid)) d(nome, usuario);
+select pg_temp.confere('cobrança desligada: os dados de cobrança dos dois salões ficaram iguais',
+  pg_temp.cobranca_do_salao('00000000-0000-4000-8000-000000000001') = pg_temp.id('cobranca_a')
+  and pg_temp.cobranca_do_salao(pg_temp.salao_b()) = pg_temp.id('cobranca_b')
+  and not exists (select 1 from privado.dados_de_cobranca where nome = 'Cobrança Desligada Exemplo'));
+
+update privado.cobranca_pelo_asaas set ligada = true;
+select pg_temp.dono_salva_no_proprio('B', 'c6000000-0000-4000-8000-000000000011', pg_temp.salao_b(),
+  '00000000-0000-4000-8000-000000000001', '00000000353', 'Cobrança Bexemplo');
+select pg_temp.dono_salva_no_proprio('A', 'c6000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001',
+  pg_temp.salao_b(), '00000000272', 'Cobrança Aexemplo');
+select pg_temp.confere('cobrança ligada: o dono A não lê os dados de cobrança do salão B',
+  not ((pg_temp.rodar('authenticated', 'c6000000-0000-4000-8000-000000000001', 'select public.minha_cobranca()') -> 'resultado')::text ~* 'bexemplo|\*\*\*\.000\.003'),
+  (pg_temp.rodar('authenticated', 'c6000000-0000-4000-8000-000000000001', 'select public.minha_cobranca()') -> 'resultado')::text);
+select pg_temp.confere('cobrança ligada: o dono B não lê os dados de cobrança do salão A',
+  not ((pg_temp.rodar('authenticated', 'c6000000-0000-4000-8000-000000000011', 'select public.minha_cobranca()') -> 'resultado')::text ~* 'aexemplo|\*\*\*\.000\.002'),
+  (pg_temp.rodar('authenticated', 'c6000000-0000-4000-8000-000000000011', 'select public.minha_cobranca()') -> 'resultado')::text);
+select pg_temp.guarde('cobranca_a', pg_temp.cobranca_do_salao('00000000-0000-4000-8000-000000000001'));
+select pg_temp.guarde('cobranca_b', pg_temp.cobranca_do_salao(pg_temp.salao_b()));
+select pg_temp.recusa('cobrança ligada: ' || q.nome || ' não grava dados de cobrança', q.papel, q.usuario,
+  pg_temp.salvar_cobranca('00000000191', 'Cobrança Invasora Exemplo'), q.erro)
+from (values
+  ('a profissional A', 'authenticated', 'c6000000-0000-4000-8000-000000000002'::uuid, 'sem_permissao'),
+  ('a profissional B', 'authenticated', 'c6000000-0000-4000-8000-000000000012'::uuid, 'sem_permissao'),
+  ('a conta de cliente', 'authenticated', 'c6000000-0000-4000-8000-000000000031'::uuid, 'sem_permissao'),
+  ('o visitante', 'anon', null::uuid, 'permission denied')) q(nome, papel, usuario, erro);
+select pg_temp.recusa('cobrança ligada: ' || q.nome || ' não lê dados de cobrança', q.papel, q.usuario,
+  'select public.minha_cobranca()', q.erro)
+from (values
+  ('a profissional A', 'authenticated', 'c6000000-0000-4000-8000-000000000002'::uuid, 'sem_permissao'),
+  ('a conta de cliente', 'authenticated', 'c6000000-0000-4000-8000-000000000031'::uuid, 'sem_permissao'),
+  ('o visitante', 'anon', null::uuid, 'permission denied')) q(nome, papel, usuario, erro);
+select pg_temp.confere('cobrança ligada: depois das recusas os dados de cobrança dos dois salões ficaram iguais',
+  pg_temp.cobranca_do_salao('00000000-0000-4000-8000-000000000001') = pg_temp.id('cobranca_a')
+  and pg_temp.cobranca_do_salao(pg_temp.salao_b()) = pg_temp.id('cobranca_b')
+  and not exists (select 1 from privado.dados_de_cobranca where nome = 'Cobrança Invasora Exemplo'));
 
 
 select resultado from (
