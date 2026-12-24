@@ -707,6 +707,45 @@ export async function registrarAtendimento({
   return { id: resultado.dados }
 }
 
+export async function buscarFechamento(id) {
+  const lista = await ler((c) =>
+    c.from('bloqueios').select('id, profissional_id, inicio, fim, motivo, motivo_para_cliente').eq('id', id),
+  )
+  return lista[0] || null
+}
+
+export async function registrarNoFechado({
+  bloqueioId,
+  clienteId,
+  nome,
+  telefone,
+  inicio,
+  itens,
+  duracaoMin,
+  observacoes,
+  status,
+  valor,
+  forma,
+}) {
+  const resultado = await executar((c) =>
+    c.rpc('salao_registrar_no_fechado', {
+      p_bloqueio_id: bloqueioId,
+      p_itens: itens.map((item) => ({ servico_id: item.servico_id, variacao_id: item.variacao_id })),
+      p_inicio: inicio,
+      p_cliente_id: clienteId || null,
+      p_nome: clienteId ? null : nome,
+      p_telefone: clienteId ? null : apenasDigitosDoCelular(telefone) || null,
+      p_observacoes: observacoes || null,
+      p_duracao_min: itens.length === 0 ? duracaoMin : null,
+      p_status: status,
+      p_valor: status === 'concluido' ? Number(valor) : null,
+      p_forma_recebida: status === 'concluido' ? forma : null,
+    }),
+  )
+  if (resultado.erro) return { erro: resultado.erro }
+  return { id: resultado.dados }
+}
+
 function servicoDoSalao(catalogo, servico, usados) {
   const ligacoes = catalogo.ligacoes.filter((ligacao) => ligacao.servico_id === servico.id)
   const ativos = catalogo.profissionais.filter((profissional) => profissional.ativo).map((profissional) => profissional.id)

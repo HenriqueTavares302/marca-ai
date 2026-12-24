@@ -788,7 +788,8 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'admin_estender_teste', 'admin_mudar_periodo', 'admin_pagamentos', 'admin_cancelar_pagamento', 'app_do_salao',
          'situacao_do_painel', 'agenda_do_painel_bloqueado', 'cancelar_assinatura', 'reativar_assinatura', 'exportar_dados_do_salao', 'admin_ligar_bloqueio',
          'pedir_exclusao_do_salao', 'desistir_da_exclusao', 'salvar_foto_da_capa', 'informar_forma_recebida',
-         'gerar_link_do_horario', 'situacao_do_link', 'minha_cobranca', 'salvar_dados_de_cobranca', 'admin_avisos_do_asaas', 'admin_resolver_aviso_do_asaas')
+         'gerar_link_do_horario', 'situacao_do_link', 'minha_cobranca', 'salvar_dados_de_cobranca', 'admin_avisos_do_asaas', 'admin_resolver_aviso_do_asaas',
+         'salao_registrar_no_fechado')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',

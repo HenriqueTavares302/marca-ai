@@ -33,6 +33,7 @@ export const codigosDoBanco = [
   'ficha_vazia',
   'filtro_invalido',
   'fora_do_expediente',
+  'fora_do_fechamento',
   'fora_do_prazo',
   'forma_invalida',
   'forma_de_pagamento_invalida',

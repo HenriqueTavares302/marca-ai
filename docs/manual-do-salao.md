@@ -38,7 +38,8 @@ Para segurar um período sem agendar ninguém (uma reunião, um encaixe combinad
 - Em **Todos**, o dono escolhe **De quem** fechar.
 - Se já houver cliente marcado no período, o app não fecha: **Já tem clientes marcados nesse período: 14:00 e 15:30. Remarque ou cancele antes de fechar.** O mesmo vale para **Folgas e bloqueios**, que lista no máximo 5 dias e horários e depois "e mais X".
 - Para o cliente, o período fechado aparece só como horários ocupados: sem aviso, sem motivo, e o dia todo fechado assim aparece como **Lotado**, nunca como **Fechado**.
-- Tocar na linha **Fechado pela agenda** mostra o período e **Abrir de novo** (o dono, ou o próprio profissional). Depois da confirmação, os horários voltam a ficar livres para os clientes. Os bloqueios de **Folgas e bloqueios** também aparecem na Agenda e podem ser abertos de novo do mesmo jeito.
+- Tocar na linha **Fechado pela agenda** mostra o período e **Abrir de novo** (o dono, ou o próprio profissional). Depois da confirmação, os horários que ainda não passaram voltam a ficar livres para os clientes. Um fechamento que já passou pode ser aberto de novo até 30 dias depois; horário que já passou nunca fica livre para os clientes.
+- No fechamento que já passou (ou já começou), **Registrar atendimento aqui** abre o Novo agendamento com o profissional e o horário do fechamento. Escolha o cliente, os serviços e o início, e registre como concluído ou como faltou. O fechamento sai só do pedaço do atendimento; o resto continua fechado. Se o serviço passar do fim do fechamento, a tela avisa até que horas vai: esse pedaço precisa estar livre, sem outro atendimento ou bloqueio. Vale até 30 dias para trás. Os bloqueios de **Folgas e bloqueios** também aparecem na Agenda e podem ser abertos de novo do mesmo jeito.
 
 ## Abrir horário
 

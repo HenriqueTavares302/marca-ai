@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarDays, Check, CircleCheck, Clock, History, Plus, Search, Store, UserRound } from 'lucide-react'
+import { CalendarDays, Check, CircleCheck, Clock, History, Lock, Plus, Search, Store, UserRound } from 'lucide-react'
 import Botao from '../../components/Botao.jsx'
 import CalendarioDoMes from '../../components/CalendarioDoMes.jsx'
 import CampoTexto from '../../components/CampoTexto.jsx'
@@ -19,6 +19,7 @@ import PrecoDoServico from '../../components/PrecoDoServico.jsx'
 import PreviaDasDatas from '../../components/PreviaDasDatas.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
 import {
+  buscarFechamento,
   buscarSalao,
   criarAgendamento,
   criarAgendamentoRepetido,
@@ -34,6 +35,7 @@ import {
   listarSituacaoDosDiasDoSalao,
   previaDaRepeticao,
   registrarAtendimento,
+  registrarNoFechado,
   verificarEncaixe,
 } from '../../data/consultas.js'
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
@@ -61,6 +63,7 @@ import {
   primeiroDiaParaRegistrar,
   quantidadeDeDiasDaFaixa,
 } from '../../utils/calendarioDoMes.js'
+import { avisoDePassarDoFechamento, ehFechamentoDaAgenda, horariosDoFechamento, textoDoFechamento } from '../../utils/fechamentoQuePassou.js'
 import { formatarDataCurta, formatarDuracao, formatarPreco, linkDoWhatsapp } from '../../utils/formatos.js'
 import { hojeEmSaoPaulo, instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
 import { formatarMinutos, minutosDaHora } from '../../utils/horariosLivres.js'
@@ -107,6 +110,9 @@ function mensagemDoErroAoSalvar(erro) {
   if (erro === 'ja_passou') return 'Esse horário já passou. Escolha outro.'
   if (erro === 'nao_passou') return 'Esse horário ainda não passou. Escolha de novo.'
   if (erro === 'muito_antigo') return 'Só dá para registrar atendimentos de até 30 dias atrás.'
+  if (erro === 'fora_do_fechamento' || erro === 'nao_encontrado') {
+    return 'Esse horário fechado mudou. Volte à Agenda e confira.'
+  }
   if (erro === 'recebimento_invalido' || erro === 'status_invalido') return 'Confira o valor cobrado e a forma recebida.'
   if (erro === 'nome_invalido') return 'Confira o nome do cliente.'
   if (erro === 'telefone_invalido') return 'Confira o celular do cliente.'
@@ -137,6 +143,7 @@ function lerParametros(params, hoje, idLogado) {
   const hora = params.get('hora')
   const profissional = Number(params.get('profissional'))
   const clienteId = Number(params.get('cliente'))
+  const fechamento = Number(params.get('fechamento'))
   const dataValida =
     /^\d{4}-\d{2}-\d{2}$/.test(data || '') && data >= primeiroDiaParaRegistrar(hoje) && data <= limiteDoBalcao(hoje)
   const horaValida = /^\d{2}:\d{2}$/.test(hora || '') && minutosDaHora(hora) < 24 * 60
@@ -147,6 +154,7 @@ function lerParametros(params, hoje, idLogado) {
     profissionalId: papelLogado() === 'dono' && Number.isInteger(profissional) && profissional > 0 ? profissional : idLogado,
     clienteId: Number.isInteger(clienteId) && clienteId > 0 ? clienteId : null,
     encaixe: dataValida && params.get('encaixe') === '1',
+    fechamento: dataValida && horaValida && Number.isInteger(fechamento) && fechamento > 0 ? fechamento : null,
   }
 }
 
@@ -241,6 +249,8 @@ function NovoAgendamento() {
   const [inicial] = useState(() => lerParametros(params, hoje, idLogado))
 
   const [base, setBase] = useState(null)
+  const [fechamento, setFechamento] = useState(inicial.fechamento ? undefined : null)
+  const [fechamentoSumiu, setFechamentoSumiu] = useState(false)
   const [busca, setBusca] = useState('')
   const [cliente, setCliente] = useState(null)
   const [novoCelular, setNovoCelular] = useState('')
@@ -266,10 +276,10 @@ function NovoAgendamento() {
   const [horario, setHorario] = useState(
     inicial.minutos === null || encaixeDoEndereco
       ? null
-      : { data: inicial.data, minutos: inicial.minutos, origem: inicial.passou ? 'passado' : 'lista' },
+      : { data: inicial.data, minutos: inicial.minutos, origem: inicial.fechamento ? 'fechamento' : inicial.passou ? 'passado' : 'lista' },
   )
   const [horariosPassados, setHorariosPassados] = useState(null)
-  const [verPassados, setVerPassados] = useState(inicial.passou && !encaixeDoEndereco)
+  const [verPassados, setVerPassados] = useState(inicial.passou && !encaixeDoEndereco && !inicial.fechamento)
   const [registrando, setRegistrando] = useState(null)
   const [agora, setAgora] = useState(Date.now)
   const [mostrarEncaixe, setMostrarEncaixe] = useState(inicial.encaixe)
@@ -294,18 +304,28 @@ function NovoAgendamento() {
 
   useEffect(() => {
     async function carregar() {
-      const [clientes, servicos, profissionais, salao] = await Promise.all([
+      const [clientes, servicos, profissionais, salao, doEndereco] = await Promise.all([
         listarClientes(),
         listarServicosComVariacoes(),
         listarProfissionaisComServicos(),
         buscarSalao(),
+        inicial.fechamento ? buscarFechamento(inicial.fechamento) : null,
       ])
+      if (inicial.fechamento) {
+        const valido = ehFechamentoDaAgenda(doEndereco) && (papelLogado() === 'dono' || doEndereco.profissional_id === idLogado)
+        setFechamento(valido ? doEndereco : null)
+        if (valido) setProfissionalId(doEndereco.profissional_id)
+        else {
+          setFechamentoSumiu(true)
+          setHorario(null)
+        }
+      }
       setBase({ clientes, servicos, profissionais, salao })
       const daRota = clientes.find((item) => item.id === inicial.clienteId)
       if (daRota) setCliente({ id: daRota.id, nome: daRota.nome, telefone: daRota.telefone })
     }
     carregar().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
-  }, [inicial.clienteId])
+  }, [inicial.clienteId, inicial.fechamento, idLogado])
 
   useEffect(() => {
     async function carregarDias() {
@@ -334,6 +354,9 @@ function NovoAgendamento() {
   const duracao = semServico ? duracaoSemServico || intervaloDoSalao : resumo.duracaoTotal
   const opcoesDeDuracao = [...new Set([intervaloDoSalao, 60, 90, 120])].sort((a, b) => a - b)
   const podeVerHorarios = Boolean(profissional)
+  const modoFechamento = Boolean(fechamento)
+  const horariosNoFechamento = modoFechamento ? horariosDoFechamento(fechamento, agora, hoje, intervaloDoSalao) : []
+  const diasNoFechamento = [...new Set(horariosNoFechamento.map((item) => item.data))]
 
   useEffect(() => {
     if (!podeVerHorarios) return
@@ -361,7 +384,7 @@ function NovoAgendamento() {
     }
   }, [podeVerHorarios, data, hoje, profissionalId, duracao, chaveDosServicos, chaveDosItens])
 
-  const precisaDosPassados = podeVerHorarios && (data < hoje || (data === hoje && verPassados))
+  const precisaDosPassados = podeVerHorarios && !modoFechamento && (data < hoje || (data === hoje && verPassados))
 
   useEffect(() => {
     if (!precisaDosPassados) return
@@ -430,7 +453,15 @@ function NovoAgendamento() {
       horario.data === data &&
       (horariosPassados === null || horariosPassados.some((livre) => livre.minutos === horario.minutos)),
   )
-  const horarioValido = podeVerHorarios && (horarioNaLista || horarioNoPassado || encaixeValido)
+  const horarioNoFechamento = Boolean(
+    horario &&
+      horario.origem === 'fechamento' &&
+      horariosNoFechamento.some((item) => item.data === horario.data && item.minutos === horario.minutos),
+  )
+  const horarioValido = podeVerHorarios && (horarioNaLista || horarioNoPassado || encaixeValido || horarioNoFechamento)
+  const passaDoFechamento = horarioNoFechamento
+    ? avisoDePassarDoFechamento(fechamento, instanteEmSaoPaulo(horario.data, horario.minutos), duracao)
+    : ''
   const noPassado = horarioValido && instanteEmSaoPaulo(data, horario.minutos) <= agora
   const modoPassado = noPassado || data < hoje
   const itensDoRegistro = resumo.itens.map((item) => ({
@@ -564,7 +595,7 @@ function NovoAgendamento() {
           ? 'Confira o celular ou deixe em branco.'
           : '',
     profissional: profissional ? '' : 'Escolha um profissional que faça todos os serviços.',
-    horario: horarioValido ? '' : 'Escolha um horário livre ou confira um encaixe.',
+    horario: horarioValido ? '' : modoFechamento ? 'Escolha o início do atendimento.' : 'Escolha um horário livre ou confira um encaixe.',
     repeticao: modoPassado ? '' : errosDaRepeticao(repeticao, hoje, data),
   }
 
@@ -712,7 +743,9 @@ function NovoAgendamento() {
   async function registrar(quem, registro) {
     enviando.current = true
     setSalvando(true)
-    const resultado = await registrarAtendimento({
+    const registrarComo = horario.origem === 'fechamento' && fechamento ? registrarNoFechado : registrarAtendimento
+    const resultado = await registrarComo({
+      bloqueioId: fechamento ? fechamento.id : null,
       clienteId: quem.id || null,
       nome: quem.id ? quem.nome : nomeNovo,
       telefone: quem.id ? null : novoCelular,
@@ -883,7 +916,12 @@ function NovoAgendamento() {
       </Secao>
 
       <Secao id="secao-profissional" numero="3" titulo="Profissional" erro={mostrarErro('profissional')}>
-        {!mostrarEscolhaDeProfissional(papelLogado(), base.profissionais.length) ? (
+        {modoFechamento ? (
+          <p>
+            {profissionalAtual ? profissionalAtual.nome.split(' ')[0] + (profissionalAtual.id === idLogado ? ' (você)' : '') : 'Profissional'}
+            <span className="block text-texto-suave">Do horário fechado.</span>
+          </p>
+        ) : !mostrarEscolhaDeProfissional(papelLogado(), base.profissionais.length) ? (
           <p>{profissionalAtual ? profissionalAtual.nome.split(' ')[0] + ' (você)' : 'Você'}</p>
         ) : possiveis.length === 0 ? (
           <p>Nenhum profissional faz todos esses serviços juntos. Tire um dos serviços.</p>
@@ -897,167 +935,208 @@ function NovoAgendamento() {
             ))}
           </div>
         )}
-        {!profissional && profissionalAtual && possiveis.length > 0 && (
+        {!profissional && profissionalAtual && (possiveis.length > 0 || modoFechamento) && (
           <p className="text-texto-suave">
             {profissionalAtual.nome.split(' ')[0]} não faz{' '}
             {juntarComE(servicosQueFaltam(profissionalAtual, resumo.itens).map((servico) => servico.nome))}. Escolha
-            outro profissional.
+            {modoFechamento ? 'um serviço.' : 'outro profissional.'}
           </p>
         )}
       </Secao>
 
       <Secao id="secao-horario" numero="4" titulo="Dia e horário" erro={mostrarErro('horario')}>
-        {podeVerHorarios && (
-          <button
-            type="button"
-            onClick={() => setCalendarioAberto(true)}
-            aria-haspopup="dialog"
-            className="flex min-h-12 items-center gap-2 self-start px-1 font-semibold text-principal underline underline-offset-4"
-          >
-            <CalendarDays className="size-5" aria-hidden="true" />
-            Ver calendário
-          </button>
-        )}
-        <div className="-mx-4">
-          <FileiraRolavel rotulo="Dias" quantidade={dias.length}>
-            {dias.map((dia) => (
-              <DiaDaFaixa
-                key={dia}
-                data={dia}
-                hoje={hoje}
-                aberto={diasAbertos.includes(dia)}
-                fechadoTocavel
-                selecionado={dia === data}
-                aoEscolher={() => escolherDia(dia)}
-              />
-            ))}
-          </FileiraRolavel>
-        </div>
-
-        {!podeVerHorarios && (
-          <p className="text-texto-suave">Escolha o profissional para ver os horários livres.</p>
-        )}
-        {podeVerHorarios && horarios === null && <Esqueleto classes="h-32 w-full" />}
-        {podeVerHorarios && data >= hoje && horarios !== null && horarios.length === 0 && (
-          <p className="font-semibold">
-            {diasAbertos.includes(data)
-              ? 'Sem horários livres neste dia. Use um encaixe ou escolha outro dia.'
-              : 'Dia fechado. Para marcar mesmo assim, use Outro horário (encaixe).'}
-          </p>
-        )}
-        {podeVerHorarios && data >= hoje && horarios !== null && horarios.length > 0 && (
-          <GradeDeHorarios
-            horarios={horarios}
-            minutosEscolhidos={horarioNaLista ? horario.minutos : null}
-            aoEscolher={(livre) => {
-              conferirSozinho.current = false
-              setHorario({ data, minutos: livre.minutos, origem: 'lista' })
-              setEncaixe(null)
-              setHoraDoEncaixe('')
-            }}
-          />
-        )}
-        {podeVerHorarios &&
-          horarios !== null &&
-          horario &&
-          horario.origem === 'lista' &&
-          horario.data === data &&
-          !horarioNaLista && (
-            <MensagemErro
-              texto={'O horário ' + formatarMinutos(horario.minutos) + ' não está livre para esses serviços. Escolha outro.'}
-            />
-          )}
-
-        {podeVerHorarios && data === hoje && (
-          <button
-            type="button"
-            onClick={() => setVerPassados(!verPassados)}
-            aria-expanded={verPassados}
-            className="flex min-h-12 items-center gap-2 self-start px-1 font-semibold text-principal underline underline-offset-4"
-          >
-            <History className="size-5" aria-hidden="true" />
-            {verPassados ? 'Esconder os horários que já passaram' : 'Registrar um horário que já passou'}
-          </button>
-        )}
-        {podeVerHorarios && (data < hoje || verPassados) && (
+        {fechamentoSumiu && <MensagemErro texto="Esse horário fechado não está mais na agenda. Escolha outro horário." />}
+        {fechamento === undefined && <Esqueleto classes="h-32 w-full" />}
+        {modoFechamento && (
           <div className="flex flex-col gap-3">
-            <p className="text-texto-suave">
-              {data < hoje
-                ? 'Este dia já passou. Escolha o horário para registrar o atendimento.'
-                : 'Horários de hoje que já passaram, para registrar um atendimento.'}
+            <p className="flex items-start gap-2 font-semibold">
+              <Lock className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+              {textoDoFechamento(fechamento)}
             </p>
-            {horariosPassados === null && <Esqueleto classes="h-32 w-full" />}
-            {horariosPassados !== null && horariosPassados.length === 0 && (
-              <p className="font-semibold">Nenhum horário livre que já passou. Para registrar mesmo assim, use Outro horário (encaixe).</p>
+            <p className="text-texto-suave">
+              Escolha o início do atendimento. O fechamento sai só do pedaço do atendimento; o resto continua fechado.
+            </p>
+            {horariosNoFechamento.length === 0 && (
+              <p className="font-semibold">Esse horário fechado não tem mais horários para registrar.</p>
             )}
-            {horariosPassados !== null && horariosPassados.length > 0 && (
+            {diasNoFechamento.map((dia) => (
+              <div key={dia} className="flex flex-col gap-2">
+                {diasNoFechamento.length > 1 && <p className="font-semibold">{formatarDataCurta(dia)}</p>}
+                <GradeDeHorarios
+                  horarios={horariosNoFechamento
+                    .filter((item) => item.data === dia)
+                    .map((item) => ({ minutos: item.minutos, hora: formatarMinutos(item.minutos) }))}
+                  minutosEscolhidos={horarioNoFechamento && horario.data === dia ? horario.minutos : null}
+                  aoEscolher={(escolhido) => {
+                    setData(dia)
+                    setHorario({ data: dia, minutos: escolhido.minutos, origem: 'fechamento' })
+                  }}
+                />
+              </div>
+            ))}
+            {passaDoFechamento && (
+              <p role="status" className="flex items-start gap-2 font-semibold">
+                <Clock className="mt-0.5 size-5 shrink-0 text-principal" aria-hidden="true" />
+                {passaDoFechamento}
+              </p>
+            )}
+          </div>
+        )}
+        {fechamento === null && (
+          <>
+            {podeVerHorarios && (
+              <button
+                type="button"
+                onClick={() => setCalendarioAberto(true)}
+                aria-haspopup="dialog"
+                className="flex min-h-12 items-center gap-2 self-start px-1 font-semibold text-principal underline underline-offset-4"
+              >
+                <CalendarDays className="size-5" aria-hidden="true" />
+                Ver calendário
+              </button>
+            )}
+            <div className="-mx-4">
+              <FileiraRolavel rotulo="Dias" quantidade={dias.length}>
+                {dias.map((dia) => (
+                  <DiaDaFaixa
+                    key={dia}
+                    data={dia}
+                    hoje={hoje}
+                    aberto={diasAbertos.includes(dia)}
+                    fechadoTocavel
+                    selecionado={dia === data}
+                    aoEscolher={() => escolherDia(dia)}
+                  />
+                ))}
+              </FileiraRolavel>
+            </div>
+
+            {!podeVerHorarios && (
+              <p className="text-texto-suave">Escolha o profissional para ver os horários livres.</p>
+            )}
+            {podeVerHorarios && horarios === null && <Esqueleto classes="h-32 w-full" />}
+            {podeVerHorarios && data >= hoje && horarios !== null && horarios.length === 0 && (
+              <p className="font-semibold">
+                {diasAbertos.includes(data)
+                  ? 'Sem horários livres neste dia. Use um encaixe ou escolha outro dia.'
+                  : 'Dia fechado. Para marcar mesmo assim, use Outro horário (encaixe).'}
+              </p>
+            )}
+            {podeVerHorarios && data >= hoje && horarios !== null && horarios.length > 0 && (
               <GradeDeHorarios
-                horarios={horariosPassados}
-                minutosEscolhidos={horarioNoPassado ? horario.minutos : null}
+                horarios={horarios}
+                minutosEscolhidos={horarioNaLista ? horario.minutos : null}
                 aoEscolher={(livre) => {
                   conferirSozinho.current = false
-                  setHorario({ data, minutos: livre.minutos, origem: 'passado' })
+                  setHorario({ data, minutos: livre.minutos, origem: 'lista' })
                   setEncaixe(null)
                   setHoraDoEncaixe('')
                 }}
               />
             )}
-            {horariosPassados !== null && horario && horario.origem === 'passado' && horario.data === data && !horarioNoPassado && (
-              <MensagemErro
-                texto={'O horário ' + formatarMinutos(horario.minutos) + ' não está livre para esses serviços. Escolha outro.'}
-              />
-            )}
-          </div>
-        )}
+            {podeVerHorarios &&
+              horarios !== null &&
+              horario &&
+              horario.origem === 'lista' &&
+              horario.data === data &&
+              !horarioNaLista && (
+                <MensagemErro
+                  texto={'O horário ' + formatarMinutos(horario.minutos) + ' não está livre para esses serviços. Escolha outro.'}
+                />
+              )}
 
-        {podeVerHorarios && (
-          <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-texto-suave p-3">
-            {!mostrarEncaixe ? (
+            {podeVerHorarios && data === hoje && (
               <button
                 type="button"
-                onClick={() => setMostrarEncaixe(true)}
-                className="flex min-h-12 items-center gap-2 font-semibold text-principal underline underline-offset-4"
+                onClick={() => setVerPassados(!verPassados)}
+                aria-expanded={verPassados}
+                className="flex min-h-12 items-center gap-2 self-start px-1 font-semibold text-principal underline underline-offset-4"
               >
-                <Clock className="size-5" aria-hidden="true" />
-                Outro horário (encaixe)
+                <History className="size-5" aria-hidden="true" />
+                {verPassados ? 'Esconder os horários que já passaram' : 'Registrar um horário que já passou'}
               </button>
-            ) : (
-              <>
-                <CampoTexto
-                  id="campo-encaixe"
-                  rotulo="Hora do encaixe"
-                  tipo="time"
-                  valor={horaDoEncaixe}
-                  aoMudar={(valor) => {
-                    conferirSozinho.current = false
-                    setHoraDoEncaixe(valor)
-                    setEncaixe(null)
-                  }}
-                  ajuda={'Duração: ' + formatarDuracao(duracao) + '. Não pode bater com outro atendimento ou bloqueio.'}
-                />
-                <Botao variante="secundario" larguraTotal carregando={conferindo} aoClicar={conferirEncaixe}>
-                  Conferir encaixe
-                </Botao>
-                {encaixe && encaixe.chave === chaveDoEncaixe && encaixe.livre && (
-                  <p id="resultado-encaixe" role="status" className="flex items-start gap-2 font-semibold text-principal">
-                    <CircleCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-                    <span>
-                      Encaixe livre: {encaixe.faixa}.
-                      {encaixe.foraDoExpediente && (
-                        <span className="block font-normal text-texto">Fica fora do expediente do profissional.</span>
-                      )}
-                      {encaixe.passou && (
-                        <span className="block font-normal text-texto">Esse horário já passou: ao salvar, você registra o atendimento.</span>
-                      )}
-                    </span>
-                  </p>
-                )}
-                {encaixe && encaixe.chave === chaveDoEncaixe && !encaixe.livre && (
-                  <MensagemErro id="resultado-encaixe" texto={encaixe.mensagem} />
-                )}
-              </>
             )}
-          </div>
+            {podeVerHorarios && (data < hoje || verPassados) && (
+              <div className="flex flex-col gap-3">
+                <p className="text-texto-suave">
+                  {data < hoje
+                    ? 'Este dia já passou. Escolha o horário para registrar o atendimento.'
+                    : 'Horários de hoje que já passaram, para registrar um atendimento.'}
+                </p>
+                {horariosPassados === null && <Esqueleto classes="h-32 w-full" />}
+                {horariosPassados !== null && horariosPassados.length === 0 && (
+                  <p className="font-semibold">Nenhum horário livre que já passou. Para registrar mesmo assim, use Outro horário (encaixe).</p>
+                )}
+                {horariosPassados !== null && horariosPassados.length > 0 && (
+                  <GradeDeHorarios
+                    horarios={horariosPassados}
+                    minutosEscolhidos={horarioNoPassado ? horario.minutos : null}
+                    aoEscolher={(livre) => {
+                      conferirSozinho.current = false
+                      setHorario({ data, minutos: livre.minutos, origem: 'passado' })
+                      setEncaixe(null)
+                      setHoraDoEncaixe('')
+                    }}
+                  />
+                )}
+                {horariosPassados !== null && horario && horario.origem === 'passado' && horario.data === data && !horarioNoPassado && (
+                  <MensagemErro
+                    texto={'O horário ' + formatarMinutos(horario.minutos) + ' não está livre para esses serviços. Escolha outro.'}
+                  />
+                )}
+              </div>
+            )}
+
+            {podeVerHorarios && (
+              <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-texto-suave p-3">
+                {!mostrarEncaixe ? (
+                  <button
+                    type="button"
+                    onClick={() => setMostrarEncaixe(true)}
+                    className="flex min-h-12 items-center gap-2 font-semibold text-principal underline underline-offset-4"
+                  >
+                    <Clock className="size-5" aria-hidden="true" />
+                    Outro horário (encaixe)
+                  </button>
+                ) : (
+                  <>
+                    <CampoTexto
+                      id="campo-encaixe"
+                      rotulo="Hora do encaixe"
+                      tipo="time"
+                      valor={horaDoEncaixe}
+                      aoMudar={(valor) => {
+                        conferirSozinho.current = false
+                        setHoraDoEncaixe(valor)
+                        setEncaixe(null)
+                      }}
+                      ajuda={'Duração: ' + formatarDuracao(duracao) + '. Não pode bater com outro atendimento ou bloqueio.'}
+                    />
+                    <Botao variante="secundario" larguraTotal carregando={conferindo} aoClicar={conferirEncaixe}>
+                      Conferir encaixe
+                    </Botao>
+                    {encaixe && encaixe.chave === chaveDoEncaixe && encaixe.livre && (
+                      <p id="resultado-encaixe" role="status" className="flex items-start gap-2 font-semibold text-principal">
+                        <CircleCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                        <span>
+                          Encaixe livre: {encaixe.faixa}.
+                          {encaixe.foraDoExpediente && (
+                            <span className="block font-normal text-texto">Fica fora do expediente do profissional.</span>
+                          )}
+                          {encaixe.passou && (
+                            <span className="block font-normal text-texto">Esse horário já passou: ao salvar, você registra o atendimento.</span>
+                          )}
+                        </span>
+                      </p>
+                    )}
+                    {encaixe && encaixe.chave === chaveDoEncaixe && !encaixe.livre && (
+                      <MensagemErro id="resultado-encaixe" texto={encaixe.mensagem} />
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </>
         )}
       </Secao>
 
@@ -1235,6 +1314,7 @@ function NovoAgendamento() {
               {(cliente ? cliente.nome : nomeNovo) + ' · ' + formatarDataCurta(data) + ' · ' + formatarMinutos(horario.minutos)}.
               Concluído, ele entra no caixa, no faturamento, nas comissões e na ficha do cliente.
             </p>
+            {passaDoFechamento && <p className="font-semibold">{passaDoFechamento}</p>}
             <ValorCobrado
               agendamento={atendimentoDoRegistro}
               salvando={salvando}
@@ -1245,7 +1325,7 @@ function NovoAgendamento() {
               <Botao variante="secundario" larguraTotal desabilitado={salvando} aoClicar={() => agendar(true, false, { status: 'faltou' })}>
                 Registrar como faltou
               </Botao>
-              {registrando.emAndamento && (
+              {registrando.emAndamento && horario.origem !== 'fechamento' && (
                 <Botao variante="secundario" larguraTotal desabilitado={salvando} aoClicar={() => agendar(true, false, { soAgendar: true })}>
                   Só agendar, sem concluir
                 </Botao>

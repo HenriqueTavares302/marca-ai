@@ -486,6 +486,14 @@ select pg_temp.guarde('b_aberto', id::text) from x;
 with x as (insert into public.horarios_abertos (salao_id, profissional_id, data, inicio, fim)
   values ('00000000-0000-4000-8000-000000000001', 1, current_date + 12, '20:00', '21:00') returning id)
 select pg_temp.guarde('a_aberto', id::text) from x;
+with x as (insert into public.bloqueios (salao_id, profissional_id, inicio, fim, motivo, motivo_para_cliente)
+  values (pg_temp.salao_b(), pg_temp.id('b_prof')::bigint, (current_date - 1 + time '10:00') at time zone 'America/Sao_Paulo',
+    (current_date - 1 + time '11:00') at time zone 'America/Sao_Paulo', 'Fechado Bexemplo', 'ocupado') returning id)
+select pg_temp.guarde('b_fechado', id::text) from x;
+with x as (insert into public.bloqueios (salao_id, profissional_id, inicio, fim, motivo, motivo_para_cliente)
+  values ('00000000-0000-4000-8000-000000000001', 1, (current_date - 1 + time '10:00') at time zone 'America/Sao_Paulo',
+    (current_date - 1 + time '11:00') at time zone 'America/Sao_Paulo', 'Fechado Aexemplo', 'ocupado') returning id)
+select pg_temp.guarde('a_fechado', id::text) from x;
 
 with x as (insert into public.despesas_fixas (salao_id, descricao, valor, forma_pagamento, categoria, dia, lancada_ate)
   values (pg_temp.salao_b(), 'Aluguel Bexemplo', 900, 'boleto', 'aluguel', 5, date_trunc('month', current_date)::date) returning id)
@@ -555,6 +563,7 @@ insert into pg_temp.alvos values
   ('B', 'despesa_fixa', pg_temp.id('b_despesa_fixa')),
   ('B', 'pagamento', pg_temp.id('b_pagamento')),
   ('B', 'aberto', pg_temp.id('b_aberto')),
+  ('B', 'fechado', pg_temp.id('b_fechado')),
   ('B', 'arquivo', pg_temp.id('b_arquivo')),
   ('B', 'meu_slug', 'salao-exemplo'),
   ('B', 'meu_ag', pg_temp.id('a_ag')),
@@ -577,6 +586,7 @@ insert into pg_temp.alvos values
   ('A', 'despesa_fixa', pg_temp.id('a_despesa_fixa')),
   ('A', 'pagamento', pg_temp.id('a_pagamento')),
   ('A', 'aberto', pg_temp.id('a_aberto')),
+  ('A', 'fechado', pg_temp.id('a_fechado')),
   ('A', 'arquivo', pg_temp.id('a_arquivo')),
   ('A', 'meu_slug', 'exemplo-b-teste'),
   ('A', 'meu_ag', pg_temp.id('b_ag')),
@@ -816,6 +826,8 @@ insert into pg_temp.ataques values
   ('salao_registrar_atendimento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_registrar_atendimento(jsonb_build_array(jsonb_build_object('servico_id', {servico})), {prof}, now() - interval '1 day', {meu_cliente}, null, null, null, null, 'concluido', 10, 'pix')::text)$c$),
   ('salao_registrar_atendimento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_registrar_atendimento(jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {meu_prof}, now() - interval '1 day', {cliente}, null, null, null, null, 'faltou')::text)$c$),
   ('salao_registrar_atendimento', 'equipe', 'recusa', $c$select to_jsonb(public.salao_registrar_atendimento(jsonb_build_array(jsonb_build_object('servico_id', {servico})), {meu_prof}, now() - interval '1 day', null, 'Cliente Invasor', null, null, null, 'concluido', 10, 'pix')::text)$c$),
+  ('salao_registrar_no_fechado', 'equipe', 'recusa', $c$select to_jsonb(public.salao_registrar_no_fechado({fechado}, jsonb_build_array(jsonb_build_object('servico_id', {servico})), (current_date - 1 + time '10:00') at time zone 'America/Sao_Paulo', {cliente}, null, null, null, null, 'concluido', 10, 'pix')::text)$c$),
+  ('salao_registrar_no_fechado', 'equipe', 'recusa', $c$select to_jsonb(public.salao_registrar_no_fechado({fechado}, null, (current_date - 1 + time '10:00') at time zone 'America/Sao_Paulo', null, 'Cliente Invasor', null, null, 30, 'faltou')::text)$c$),
   ('salao_horarios_passados', 'equipe', 'recusa', $c$select to_jsonb(public.salao_horarios_passados(jsonb_build_array(jsonb_build_object('servico_id', {meu_servico})), {prof}, current_date - 1)::text)$c$),
   ('agenda_em_lista', 'equipe', 'recusa', $c$select to_jsonb(public.agenda_em_lista('todos', null, {prof})::text)$c$),
   ('agenda_em_lista', 'equipe', 'sem_dados', $c$select to_jsonb(public.agenda_em_lista('todos')::text)$c$),

@@ -11,6 +11,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  History,
   BellRing,
   Cake,
   Hourglass,
@@ -76,6 +77,12 @@ import { limiteDoBalcao, limiteParaTras, primeiroDiaParaRegistrar } from '../../
 import { apenasDigitosDoCelular } from '../../utils/cliente.js'
 import { nomeDoMotivoParaOCliente } from '../../utils/diaFechado.js'
 import { descreverBloqueio } from '../../utils/expediente.js'
+import {
+  avisoDeAbrirDeNovo,
+  enderecoDoRegistroNoFechado,
+  podeAbrirDeNovo,
+  podeRegistrarNoFechado,
+} from '../../utils/fechamentoQuePassou.js'
 import { textoDosClientesMarcados } from '../../utils/fecharHorarios.js'
 import { formatarDataCurta, formatarDataLonga, linkDoWhatsapp } from '../../utils/formatos.js'
 import { instanteEmSaoPaulo, partesEmSaoPaulo, somarDias } from '../../utils/fuso.js'
@@ -657,7 +664,12 @@ function AgendaDoDia({ topo }) {
     setAviso({
       id: Date.now(),
       tipo: resultado.erro ? 'erro' : 'sucesso',
-      mensagem: resultado.erro ? 'Não conseguimos abrir de novo. Confira a agenda e tente de novo.' : 'Horários abertos de novo.',
+      mensagem:
+        resultado.erro === 'muito_antigo'
+          ? 'Só dá para abrir de novo fechamentos de até 30 dias atrás.'
+          : resultado.erro
+            ? 'Não conseguimos abrir de novo. Confira a agenda e tente de novo.'
+            : 'Horários abertos de novo.',
     })
     setVersao((atual) => atual + 1)
   }
@@ -1299,7 +1311,17 @@ function AgendaDoDia({ topo }) {
                 : 'Cliente vê: ' + nomeDoMotivoParaOCliente(bloqueioAberto.bloqueio.motivo_para_cliente)}
             </p>
             {(papelLogado() === 'dono' || bloqueioAberto.profissionalId === idLogado) &&
-              new Date(bloqueioAberto.bloqueio.fim).getTime() > agora && (
+              podeRegistrarNoFechado(bloqueioAberto.bloqueio, agora, hoje, dados.salao.intervalo_minutos) && (
+                <Botao
+                  larguraTotal
+                  para={enderecoDoRegistroNoFechado(bloqueioAberto.bloqueio, agora, hoje, dados.salao.intervalo_minutos)}
+                >
+                  <History className="size-5" aria-hidden="true" />
+                  Registrar atendimento aqui
+                </Botao>
+              )}
+            {(papelLogado() === 'dono' || bloqueioAberto.profissionalId === idLogado) &&
+              podeAbrirDeNovo(bloqueioAberto.bloqueio, agora, hoje) && (
                 <Botao
                   variante="secundario"
                   larguraTotal
@@ -1324,7 +1346,7 @@ function AgendaDoDia({ topo }) {
               {partesEmSaoPaulo(abrindo.bloqueio.inicio).data !== partesEmSaoPaulo(new Date(abrindo.bloqueio.fim).getTime() - 1).data
                 ? abrindo.bloqueio.motivo + ' de ' + descreverBloqueio(abrindo.bloqueio).datas + ' sai inteiro, em todos os dias.'
                 : (abrindo.atalho ? 'O fechamento' : abrindo.bloqueio.motivo) + ' de ' + descreverBloqueio(abrindo.bloqueio).datas + ' (' + descreverBloqueio(abrindo.bloqueio).horario + ') sai da agenda.'}{' '}
-              Os horários voltam a ficar livres para os clientes.
+              {avisoDeAbrirDeNovo(abrindo.bloqueio, agora)}
             </p>
             <div className="flex flex-col gap-2">
               <Botao variante="secundario" larguraTotal aoClicar={() => setAbrindo(null)}>
