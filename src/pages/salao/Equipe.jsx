@@ -6,6 +6,7 @@ import Botao from '../../components/Botao.jsx'
 import Card from '../../components/Card.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
+import RetratoDoProfissional from '../../components/RetratoDoProfissional.jsx'
 import { listarEquipe, listarRegrasDeComissao } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { textoDaRegra } from '../../utils/comissao.js'
@@ -104,12 +105,7 @@ function Equipe() {
                 to={'/salao/configuracoes/equipe/' + profissional.id}
                 className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-borda bg-superficie p-3 lg:h-full"
               >
-                <span
-                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-capa font-semibold text-sobre-capa"
-                  aria-hidden="true"
-                >
-                  {profissional.nome.trim().charAt(0).toUpperCase()}
-                </span>
+                <RetratoDoProfissional nome={profissional.nome} fotoUrl={profissional.fotoUrl} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-semibold break-words">
                     {profissional.nome}

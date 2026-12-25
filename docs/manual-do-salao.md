@@ -303,6 +303,18 @@ A foto da capa aparece no topo da vitrine, atrás do nome do salão. Sem foto, a
 - **Tirar foto:** confirme em **Tirar foto** (ou **Voltar**). A vitrine volta para a capa verde.
 - A vitrine escurece um pouco a foto embaixo do nome, para o nome e a descrição continuarem fáceis de ler.
 
+## Foto da equipe
+
+Cada profissional pode ter uma foto, que aparece redonda para os clientes na escolha do profissional e em Meus agendamentos, e para o dono na lista da **Equipe**. A foto é opcional: sem foto, aparecem as iniciais do nome (a primeira letra do primeiro e do último nome).
+
+- **A sua foto:** em **Ajustes → Minha foto**. Toda a equipe vê esse item.
+- **A foto de outra pessoa (só o dono):** em **Ajustes → Equipe**, toque no profissional e use a parte **Foto**.
+- **Escolher foto:** a foto é cortada em quadrado no centro e reduzida no próprio celular antes de subir. Antes de salvar, aparece a prévia redonda com **Prévia: a foto ainda não foi salva.** Toque em **Salvar foto** ou em **Cancelar**.
+- **Trocar foto:** escolha outra e salve. A foto antiga é apagada.
+- **Tirar foto:** confirme em **Tirar foto** (ou **Voltar**). Voltam a aparecer as iniciais do nome.
+- Quem é desativado perde a foto. Se voltar, volta sem foto.
+- Se aparecer **Esta foto continua grande demais mesmo reduzida. Tente outra.**, escolha outra foto.
+
 ## Como o cliente instala no iPhone
 
 No app, o cliente vê esses passos em **Instalar o app** (no fim da vitrine) ou em **Como instalar**. Para mandar pelo WhatsApp, copie o texto abaixo.
@@ -430,7 +442,8 @@ Em **Só eu**, o Resumo avisa que o caixa aparece em **Todos**.
 | **Resumo do salão** | O mesmo Resumo da Agenda. |
 | **Despesas** (só o dono) | Lançar, mudar e apagar o que o salão pagou, e parar as despesas que se repetem. |
 | **Comissões** | Quanto cada profissional ganhou e o que já foi pago. O profissional vê só a própria. |
-| **Equipe** (só o dono) | Cadastrar profissionais, mandar o convite por e-mail e configurar a comissão de cada um. |
+| **Equipe** (só o dono) | Cadastrar profissionais, mandar o convite por e-mail, pôr a foto e configurar a comissão de cada um. |
+| **Minha foto** | A sua foto na página do salão (veja [Foto da equipe](#foto-da-equipe)). |
 | **Horários de trabalho** | Os dias e as horas de cada um. O almoço é o espaço entre dois horários. |
 | **Horários especiais** | Abrir um dia fechado ou mudar o horário de um dia só. |
 | **Folgas e bloqueios** | Férias, folgas e compromissos. Cada bloqueio pode ter até 1 ano. Com cliente marcado no período, o app não cria o bloqueio: remarque ou cancele antes. O **Motivo para o cliente** (Folga, Férias, Feriado, Compromisso, Curso ou Outro) é o que aparece na vitrine; o texto do motivo fica só para a equipe. |

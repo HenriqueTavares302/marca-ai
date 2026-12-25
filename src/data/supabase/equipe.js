@@ -4,13 +4,15 @@ import { errosDoProfissional, limparNome, ordenarEquipe } from '../../utils/equi
 import { sair } from '../../utils/sessao.js'
 import { ErroDosDados, traduzirErro } from './erros.js'
 import { executar } from './executar.js'
+import { apagarFotoAntiga, enderecoDaFotoDoProfissional } from './fotoDoProfissional.js'
 import { quemSouEu } from './salao.js'
 import { limparCacheDaVitrine } from './vitrine.js'
 
 export async function listarEquipe() {
   const resultado = await executar((c) => c.rpc('equipe_do_salao'))
   if (resultado.erro) throw new ErroDosDados(resultado.erro)
-  return ordenarEquipe(Array.isArray(resultado.dados) ? resultado.dados : [])
+  const lista = Array.isArray(resultado.dados) ? resultado.dados : []
+  return ordenarEquipe(lista.map((profissional) => ({ ...profissional, fotoUrl: enderecoDaFotoDoProfissional(profissional.foto_url) })))
 }
 
 export async function salvarProfissional(dados) {
@@ -33,6 +35,7 @@ export async function salvarProfissional(dados) {
   )
   if (resultado.erro) return { erro: resultado.erro }
   limparCacheDaVitrine()
+  if (campos.ativo === false && dados.fotoAtual) await apagarFotoAntiga(dados.fotoAtual)
   return { profissional: resultado.dados }
 }
 

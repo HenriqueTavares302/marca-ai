@@ -4,6 +4,7 @@ export const limiteDaLegenda = 120
 
 const tamanhoGrande = { lado: 1600, bytes: 500 * 1024 }
 const tamanhoMiniatura = { lado: 480, bytes: 80 * 1024 }
+export const tamanhoDaFotoDoProfissional = { lado: 400, bytes: 60 * 1024 }
 const qualidades = [0.8, 0.7, 0.6, 0.5, 0.4]
 
 export class ErroDaFoto extends Error {}
@@ -15,6 +16,16 @@ export function medidasReduzidas(largura, altura, ladoMaximo) {
   return {
     largura: Math.max(1, Math.round(largura * escala)),
     altura: Math.max(1, Math.round(altura * escala)),
+  }
+}
+
+export function recorteQuadrado(largura, altura, ladoMaximo) {
+  const lado = Math.min(largura, altura)
+  return {
+    x: Math.floor((largura - lado) / 2),
+    y: Math.floor((altura - lado) / 2),
+    lado,
+    saida: Math.max(1, Math.min(lado, ladoMaximo)),
   }
 }
 
@@ -85,10 +96,14 @@ async function gerar(imagem, largura, altura, tamanho) {
   const contexto = tela.getContext('2d')
   if (!contexto) throw new ErroDaFoto('nao_abriu')
   contexto.drawImage(imagem, 0, 0, medidas.largura, medidas.altura)
+  return { blob: await menorQue(tela, tamanho.bytes), ...medidas }
+}
+
+async function menorQue(tela, bytes) {
   for (const qualidade of qualidades) {
     const webp = await paraBlob(tela, 'image/webp', qualidade)
     const blob = webp && webp.type === 'image/webp' ? webp : await paraBlob(tela, 'image/jpeg', qualidade)
-    if (blob && blob.size <= tamanho.bytes) return { blob, ...medidas }
+    if (blob && blob.size <= bytes) return blob
   }
   throw new ErroDaFoto('grande_demais')
 }
@@ -116,6 +131,26 @@ export async function comprimirCapa(arquivo) {
   if (!largura || !altura) throw new ErroDaFoto('nao_abriu')
   try {
     return await gerar(imagem, largura, altura, tamanhoGrande)
+  } finally {
+    if (typeof imagem.close === 'function') imagem.close()
+  }
+}
+
+export async function comprimirFotoDoProfissional(arquivo) {
+  if (!arquivo || (arquivo.type && !arquivo.type.startsWith('image/'))) throw new ErroDaFoto('nao_abriu')
+  const imagem = await abrirImagem(arquivo)
+  const largura = imagem.width || imagem.naturalWidth
+  const altura = imagem.height || imagem.naturalHeight
+  if (!largura || !altura) throw new ErroDaFoto('nao_abriu')
+  try {
+    const recorte = recorteQuadrado(largura, altura, tamanhoDaFotoDoProfissional.lado)
+    const tela = document.createElement('canvas')
+    tela.width = recorte.saida
+    tela.height = recorte.saida
+    const contexto = tela.getContext('2d')
+    if (!contexto) throw new ErroDaFoto('nao_abriu')
+    contexto.drawImage(imagem, recorte.x, recorte.y, recorte.lado, recorte.lado, 0, 0, recorte.saida, recorte.saida)
+    return { blob: await menorQue(tela, tamanhoDaFotoDoProfissional.bytes), lado: recorte.saida }
   } finally {
     if (typeof imagem.close === 'function') imagem.close()
   }

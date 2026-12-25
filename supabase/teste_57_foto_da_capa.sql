@@ -187,10 +187,12 @@ select pg_temp.confere('foto_registrada continua security definer, com search_pa
     and p.prosecdef and p.proconfig = array['search_path=""'])
   and has_function_privilege('authenticated', 'privado.foto_registrada(text)', 'execute')
   and not has_function_privilege('anon', 'privado.foto_registrada(text)', 'execute'));
-select pg_temp.confere('regras da galeria no Storage: as 4 de sempre mais a da capa',
+select pg_temp.confere('regras da galeria no Storage: as de sempre mais a da capa (e a da foto do profissional, depois do 62)',
   (select string_agg(p.policyname || '/' || p.cmd, ', ' order by p.policyname) from pg_policies p
-   where p.schemaname = 'storage' and p.tablename = 'objects' and p.policyname like 'galeria:%')
-  = 'galeria: apaga arquivo solto de quem enviou ou pelo dono/DELETE, galeria: dono envia a capa do salao/INSERT, galeria: equipe envia na pasta do salao/INSERT, galeria: equipe le a pasta do salao/SELECT',
+   where p.schemaname = 'storage' and p.tablename = 'objects' and p.policyname like 'galeria:%'
+     and p.policyname <> 'galeria: equipe envia a foto do profissional')
+  = 'galeria: apaga arquivo solto de quem enviou ou pelo dono/DELETE, galeria: dono envia a capa do salao/INSERT, galeria: equipe envia na pasta do salao/INSERT, galeria: equipe le a pasta do salao/SELECT'
+  and (to_regprocedure('public.salvar_foto_do_profissional(bigint, text)') is null) = ((select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: equipe envia a foto do profissional') = 0),
   (select string_agg(p.policyname || '/' || p.cmd, ', ' order by p.policyname) from pg_policies p
    where p.schemaname = 'storage' and p.tablename = 'objects' and p.policyname like 'galeria:%'));
 select pg_temp.confere('em storage.objects, a única regra que deixa apagar é a dos arquivos soltos da galeria',

@@ -145,4 +145,8 @@ export {
   enderecoDaCapa,
   salvarFotoDaCapa,
   tirarFotoDaCapa,
+  buscarMinhaFoto,
+  enderecoDaFotoDoProfissional,
+  salvarFotoDoProfissional,
+  tirarFotoDoProfissional,
 } from './supabase/consultas.js'

@@ -582,9 +582,10 @@ select pg_temp.confere('os arquivos soltos só para o servidor',
   and not has_function_privilege('anon', 'public.arquivos_soltos_da_galeria()', 'execute'));
 select pg_temp.confere('o visitante não usa a função de apoio',
   not has_function_privilege('anon', 'privado.foto_registrada(text)', 'execute'));
-select pg_temp.confere('as três regras do bucket existem no storage (quatro com a da capa do 57)',
+select pg_temp.confere('as três regras do bucket existem no storage (mais a da capa do 57 e a da foto do profissional do 62)',
   (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'galeria:%')
-  = 3 + (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: dono envia a capa do salao'));
+  = 3 + (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: dono envia a capa do salao')
+    + (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: equipe envia a foto do profissional'));
 
 
 select resultado from (

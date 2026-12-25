@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BadgeCheck, CalendarClock, CalendarOff, ChartColumn, ChevronRight, Clock, HandCoins, Images, LogOut, QrCode, Share2, Smartphone, SquarePen, Store, UsersRound, Wallet } from 'lucide-react'
+import { BadgeCheck, CalendarClock, CalendarOff, ChartColumn, ChevronRight, CircleUserRound, Clock, HandCoins, Images, LogOut, QrCode, Share2, Smartphone, SquarePen, Store, UsersRound, Wallet } from 'lucide-react'
 import AvisosNoCelular from '../../components/AvisosNoCelular.jsx'
 import Botao from '../../components/Botao.jsx'
 import CartaoDaAssinatura from '../../components/CartaoDaAssinatura.jsx'
@@ -52,6 +52,12 @@ const itensDoMenu = [
     explicacao: 'Profissionais, papéis e convites para o app.',
     icone: UsersRound,
     soDono: true,
+  },
+  {
+    caminho: '/salao/configuracoes/minha-foto',
+    titulo: 'Minha foto',
+    explicacao: 'A sua foto na página do salão, na escolha do profissional.',
+    icone: CircleUserRound,
   },
   {
     caminho: '/salao/configuracoes/horarios',

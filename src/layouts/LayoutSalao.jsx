@@ -136,6 +136,13 @@ const itensDoSalao = [
     voltarPara: '/salao/configuracoes',
   },
   {
+    caminho: '/salao/configuracoes/minha-foto',
+    titulo: 'Minha foto',
+    foraDaBarra: true,
+    comVoltar: true,
+    voltarPara: '/salao/configuracoes',
+  },
+  {
     caminho: '/salao/assinatura',
     titulo: 'Assinatura',
     foraDaBarra: true,

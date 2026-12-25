@@ -1,6 +1,7 @@
 import { ehDoSalaoDoEndereco, slugDoSalao } from '../../lib/salao.js'
 import { ErroDosDados } from './erros.js'
 import { executar } from './executar.js'
+import { enderecoDaFotoDoProfissional } from './fotoDoProfissional.js'
 import { codigosProntos, guardarNaConta } from './contaDoCliente.js'
 import { esquecerCodigosAntigos, guardarMeuCodigo, lerMeusCodigos } from './meusCodigos.js'
 import { traduzirAgendamento, traduzirAvisosDosHorarios, traduzirDias, traduzirHorariosLivres } from './traducoes.js'
@@ -234,7 +235,7 @@ export async function criarAgendamento(dados) {
   esquecerChaveDeEnvio()
   guardarMeuCodigo(resultado.dados.id, resultado.dados.codigo)
   const naConta = await guardarNaConta([resultado.dados.codigo])
-  const agendamento = traduzirAgendamento(resultado.dados, await vitrineSeDer())
+  const agendamento = traduzirAgendamento(resultado.dados, await vitrineSeDer(), enderecoDaFotoDoProfissional)
   if (!agendamento) return { erro: 'erro_inesperado' }
   return { agendamento, naConta }
 }
@@ -247,7 +248,7 @@ export async function listarMeusAgendamentos() {
   const doBanco = Array.isArray(lista) ? lista : []
   esquecerCodigosAntigos(doBanco)
   const vitrine = await vitrineSeDer()
-  return doBanco.filter(ehDoSalaoDoEndereco).map((item) => traduzirAgendamento(item, vitrine)).filter((agendamento) => agendamento)
+  return doBanco.filter(ehDoSalaoDoEndereco).map((item) => traduzirAgendamento(item, vitrine, enderecoDaFotoDoProfissional)).filter((agendamento) => agendamento)
 }
 
 async function alterarComCodigo(funcao, id, parametros) {
@@ -257,7 +258,7 @@ async function alterarComCodigo(funcao, id, parametros) {
     cliente.rpc(funcao, { p_agendamento_id: id, p_codigo: codigo, ...parametros }),
   )
   if (resultado.erro) return { erro: resultado.erro }
-  const agendamento = traduzirAgendamento(resultado.dados, await vitrineSeDer())
+  const agendamento = traduzirAgendamento(resultado.dados, await vitrineSeDer(), enderecoDaFotoDoProfissional)
   return agendamento ? { agendamento } : { erro: 'erro_inesperado' }
 }
 
@@ -370,6 +371,7 @@ export {
   listarGaleriaDoSalao,
 } from './galeria.js'
 export { enderecoDaCapa, salvarFotoDaCapa, tirarFotoDaCapa } from './capa.js'
+export { buscarMinhaFoto, enderecoDaFotoDoProfissional, salvarFotoDoProfissional, tirarFotoDoProfissional } from './fotoDoProfissional.js'
 export {
   entrarNaListaDeEspera,
   listarListaDeEsperaDoDia,

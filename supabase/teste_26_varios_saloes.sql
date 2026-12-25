@@ -853,6 +853,9 @@ insert into pg_temp.ataques values
   ('pedir_exclusao_do_salao', 'equipe', 'recusa', $c$select to_jsonb(public.pedir_exclusao_do_salao('exemplo-b-teste')::text)$c$),
   ('desistir_da_exclusao', 'equipe', 'sem_dados', $c$select to_jsonb(public.desistir_da_exclusao()::text)$c$),
   ('salvar_foto_da_capa', 'equipe', 'recusa', $c$select to_jsonb(public.salvar_foto_da_capa('{salao}/capa-00000000-0000-4000-8000-000000000057.webp')::text)$c$),
+  ('salvar_foto_do_profissional', 'equipe', 'recusa', $c$select public.salvar_foto_do_profissional({prof}, null)$c$),
+  ('salvar_foto_do_profissional', 'equipe', 'recusa', $c$select public.salvar_foto_do_profissional({prof}, '{salao}/equipe-00000000-0000-4000-8000-000000000062.webp')$c$),
+  ('salvar_foto_do_profissional', 'equipe', 'recusa', $c$select public.salvar_foto_do_profissional({meu_prof}, '{salao}/equipe-00000000-0000-4000-8000-000000000062.webp')$c$),
   ('informar_forma_recebida', 'equipe', 'recusa', $c$select public.informar_forma_recebida({ag}, 'pix')$c$),
   ('gerar_link_do_horario', 'equipe', 'recusa', $c$select to_jsonb(public.gerar_link_do_horario({ag}))$c$),
   ('situacao_do_link', 'equipe', 'sem_dados', $c$select public.situacao_do_link({ag})$c$),
@@ -1049,9 +1052,10 @@ select pg_temp.igual('a profissional B não troca o nome do próprio arquivo', '
 select pg_temp.confere('os arquivos de B continuam com o mesmo nome e os mesmos dados',
   (select count(*) from storage.objects where bucket_id = 'galeria' and name like pg_temp.salao_b()::text || '/%' and metadata is null) = 2
   and (select count(*) from storage.objects where bucket_id = 'galeria' and name in (pg_temp.id('b_arquivo') || '.webp', pg_temp.id('b_arquivo') || '-mini.webp')) = 2);
-select pg_temp.confere('o storage tem só as regras da galeria (3, ou 4 com a da capa do 57), nenhuma de update',
+select pg_temp.confere('o storage tem só as regras da galeria (3, mais a da capa do 57 e a da foto do profissional do 62), nenhuma de update',
   (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects')
     = 3 + (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: dono envia a capa do salao')
+    + (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: equipe envia a foto do profissional')
   and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'galeria:%'
        and cmd in ('SELECT', 'INSERT', 'DELETE'))
     = (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects')
@@ -1196,6 +1200,34 @@ select pg_temp.confere('cobrança ligada: depois das recusas os dados de cobran�
   and pg_temp.cobranca_do_salao(pg_temp.salao_b()) = pg_temp.id('cobranca_b')
   and not exists (select 1 from privado.dados_de_cobranca where nome = 'Cobrança Invasora Exemplo'));
 
+
+select pg_temp.recusa('foto do profissional: o dono A não envia arquivo de profissional na pasta do salão B', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000062.webp'), 'row-level security');
+select pg_temp.recusa('foto do profissional: a profissional A não envia arquivo de profissional na pasta do salão B', 'authenticated', 'c6000000-0000-4000-8000-000000000002',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000062.webp'), 'row-level security');
+select pg_temp.recusa('foto do profissional: a conta de cliente não envia arquivo de profissional', 'authenticated', 'c6000000-0000-4000-8000-000000000031',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000062.webp'), 'row-level security');
+select pg_temp.recusa('foto do profissional: o visitante não envia arquivo de profissional', 'anon', null,
+  format($c$insert into storage.objects (bucket_id, name) values ('galeria', %L)$c$,
+    pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000062.webp'), '');
+update privado.assinaturas
+set status = 'ativa', vencimento = current_date - 3, dia_do_vencimento = extract(day from current_date - 3)::smallint,
+  cancelada_em = now() - interval '10 days', cancelada_por = 'c6000000-0000-4000-8000-000000000011'
+where salao_id = pg_temp.salao_b();
+select pg_temp.confere('foto do profissional: o painel do salão B ficou bloqueado para o teste', privado.painel_bloqueado(pg_temp.salao_b(), now()));
+select pg_temp.recusa('foto do profissional: com o painel bloqueado, o dono B não chama salvar_foto_do_profissional', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  format('select public.salvar_foto_do_profissional(%s, null)', pg_temp.id('b_prof')), 'sem_permissao');
+select pg_temp.recusa('foto do profissional: com o painel bloqueado, a profissional B não chama salvar_foto_do_profissional', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  format('select public.salvar_foto_do_profissional(%s, null)', pg_temp.id('b_prof')), 'sem_permissao');
+select pg_temp.recusa('foto do profissional: com o painel bloqueado, a profissional B não envia arquivo de profissional', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000062.webp'), 'row-level security');
+select pg_temp.confere('foto do profissional: nenhum arquivo de profissional entrou e ninguém ficou com foto',
+  not exists (select 1 from storage.objects where name like '%/equipe-00000000-0000-4000-8000-000000000062.webp')
+  and not exists (select 1 from public.profissionais where foto_url is not null and salao_id in ('00000000-0000-4000-8000-000000000001', pg_temp.salao_b())));
 
 select resultado from (
   select n, resultado from pg_temp.resultados

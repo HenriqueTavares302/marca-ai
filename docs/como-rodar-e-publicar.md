@@ -43,6 +43,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `60b_ids_do_asaas.sql` | Só no `marca-ai-teste`, que rodou o `60` antes dos ids novos do Asaas. Na produção e em banco novo não precisa: o `60` já vem com eles, e o `60b` recusa sem mudar nada. |
 | `60c_conferencia_de_hora_em_hora.sql` | Só no `marca-ai-teste`, depois do `60b`: a conferência passa a pegar toda cobrança aberta de hora em hora. Na produção e em banco novo não precisa: o `60` já vem com ela, e o `60c` recusa sem mudar nada. |
 | `61_registrar_no_fechado.sql` | Sempre, depois do `60`, antes de publicar o app. Abrir de novo e registrar atendimento num fechamento da Agenda que já passou, até 30 dias. |
+| `62_foto_da_equipe.sql` | Sempre, depois do `61`, antes de publicar o app. Foto de cada profissional, que aparece na vitrine e na Equipe; publique a função `lembretes` logo depois (a limpeza passa a apagar as fotos antigas da equipe). |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).

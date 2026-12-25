@@ -6,11 +6,13 @@ const salao = '00000000-0000-4000-8000-000000000001'
 const foto = '11111111-2222-4333-8444-555555555555'
 
 describe('nomes que a limpeza aceita', () => {
-  it('foto, miniatura e capa da galeria', () => {
+  it('foto, miniatura, capa e foto do profissional da galeria', () => {
     assert.ok(nomeDeArquivo.test(salao + '/' + foto + '.webp'))
     assert.ok(nomeDeArquivo.test(salao + '/' + foto + '-mini.jpg'))
     assert.ok(nomeDeArquivo.test(salao + '/capa-' + foto + '.webp'))
     assert.ok(nomeDeArquivo.test(salao + '/capa-' + foto + '.jpg'))
+    assert.ok(nomeDeArquivo.test(salao + '/equipe-' + foto + '.webp'))
+    assert.ok(nomeDeArquivo.test(salao + '/equipe-' + foto + '.jpg'))
   })
 
   it('recusa qualquer outro nome', () => {
@@ -20,6 +22,11 @@ describe('nomes que a limpeza aceita', () => {
     assert.ok(!nomeDeArquivo.test(salao + '/capa.webp'))
     assert.ok(!nomeDeArquivo.test('capa-' + foto + '.webp'))
     assert.ok(!nomeDeArquivo.test(salao + '/../' + foto + '.webp'))
+    assert.ok(!nomeDeArquivo.test(salao + '/equipe-' + foto + '-mini.webp'))
+    assert.ok(!nomeDeArquivo.test(salao + '/equipe-' + foto + '.png'))
+    assert.ok(!nomeDeArquivo.test(salao + '/x/equipe-' + foto + '.webp'))
+    assert.ok(!nomeDeArquivo.test(salao + '/equipe.webp'))
+    assert.ok(!nomeDeArquivo.test(salao + '/capa-equipe-' + foto + '.webp'))
   })
 })
 

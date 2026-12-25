@@ -22,6 +22,7 @@ import Card from '../../components/Card.jsx'
 import CartaoDaConta from '../../components/CartaoDaConta.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
 import ChipDoPix from '../../components/ChipDoPix.jsx'
+import RetratoDoProfissional from '../../components/RetratoDoProfissional.jsx'
 import ConviteParaInstalar from '../../components/ConviteParaInstalar.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
@@ -164,7 +165,10 @@ function AgendamentoFuturo({ agendamento, salao, destaque, podeAlterar, aoCancel
       <PixAConfirmar agendamento={agendamento} />
 
       <p className={destaque ? 'text-xl font-semibold' : 'font-semibold'}>{servicos}</p>
-      <p>Com {agendamento.profissional.nome}</p>
+      <p className="flex items-center gap-3">
+        <RetratoDoProfissional nome={agendamento.profissional.nome} fotoUrl={agendamento.profissional.foto_url} />
+        <span>Com {agendamento.profissional.nome}</span>
+      </p>
       <p>
         <span className="block font-semibold">{quando.dia}</span>
         <span className="block">

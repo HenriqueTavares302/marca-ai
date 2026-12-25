@@ -8,6 +8,7 @@ import CampoTexto from '../../components/CampoTexto.jsx'
 import Card from '../../components/Card.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
+import FotoDoProfissional from '../../components/FotoDoProfissional.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import MensagemErro from '../../components/MensagemErro.jsx'
 import OpcaoDeEscolha from '../../components/OpcaoDeEscolha.jsx'
@@ -115,7 +116,7 @@ function FormularioDeProfissional() {
       return
     }
     setSalvando(true)
-    const resultado = await salvarProfissional({ id, ...formulario, telefoneAtual })
+    const resultado = await salvarProfissional({ id, ...formulario, telefoneAtual, fotoAtual: profissional ? profissional.foto_url : null })
     setSalvando(false)
     if (resultado.erro) {
       setErroGeral(
@@ -243,6 +244,18 @@ function FormularioDeProfissional() {
             />
           )}
         </>
+      )}
+
+      {editando && profissional.ativo && (
+        <FotoDoProfissional
+          profissionalId={id}
+          nome={profissional.nome}
+          caminho={profissional.foto_url}
+          titulo="Foto"
+          aoMudarCaminho={(caminho) => setProfissional({ ...profissional, foto_url: caminho })}
+          aoAvisar={(mensagem) => setAviso({ id: Date.now(), tipo: 'sucesso', mensagem })}
+          aoRecarregar={() => setVersao(versao + 1)}
+        />
       )}
 
       {editando ? (

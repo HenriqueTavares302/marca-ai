@@ -1,12 +1,6 @@
 import { Check, Users } from 'lucide-react'
 import PrecoDoServico from './PrecoDoServico.jsx'
-
-function iniciais(nome) {
-  const partes = nome.trim().split(' ')
-  const primeira = partes[0].charAt(0)
-  const ultima = partes.length > 1 ? partes[partes.length - 1].charAt(0) : ''
-  return (primeira + ultima).toUpperCase()
-}
+import RetratoDoProfissional from './RetratoDoProfissional.jsx'
 
 function CardProfissional({ nome, detalhe, fotoUrl, itens, total, semPreferencia = false, escolhido, aoEscolher }) {
   const corDaBorda = escolhido ? 'border-principal' : 'border-borda'
@@ -18,11 +12,18 @@ function CardProfissional({ nome, detalhe, fotoUrl, itens, total, semPreferencia
       aria-pressed={escolhido}
       className={`flex min-h-20 w-full flex-wrap items-start gap-4 rounded-2xl border-2 bg-superficie p-4 text-left ${corDaBorda}`}
     >
-      <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-capa text-lg font-semibold text-sobre-capa ring-2 ring-destaque ring-offset-2 ring-offset-superficie">
-        {semPreferencia && <Users className="size-6" aria-hidden="true" />}
-        {!semPreferencia && fotoUrl && <img src={fotoUrl} alt="" className="size-full object-cover" />}
-        {!semPreferencia && !fotoUrl && <span aria-hidden="true">{iniciais(nome)}</span>}
-      </span>
+      {semPreferencia ? (
+        <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-capa text-lg font-semibold text-sobre-capa ring-2 ring-destaque ring-offset-2 ring-offset-superficie">
+          <Users className="size-6" aria-hidden="true" />
+        </span>
+      ) : (
+        <RetratoDoProfissional
+          nome={nome}
+          fotoUrl={fotoUrl}
+          classes="size-14 ring-2 ring-destaque ring-offset-2 ring-offset-superficie"
+          classesDoTexto="text-lg font-semibold"
+        />
+      )}
 
       <span className="flex min-w-[10rem] flex-1 flex-col gap-2">
         <span className="text-lg font-semibold">{nome}</span>

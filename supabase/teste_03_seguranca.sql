@@ -752,7 +752,7 @@ select pg_temp.confere('authenticated grava só estas colunas',
     || ' clientes:aniversario_dia(iu),aniversario_mes(iu),email(iu),nome(iu),observacoes(iu),salao_id(i),telefone(iu)'
     || ' horarios_especiais:criado_em(iu),data(iu),fim(iu),id(iu),inicio(iu),profissional_id(iu),salao_id(iu)'
     || ' horarios_trabalho:dia_semana(iu),fim(iu),id(iu),inicio(iu),profissional_id(iu),salao_id(iu)'
-    || ' profissionais:ativo(iu),foto_url(iu),nome(iu),papel(iu),salao_id(i),telefone(iu)'
+    || ' profissionais:ativo(iu),nome(iu),papel(iu),salao_id(i),telefone(iu)'
     || ' profissional_servicos:preco(iu),profissional_id(iu),salao_id(iu),servico_id(iu)'
     || ' profissional_variacoes:preco(iu),profissional_id(iu),salao_id(iu),variacao_id(iu)'
     || ' salao:agenda_ate(u),agenda_desde(u),antecedencia_minima_minutos(u),avisar_dono_de_todos(u),cancelamento_minimo_minutos(u),concluir_sozinho(u),descricao(u),endereco(u),intervalo_minutos(u),limite_de_agendamentos_futuros(u),mostrar_avaliacoes(u),nome(u),nome_curto(u),oferecer_lista_de_espera(u),prazo_para_agendar_dias(u),telefone(u),whatsapp(u)'
@@ -789,7 +789,7 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'situacao_do_painel', 'agenda_do_painel_bloqueado', 'cancelar_assinatura', 'reativar_assinatura', 'exportar_dados_do_salao', 'admin_ligar_bloqueio',
          'pedir_exclusao_do_salao', 'desistir_da_exclusao', 'salvar_foto_da_capa', 'informar_forma_recebida',
          'gerar_link_do_horario', 'situacao_do_link', 'minha_cobranca', 'salvar_dados_de_cobranca', 'admin_avisos_do_asaas', 'admin_resolver_aviso_do_asaas',
-         'salao_registrar_no_fechado')
+         'salao_registrar_no_fechado', 'salvar_foto_do_profissional')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -816,6 +816,49 @@ select pg_temp.confere('as 26 funções security definer do Marca Aí com search
        'horarios_livres', 'dias_abertos', 'salao_horarios_livres', 'salao_dias_abertos', 'conferir_encaixe', 'app_do_salao'
      ))
    )));
+select pg_temp.recusa('foto do profissional: o visitante não chama salvar_foto_do_profissional', 'anon', null,
+  'select public.salvar_foto_do_profissional(2, null)', 'permission denied');
+select pg_temp.recusa('foto do profissional: a conta de cliente não chama salvar_foto_do_profissional', 'authenticated', 'a0000000-0000-4000-8000-000000000004',
+  'select public.salvar_foto_do_profissional(2, null)', 'sem_permissao');
+select pg_temp.recusa('foto do profissional: a profissional desativada não chama salvar_foto_do_profissional', 'authenticated', 'a0000000-0000-4000-8000-000000000003',
+  format('select public.salvar_foto_do_profissional(%s, null)', pg_temp.lido('carla')), 'sem_permissao');
+select pg_temp.recusa('foto do profissional: a Ana não mexe na foto do Roberto', 'authenticated', 'a0000000-0000-4000-8000-000000000002',
+  'select public.salvar_foto_do_profissional(1, null)', 'sem_permissao');
+select pg_temp.recusa('foto do profissional: o dono do outro salão não mexe na foto da Ana', 'authenticated', 'a0000000-0000-4000-8000-000000000005',
+  'select public.salvar_foto_do_profissional(2, null)', 'sem_permissao');
+select pg_temp.recusa('foto do profissional: o Roberto não grava foto_url direto na tabela', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  'update public.profissionais set foto_url = null where id = 2', 'permission denied');
+select pg_temp.recusa('foto do profissional: a conta de cliente não envia arquivo pela regra nova do Storage', 'authenticated', 'a0000000-0000-4000-8000-000000000004',
+  $c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000062.webp', auth.uid()::text)$c$,
+  'row-level security');
+select pg_temp.recusa('foto do profissional: o visitante não envia arquivo pela regra nova do Storage', 'anon', null,
+  $c$insert into storage.objects (bucket_id, name) values ('galeria', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000062.webp')$c$);
+select pg_temp.recusa('foto do profissional: o dono do outro salão não envia na pasta do salão exemplo', 'authenticated', 'a0000000-0000-4000-8000-000000000005',
+  $c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000062.webp', auth.uid()::text)$c$,
+  'row-level security');
+create temp table assinatura_antes_da_foto as
+  select * from privado.assinaturas where salao_id = '00000000-0000-4000-8000-000000000001';
+update privado.assinaturas
+set status = 'ativa', vencimento = current_date - 3, dia_do_vencimento = extract(day from current_date - 3)::smallint,
+  cancelada_em = now() - interval '10 days', cancelada_por = 'a0000000-0000-4000-8000-000000000001'
+where salao_id = '00000000-0000-4000-8000-000000000001';
+select pg_temp.confere('foto do profissional: o painel do salão exemplo ficou bloqueado para o teste',
+  privado.painel_bloqueado('00000000-0000-4000-8000-000000000001', now()));
+select pg_temp.recusa('foto do profissional: com o painel bloqueado, o Roberto não chama salvar_foto_do_profissional', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  'select public.salvar_foto_do_profissional(2, null)', 'sem_permissao');
+select pg_temp.recusa('foto do profissional: com o painel bloqueado, a Ana não chama salvar_foto_do_profissional', 'authenticated', 'a0000000-0000-4000-8000-000000000002',
+  'select public.salvar_foto_do_profissional(2, null)', 'sem_permissao');
+select pg_temp.recusa('foto do profissional: com o painel bloqueado, a Ana não envia arquivo pela regra nova do Storage', 'authenticated', 'a0000000-0000-4000-8000-000000000002',
+  $c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000062.webp', auth.uid()::text)$c$,
+  'row-level security');
+update privado.assinaturas a
+set status = b.status, vencimento = b.vencimento, dia_do_vencimento = b.dia_do_vencimento,
+  cancelada_em = b.cancelada_em, cancelada_por = b.cancelada_por
+from pg_temp.assinatura_antes_da_foto b
+where a.salao_id = b.salao_id;
+select pg_temp.confere('foto do profissional: o painel do salão exemplo voltou como estava',
+  not privado.painel_bloqueado('00000000-0000-4000-8000-000000000001', now())
+  and not exists (select 1 from storage.objects where name like '%/equipe-00000000-0000-4000-8000-000000000062.webp'));
 select pg_temp.confere('pgcrypto e btree_gist no esquema extensions',
   (select bool_and(e.extnamespace = 'extensions'::regnamespace) and count(*) = 2
    from pg_extension e where e.extname in ('pgcrypto', 'btree_gist')));

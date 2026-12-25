@@ -43,6 +43,7 @@ import Despesas from './pages/salao/Despesas.jsx'
 import Comissoes from './pages/salao/Comissoes.jsx'
 import ComissaoDoProfissional from './pages/salao/ComissaoDoProfissional.jsx'
 import DivulgarSalao from './pages/salao/DivulgarSalao.jsx'
+import MinhaFoto from './pages/salao/MinhaFoto.jsx'
 import PagamentoPix from './pages/salao/PagamentoPix.jsx'
 import Assinatura from './pages/salao/Assinatura.jsx'
 import ExcluirSalao from './pages/salao/ExcluirSalao.jsx'
@@ -129,6 +130,7 @@ const rotas = createBrowserRouter(
         <Route path="configuracoes/horarios-especiais" element={<HorariosEspeciais />} />
         <Route path="configuracoes/salao" element={<DadosDoSalao />} />
         <Route path="configuracoes/divulgar" element={<DivulgarSalao />} />
+        <Route path="configuracoes/minha-foto" element={<MinhaFoto />} />
         <Route path="configuracoes/pix" element={<PagamentoPix />} />
         <Route path="assinatura" element={<Assinatura />} />
         <Route path="assinatura/excluir" element={<ExcluirSalao />} />

@@ -14,7 +14,7 @@ function porOrdem(a, b) {
   return (a.ordem ?? 0) - (b.ordem ?? 0) || a.id - b.id
 }
 
-export function traduzirVitrine(resposta, enderecoDaCapa = () => null) {
+export function traduzirVitrine(resposta, enderecoDaFoto = () => null) {
   if (!resposta || typeof resposta !== 'object' || !resposta.salao) return null
 
   const categorias = lista(resposta.categorias).slice().sort(porOrdem)
@@ -26,7 +26,7 @@ export function traduzirVitrine(resposta, enderecoDaCapa = () => null) {
       id: salao.id,
       nome: salao.nome,
       descricao: salao.descricao ?? null,
-      foto_capa_url: salao.foto_capa_url ? enderecoDaCapa(salao.foto_capa_url) : null,
+      foto_capa_url: salao.foto_capa_url ? enderecoDaFoto(salao.foto_capa_url) : null,
       endereco: salao.endereco ?? null,
       telefone: salao.telefone ?? null,
       whatsapp: salao.whatsapp ?? null,
@@ -45,7 +45,7 @@ export function traduzirVitrine(resposta, enderecoDaCapa = () => null) {
     profissionais: lista(resposta.profissionais).map((profissional) => ({
       id: profissional.id,
       nome: profissional.nome,
-      foto_url: profissional.foto_url ?? null,
+      foto_url: profissional.foto_url ? enderecoDaFoto(profissional.foto_url) : null,
       ativo: true,
     })),
     categorias: categorias.map((categoria) => categoria.nome),
@@ -178,7 +178,7 @@ function traduzirPix(pix) {
   return { chave: pix.chave, nome: pix.nome, cidade: pix.cidade }
 }
 
-export function traduzirAgendamento(resposta, vitrine) {
+export function traduzirAgendamento(resposta, vitrine, enderecoDaFoto = () => null) {
   if (!resposta || typeof resposta !== 'object' || !Number.isInteger(resposta.id)) return null
   const profissional = resposta.profissional || {}
   return {
@@ -196,7 +196,11 @@ export function traduzirAgendamento(resposta, vitrine) {
     pix: traduzirPix(resposta.pix),
     pode_alterar: resposta.pode_alterar === true,
     profissional_id: profissional.id ?? null,
-    profissional: { id: profissional.id ?? null, nome: profissional.nome || '', foto_url: profissional.foto_url ?? null },
+    profissional: {
+      id: profissional.id ?? null,
+      nome: profissional.nome || '',
+      foto_url: profissional.foto_url ? enderecoDaFoto(profissional.foto_url) : null,
+    },
     cliente: resposta.cliente ? { nome: resposta.cliente.nome, telefone: resposta.cliente.telefone } : null,
     observacoes: null,
     servicos: lista(resposta.servicos).map((item) => traduzirItem(item, vitrine)),
