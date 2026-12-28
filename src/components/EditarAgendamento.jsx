@@ -15,7 +15,7 @@ import {
   salvarCliente,
 } from '../data/consultas.js'
 import { textoDoAniversario } from '../utils/aniversario.js'
-import { apenasDigitosDoCelular, filtrarClientes, formatarCelular } from '../utils/cliente.js'
+import { apenasDigitosDoCelular, avisoDoNoveNoCelular, completarCelular, filtrarClientes, formatarCelular } from '../utils/cliente.js'
 import {
   chaveDosItens,
   erroDoValor,
@@ -90,6 +90,7 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
   const [novoCliente, setNovoCliente] = useState(null)
   const [correcao, setCorrecao] = useState({ nome: agendamento.cliente.nome, celular: agendamento.cliente.telefone ? formatarCelular(agendamento.cliente.telefone) : '' })
   const [errosDaCorrecao, setErrosDaCorrecao] = useState({})
+  const [noveColocado, setNoveColocado] = useState(false)
   const [observacao, setObservacao] = useState(agendamento.observacoes || '')
   const [forma, setForma] = useState(formaValida(agendamento.forma_recebida) ? agendamento.forma_recebida : '')
   const [tentou, setTentou] = useState(false)
@@ -224,9 +225,22 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
     return { mudou: true }
   }
 
+  function completarOCelular() {
+    const { celular: completo, corrigido } = completarCelular(correcao.celular)
+    if (corrigido) {
+      setCorrecao((atual) => ({ ...atual, celular: completo }))
+      setNoveColocado(true)
+    }
+    return corrigido
+  }
+
   async function salvar({ marcarFora = false, pixConfirmado = false } = {}) {
     setTentou(true)
     setErro('')
+    if (modoCliente === 'corrigir' && completarOCelular()) {
+      document.getElementById('campo-celular-da-edicao').focus()
+      return
+    }
     if (erroDoCampo) {
       campoDoValor.current.querySelector('input').focus()
       return
@@ -530,7 +544,12 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
               rotulo="Celular"
               tipo="tel"
               valor={correcao.celular}
-              aoMudar={(celular) => setCorrecao((atual) => ({ ...atual, celular }))}
+              aoMudar={(celular) => {
+                setCorrecao((atual) => ({ ...atual, celular }))
+                setNoveColocado(false)
+              }}
+              aoSair={completarOCelular}
+              aviso={noveColocado ? avisoDoNoveNoCelular : ''}
               erro={errosDaCorrecao.celular}
               placeholder="(00) 90000-0000"
               modoDeEntrada="tel"
@@ -545,6 +564,7 @@ function EditarAgendamento({ agendamento, focarValor = false, aoVoltar, aoRemarc
               aoClicar={() => {
                 setModoCliente('')
                 setErrosDaCorrecao({})
+                setNoveColocado(false)
                 setCorrecao({ nome: agendamento.cliente.nome, celular: agendamento.cliente.telefone ? formatarCelular(agendamento.cliente.telefone) : '' })
               }}
             >

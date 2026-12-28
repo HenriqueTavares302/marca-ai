@@ -1,6 +1,8 @@
-import { apenasDigitosDoCelular, erroDoCelular, formatarCelular } from './cliente.js'
+import { apenasDigitosDoCelular, erroDeTelefoneFixo, erroDoCelular, formatarCelular } from './cliente.js'
 import { limiteDoNomeCurto, nomeCurtoComprido } from './appsDosSaloes.js'
 import { limparEspacos } from './pix.js'
+
+export const erroDeTelefoneFixoDoSalao = 'Esse parece um telefone fixo. Coloque um celular, para os clientes chamarem o salão no WhatsApp.'
 
 export const limiteDoNomeDoSalao = 80
 export const limiteDaDescricao = 300
@@ -108,7 +110,8 @@ export function errosDosDadosDoSalao(dados) {
   if (limparEspacos(dados.descricao).length > limiteDaDescricao) erros.descricao = 'Use até ' + limiteDaDescricao + ' letras.'
   if (limparEspacos(dados.endereco).length > limiteDoEndereco) erros.endereco = 'Use até ' + limiteDoEndereco + ' letras.'
   const erroDoWhatsapp = erroDoCelular(dados.whatsapp)
-  if (erroDoWhatsapp) erros.whatsapp = erroDoWhatsapp.replace('Digite seu celular', 'Digite o WhatsApp do salão')
+  if (erroDoWhatsapp === erroDeTelefoneFixo) erros.whatsapp = erroDeTelefoneFixoDoSalao
+  else if (erroDoWhatsapp) erros.whatsapp = erroDoWhatsapp.replace('Digite seu celular', 'Digite o WhatsApp do salão')
   if (dados.agendaDesde !== null && dados.agendaAte !== null && dados.agendaAte <= dados.agendaDesde) {
     erros.agendaAte = 'Escolha um horário depois de ' + textoDaHora(dados.agendaDesde) + '.'
   }

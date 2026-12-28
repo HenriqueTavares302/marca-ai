@@ -19,7 +19,7 @@ import {
   salvarDadosDoCliente,
 } from '../../utils/agendamento.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
-import { erroDoCelular, erroDoNome, formatarCelular } from '../../utils/cliente.js'
+import { avisoDoNoveNoCelular, completarCelular, erroDoCelular, erroDoNome, formatarCelular } from '../../utils/cliente.js'
 import { carregarResumoDoFluxo } from '../../utils/fluxo.js'
 import { caminho } from '../../lib/salao.js'
 
@@ -39,6 +39,7 @@ function AgendarDados() {
   const [temDadosLembrados, setTemDadosLembrados] = useState(false)
   const [tocados, setTocados] = useState({ nome: false, celular: false })
   const [tentouContinuar, setTentouContinuar] = useState(false)
+  const [noveColocado, setNoveColocado] = useState(false)
 
   useEffect(() => {
     async function carregar() {
@@ -79,8 +80,21 @@ function AgendarDados() {
   const erroNomeVisivel = tocados.nome || tentouContinuar ? erroNome : ''
   const erroCelularVisivel = tocados.celular || tentouContinuar ? erroCelular : ''
 
+  function completarOCelular() {
+    const { celular: completo, corrigido } = completarCelular(celular)
+    if (corrigido) {
+      setCelular(completo)
+      setNoveColocado(true)
+    }
+    return corrigido
+  }
+
   function continuar() {
     setTentouContinuar(true)
+    if (completarOCelular()) {
+      document.getElementById('campo-celular').focus()
+      return
+    }
     if (erroNome) {
       document.getElementById('campo-nome').focus()
       return
@@ -105,6 +119,7 @@ function AgendarDados() {
     setTemDadosLembrados(false)
     setNome('')
     setCelular('')
+    setNoveColocado(false)
     setTocados({ nome: false, celular: false })
     setTentouContinuar(false)
     document.getElementById('campo-nome').focus()
@@ -197,8 +212,15 @@ function AgendarDados() {
             rotulo="Celular / WhatsApp"
             tipo="tel"
             valor={celular}
-            aoMudar={(texto) => setCelular(formatarCelular(texto))}
-            aoSair={() => setTocados({ ...tocados, celular: true })}
+            aoMudar={(texto) => {
+              setCelular(formatarCelular(texto))
+              setNoveColocado(false)
+            }}
+            aoSair={() => {
+              completarOCelular()
+              setTocados({ ...tocados, celular: true })
+            }}
+            aviso={noveColocado ? avisoDoNoveNoCelular : ''}
             erro={erroCelularVisivel}
             ajuda="Usamos para confirmar o horário pelo WhatsApp."
             placeholder="(DDD) 9XXXX-XXXX"

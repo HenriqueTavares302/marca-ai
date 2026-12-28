@@ -68,6 +68,8 @@ Qual usar:
 
 Com o celular preenchido, aparece **Confirmar pelo WhatsApp**, com a mensagem pronta e o link do horário (veja [Link do horário](#link-do-horário)).
 
+Celular antigo, com 8 números depois do DDD: o app coloca o 9 que falta e avisa **Colocamos o 9 que falta no celular. Confira se está certo.** Telefone fixo não é aceito, porque o salão chama o cliente pelo WhatsApp. Vale em todos os campos de celular, também no agendamento pelo app.
+
 - **Dia fechado ou fora do horário:** use **Marcar fora do horário** ou **Outro horário (encaixe)**. O app avisa e pergunta se é para marcar mesmo assim.
 - **Pela Agenda, fora do expediente:** toque numa linha **Fechado para clientes**. O Novo agendamento abre com o dia, a hora e o profissional preenchidos e confere o encaixe sozinho. Escreva o nome, toque em **Agendar** e confirme em **Marcar mesmo assim**. Horário ocupado ou bloqueado não aparece como fechado e continua sem deixar marcar.
 

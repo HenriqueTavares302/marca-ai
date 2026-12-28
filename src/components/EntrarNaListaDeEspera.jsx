@@ -9,7 +9,7 @@ import VerificacaoHumana from './VerificacaoHumana.jsx'
 import { useVerificacaoHumana } from '../hooks/useVerificacaoHumana.js'
 import { entrarNaListaDeEspera } from '../data/consultas.js'
 import { carregarDadosDoCliente, carregarDadosLembrados } from '../utils/agendamento.js'
-import { apenasDigitosDoCelular, erroDoCelular, erroDoNome, formatarCelular } from '../utils/cliente.js'
+import { apenasDigitosDoCelular, avisoDoNoveNoCelular, completarCelular, erroDoCelular, erroDoNome, formatarCelular } from '../utils/cliente.js'
 import { formatarDiaComData, linkDoWhatsapp } from '../utils/formatos.js'
 import { inscreverEsteAparelho, lembretesConfigurados, situacaoDoAparelho } from '../utils/lembretes.js'
 import { comLetraMaiuscula, entradaPedeWhatsapp, mensagemDaEntrada, periodos } from '../utils/listaDeEspera.js'
@@ -35,6 +35,7 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
   const [periodo, setPeriodo] = useState('qualquer')
   const [notificar, setNotificar] = useState(false)
   const [tentou, setTentou] = useState(false)
+  const [noveColocado, setNoveColocado] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
   const [pedirWhatsapp, setPedirWhatsapp] = useState(false)
@@ -44,10 +45,23 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
   const erroNome = erroDoNome(nome)
   const erroCelular = erroDoCelular(celular)
 
+  function completarOCelular() {
+    const { celular: completo, corrigido } = completarCelular(celular)
+    if (corrigido) {
+      setCelular(completo)
+      setNoveColocado(true)
+    }
+    return corrigido
+  }
+
   async function entrar() {
     setTentou(true)
     setErro('')
     setPedirWhatsapp(false)
+    if (completarOCelular()) {
+      document.getElementById('espera-celular').focus()
+      return
+    }
     if (erroNome || erroCelular) return
     setEnviando(true)
     let inscricao = null
@@ -134,7 +148,12 @@ function Formulario({ data, servicos, nomeDoProfissional, profissionalId, itens,
         rotulo="Celular com DDD"
         tipo="tel"
         valor={celular}
-        aoMudar={(valor) => setCelular(formatarCelular(valor))}
+        aoMudar={(valor) => {
+          setCelular(formatarCelular(valor))
+          setNoveColocado(false)
+        }}
+        aoSair={completarOCelular}
+        aviso={noveColocado ? avisoDoNoveNoCelular : ''}
         modoDeEntrada="tel"
         autoCompletar="tel"
         placeholder="(00) 90000-0000"

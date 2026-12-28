@@ -13,7 +13,7 @@ import { buscarAvaliacoesParaAVitrine, buscarDadosDoSalao, salvarDadosDoSalao } 
 import { codigoDoProblema, mensagemDoErro } from '../../data/supabase/erros.js'
 import { caminhoDoSalao, linkDaVitrine, slugDaEquipe } from '../../lib/salao.js'
 import { textoDaMedia, textoDoTotalDeAvaliacoes } from '../../utils/avaliacao.js'
-import { formatarCelular } from '../../utils/cliente.js'
+import { avisoDoNoveNoCelular, completarCelular, formatarCelular } from '../../utils/cliente.js'
 import {
   avisoDoNomeCurto,
   camposQueMudaram,
@@ -255,6 +255,7 @@ function DadosDoSalao() {
   const [tentouSalvar, setTentouSalvar] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [aviso, setAviso] = useState(null)
+  const [noveColocado, setNoveColocado] = useState(false)
 
   useEffect(() => {
     if (!ehDono) return
@@ -318,8 +319,23 @@ function DadosDoSalao() {
     setDados({ ...dados, [campo]: valor })
   }
 
+  function completarOCelular() {
+    const { celular: completo, corrigido } = completarCelular(dados.whatsapp)
+    if (corrigido) {
+      mudar('whatsapp', completo)
+      setNoveColocado(true)
+    }
+    return corrigido
+  }
+
   async function salvar() {
     setTentouSalvar(true)
+    if (completarOCelular()) {
+      const elemento = document.getElementById('campo-whatsapp-do-salao')
+      elemento.scrollIntoView({ block: 'center' })
+      elemento.focus({ preventScroll: true })
+      return
+    }
     if (Object.keys(errosDosDadosDoSalao(dados)).length > 0) {
       setAviso({ id: Date.now(), tipo: 'erro', mensagem: 'Confira os campos marcados.' })
       return
@@ -416,10 +432,16 @@ function DadosDoSalao() {
           erro={erros.endereco}
         />
         <CampoTexto
+          id="campo-whatsapp-do-salao"
           rotulo="WhatsApp do salão"
           tipo="tel"
           valor={dados.whatsapp}
-          aoMudar={(valor) => mudar('whatsapp', formatarCelular(valor))}
+          aoMudar={(valor) => {
+            mudar('whatsapp', formatarCelular(valor))
+            setNoveColocado(false)
+          }}
+          aoSair={completarOCelular}
+          aviso={noveColocado ? avisoDoNoveNoCelular : ''}
           ajuda="Os clientes falam com o salão por este número."
           placeholder="(DDD) 9XXXX-XXXX"
           modoDeEntrada="tel"

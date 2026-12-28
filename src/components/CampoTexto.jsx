@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react'
 import { useId } from 'react'
 import MensagemErro from './MensagemErro.jsx'
 
@@ -9,6 +10,7 @@ function CampoTexto({
   aoSair,
   tipo = 'text',
   ajuda,
+  aviso,
   erro,
   placeholder,
   obrigatorio = false,
@@ -26,8 +28,10 @@ function CampoTexto({
   const idDoCampo = id || idGerado
   const idAjuda = idDoCampo + '-ajuda'
   const idErro = idDoCampo + '-erro'
+  const idAviso = idDoCampo + '-aviso'
   const descricoes = []
   if (ajuda) descricoes.push(idAjuda)
+  if (aviso) descricoes.push(idAviso)
   if (erro) descricoes.push(idErro)
   if (idDoErroExterno) descricoes.push(idDoErroExterno)
   const invalido = Boolean(erro || idDoErroExterno)
@@ -65,6 +69,12 @@ function CampoTexto({
       {ajuda && (
         <p id={idAjuda} className="text-texto-suave">
           {ajuda}
+        </p>
+      )}
+      {aviso !== undefined && (
+        <p id={idAviso} aria-live="polite" className={aviso ? 'flex items-center gap-2 font-medium text-texto' : 'sr-only'}>
+          {aviso && <Info className="size-5 shrink-0 text-principal" aria-hidden="true" />}
+          {aviso}
         </p>
       )}
       {erro && <MensagemErro id={idErro} texto={erro} />}

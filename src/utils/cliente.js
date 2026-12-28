@@ -13,12 +13,30 @@ export function formatarCelular(texto) {
   if (digitos.length === 0) return ''
   if (digitos.length <= 2) return '(' + digitos
   if (digitos.length <= 7) return '(' + digitos.slice(0, 2) + ') ' + digitos.slice(2)
+  if (digitos.length === 10) return '(' + digitos.slice(0, 2) + ') ' + digitos.slice(2, 6) + '-' + digitos.slice(6)
   return '(' + digitos.slice(0, 2) + ') ' + digitos.slice(2, 7) + '-' + digitos.slice(7)
+}
+
+export const avisoDoNoveNoCelular = 'Colocamos o 9 que falta no celular. Confira se está certo.'
+export const erroDeTelefoneFixo = 'Esse parece um telefone fixo. Coloque um celular, para o salão poder chamar no WhatsApp.'
+
+function semONove(digitos) {
+  const ddd = Number(digitos.slice(0, 2))
+  return digitos.length === 10 && ddd >= 11 && ddd <= 99
+}
+
+export function completarCelular(texto) {
+  const digitos = apenasDigitosDoCelular(texto)
+  if (semONove(digitos) && '6789'.includes(digitos[2])) {
+    return { celular: formatarCelular(digitos.slice(0, 2) + '9' + digitos.slice(2)), corrigido: true }
+  }
+  return { celular: texto, corrigido: false }
 }
 
 export function erroDoCelular(texto) {
   const digitos = apenasDigitosDoCelular(texto)
   if (digitos.length === 0) return 'Digite seu celular com DDD.'
+  if (semONove(digitos) && '2345'.includes(digitos[2])) return erroDeTelefoneFixo
   if (digitos.length < 11) return 'O celular precisa ter DDD e mais 9 números.'
   const ddd = Number(digitos.slice(0, 2))
   if (ddd < 11 || ddd > 99) return 'Confira o DDD: ele vai de 11 a 99.'

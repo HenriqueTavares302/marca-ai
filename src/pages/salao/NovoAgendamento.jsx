@@ -50,6 +50,8 @@ import {
 } from '../../utils/agendamento.js'
 import {
   apenasDigitosDoCelular,
+  avisoDoNoveNoCelular,
+  completarCelular,
   erroDoCelular,
   erroDoNome,
   filtrarClientes,
@@ -254,6 +256,8 @@ function NovoAgendamento() {
   const [busca, setBusca] = useState('')
   const [cliente, setCliente] = useState(null)
   const [novoCelular, setNovoCelular] = useState('')
+  const [celularTocado, setCelularTocado] = useState(false)
+  const [noveColocado, setNoveColocado] = useState(false)
   const [parecido, setParecido] = useState(null)
   const clienteDecidido = useRef(null)
 
@@ -510,6 +514,8 @@ function NovoAgendamento() {
   function escolherCliente(escolhido) {
     setCliente({ id: escolhido.id, nome: escolhido.nome, telefone: escolhido.telefone })
     setNovoCelular('')
+    setNoveColocado(false)
+    setCelularTocado(false)
     clienteDecidido.current = null
   }
 
@@ -599,10 +605,26 @@ function NovoAgendamento() {
     repeticao: modoPassado ? '' : errosDaRepeticao(repeticao, hoje, data),
   }
 
+  const erroDoCelularNovo = !cliente && celularNovo && (celularTocado || tentouAgendar) ? erroDoCelular(novoCelular) : ''
+
+  function completarOCelular() {
+    const { celular: completo, corrigido } = completarCelular(novoCelular)
+    if (corrigido) {
+      setNovoCelular(completo)
+      setNoveColocado(true)
+    }
+    return corrigido
+  }
+
   async function agendar(confirmouFora = false, serieConferida = false, registro = null) {
     if (enviando.current) return
     setTentouAgendar(true)
     setErroGeral('')
+    if (!cliente && completarOCelular()) {
+      irPara('secao-cliente')
+      document.getElementById('campo-celular-cliente').focus({ preventScroll: true })
+      return
+    }
     const primeiroErro = ['cliente', 'profissional', 'horario', 'repeticao'].find((chave) => erros[chave])
     if (primeiroErro) {
       irPara('secao-' + primeiroErro)
@@ -857,7 +879,16 @@ function NovoAgendamento() {
               rotulo="Celular"
               tipo="tel"
               valor={novoCelular}
-              aoMudar={(texto) => setNovoCelular(formatarCelular(texto))}
+              aoMudar={(texto) => {
+                setNovoCelular(formatarCelular(texto))
+                setNoveColocado(false)
+              }}
+              aoSair={() => {
+                completarOCelular()
+                setCelularTocado(true)
+              }}
+              aviso={noveColocado ? avisoDoNoveNoCelular : ''}
+              erro={erroDoCelularNovo}
               placeholder="(DDD) 9XXXX-XXXX"
               modoDeEntrada="tel"
               autoCompletar="off"

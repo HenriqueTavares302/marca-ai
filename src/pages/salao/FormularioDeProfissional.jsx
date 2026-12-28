@@ -15,7 +15,7 @@ import OpcaoDeEscolha from '../../components/OpcaoDeEscolha.jsx'
 import RodapeFixo from '../../components/RodapeFixo.jsx'
 import { listarEquipe, listarRegrasDeComissao, salvarProfissional } from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
-import { formatarCelular } from '../../utils/cliente.js'
+import { avisoDoNoveNoCelular, completarCelular, formatarCelular } from '../../utils/cliente.js'
 import { textoDaRegra } from '../../utils/comissao.js'
 import { errosDoProfissional, mensagemDoErroDaEquipe, papeisDaEquipe } from '../../utils/equipe.js'
 import { papelLogado, profissionalLogado } from '../../utils/sessao.js'
@@ -37,6 +37,7 @@ function FormularioDeProfissional() {
   const [formulario, setFormulario] = useState(vazio)
   const [inicial, setInicial] = useState(JSON.stringify(vazio))
   const [tentouSalvar, setTentouSalvar] = useState(false)
+  const [noveColocado, setNoveColocado] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erroGeral, setErroGeral] = useState('')
   const [aviso, setAviso] = useState(() =>
@@ -104,9 +105,24 @@ function FormularioDeProfissional() {
     setFormulario((atual) => ({ ...atual, [campo]: valor }))
   }
 
+  function completarOCelular() {
+    const { celular: completo, corrigido } = completarCelular(formulario.celular)
+    if (corrigido) {
+      mudar('celular', completo)
+      setNoveColocado(true)
+    }
+    return corrigido
+  }
+
   async function salvar() {
     setTentouSalvar(true)
     setErroGeral('')
+    if (completarOCelular()) {
+      const elemento = document.getElementById('campo-profissional-celular')
+      elemento.scrollIntoView({ block: 'center' })
+      elemento.focus({ preventScroll: true })
+      return
+    }
     const encontrados = errosDoProfissional(formulario, telefoneAtual)
     const campo = ['nome', 'celular'].find((chave) => encontrados[chave])
     if (campo) {
@@ -201,7 +217,12 @@ function FormularioDeProfissional() {
           rotulo="Celular / WhatsApp"
           tipo="tel"
           valor={formulario.celular}
-          aoMudar={(valor) => mudar('celular', formatarCelular(valor))}
+          aoMudar={(valor) => {
+            mudar('celular', formatarCelular(valor))
+            setNoveColocado(false)
+          }}
+          aoSair={completarOCelular}
+          aviso={noveColocado ? avisoDoNoveNoCelular : ''}
           erro={errosVisiveis.celular || ''}
           placeholder="(DDD) 9XXXX-XXXX"
           modoDeEntrada="tel"
