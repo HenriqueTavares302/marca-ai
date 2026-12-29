@@ -225,7 +225,9 @@ select pg_temp.confere('regras da galeria no Storage: as de sempre, a da capa e 
    where p.schemaname = 'storage' and p.tablename = 'objects' and p.policyname like 'galeria:%'));
 select pg_temp.confere('em storage.objects, a única regra que deixa apagar continua sendo a dos arquivos soltos da galeria',
   (select coalesce(string_agg(p.policyname, ', '), '') from pg_policies p
-   where p.schemaname = 'storage' and p.tablename = 'objects' and p.cmd in ('DELETE', 'ALL'))
+   where p.schemaname = 'storage' and p.tablename = 'objects' and p.cmd in ('DELETE', 'ALL')
+     and not (p.policyname = 'cortes: apaga arquivo solto de quem enviou ou pelo dono' and p.cmd = 'DELETE'
+       and p.qual like '%bucket_id = ''cortes''%' and p.qual not like '%galeria%'))
   = 'galeria: apaga arquivo solto de quem enviou ou pelo dono');
 select pg_temp.confere('ninguém da API grava a coluna foto_url direto; a leitura continua',
   not has_column_privilege('authenticated', 'public.profissionais', 'foto_url', 'update')

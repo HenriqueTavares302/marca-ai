@@ -29,3 +29,8 @@ entrypoint = "./functions/cobrancas/index.js"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/asaas/index.js"
+
+[functions.fotos]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/fotos/index.js"

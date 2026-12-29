@@ -28,6 +28,7 @@ import Dialogo from './Dialogo.jsx'
 import EditarAgendamento from './EditarAgendamento.jsx'
 import EscolhaDaFormaRecebida from './EscolhaDaFormaRecebida.jsx'
 import FichaDoAtendimento from './FichaDoAtendimento.jsx'
+import FotosDoCorte from './FotosDoCorte.jsx'
 import InformarForma from './InformarForma.jsx'
 import OpcaoDeEscolha from './OpcaoDeEscolha.jsx'
 import PainelInferior from './PainelInferior.jsx'
@@ -168,6 +169,8 @@ function DetalheDoAtendimento({
       )}
 
       <FichaDoAtendimento key={agendamento.id} agendamento={agendamento} aoMudar={aoMudarFicha} />
+
+      <FotosDoCorte key={'fotos-' + agendamento.id} agendamento={agendamento} aoMudar={aoMudarFicha} />
 
       <AvaliacaoDoAtendimento key={'avaliacao-' + agendamento.id} agendamento={agendamento} nomeDoSalao={salao.nome} />
 

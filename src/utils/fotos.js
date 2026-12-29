@@ -5,6 +5,10 @@ export const limiteDaLegenda = 120
 const tamanhoGrande = { lado: 1600, bytes: 500 * 1024 }
 const tamanhoMiniatura = { lado: 480, bytes: 80 * 1024 }
 export const tamanhoDaFotoDoProfissional = { lado: 400, bytes: 60 * 1024 }
+const ladosDaFotoDoCorte = [1280, 1080, 960]
+const ladosDaMiniaturaDoCorte = [320, 240]
+const bytesDaFotoDoCorte = 150 * 1024
+const bytesDaMiniaturaDoCorte = 20 * 1024
 const qualidades = [0.8, 0.7, 0.6, 0.5, 0.4]
 
 export class ErroDaFoto extends Error {}
@@ -131,6 +135,32 @@ export async function comprimirCapa(arquivo) {
   if (!largura || !altura) throw new ErroDaFoto('nao_abriu')
   try {
     return await gerar(imagem, largura, altura, tamanhoGrande)
+  } finally {
+    if (typeof imagem.close === 'function') imagem.close()
+  }
+}
+
+async function gerarNoMaiorLado(imagem, largura, altura, lados, bytes) {
+  for (const lado of lados) {
+    try {
+      return await gerar(imagem, largura, altura, { lado, bytes })
+    } catch (problema) {
+      if (problema.message !== 'grande_demais') throw problema
+    }
+  }
+  throw new ErroDaFoto('grande_demais')
+}
+
+export async function comprimirFotoDoCorte(arquivo) {
+  if (!arquivo || (arquivo.type && !arquivo.type.startsWith('image/'))) throw new ErroDaFoto('nao_abriu')
+  const imagem = await abrirImagem(arquivo)
+  const largura = imagem.width || imagem.naturalWidth
+  const altura = imagem.height || imagem.naturalHeight
+  if (!largura || !altura) throw new ErroDaFoto('nao_abriu')
+  try {
+    const grande = await gerarNoMaiorLado(imagem, largura, altura, ladosDaFotoDoCorte, bytesDaFotoDoCorte)
+    const miniatura = await gerarNoMaiorLado(imagem, largura, altura, ladosDaMiniaturaDoCorte, bytesDaMiniaturaDoCorte)
+    return { grande: grande.blob, miniatura: miniatura.blob, largura: grande.largura, altura: grande.altura }
   } finally {
     if (typeof imagem.close === 'function') imagem.close()
   }

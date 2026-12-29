@@ -149,4 +149,10 @@ export {
   enderecoDaFotoDoProfissional,
   salvarFotoDoProfissional,
   tirarFotoDoProfissional,
+  adicionarFotoDoCorte,
+  listarAtendimentosComFoto,
+  listarFotosDoCorte,
+  listarFotosDoMeuAtendimento,
+  listarMeusAtendimentosComFoto,
+  tirarFotoDoCorte,
 } from './supabase/consultas.js'

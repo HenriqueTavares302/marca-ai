@@ -44,6 +44,7 @@ No painel do Supabase, abra o **SQL Editor** e rode os scripts da pasta `supabas
 | `60c_conferencia_de_hora_em_hora.sql` | Só no `marca-ai-teste`, depois do `60b`: a conferência passa a pegar toda cobrança aberta de hora em hora. Na produção e em banco novo não precisa: o `60` já vem com ela, e o `60c` recusa sem mudar nada. |
 | `61_registrar_no_fechado.sql` | Sempre, depois do `60`, antes de publicar o app. Abrir de novo e registrar atendimento num fechamento da Agenda que já passou, até 30 dias. |
 | `62_foto_da_equipe.sql` | Sempre, depois do `61`, antes de publicar o app. Foto de cada profissional, que aparece na vitrine e na Equipe; publique a função `lembretes` logo depois (a limpeza passa a apagar as fotos antigas da equipe). |
+| `63_foto_do_corte.sql` | Sempre, depois do `62`, antes de publicar o app. Antes, crie em **Storage** o bucket `cortes`: **privado**, até 300 KB por arquivo, só `image/webp` e `image/jpeg`. Fotos do corte no atendimento; publique as funções `fotos` (nova) e `lembretes` logo depois e só então o app. |
 | `20` a `29` | Sempre. Os avisos para a equipe do `29` usam a função `lembretes` e os segredos do `17` (assinados desde o `52`); sem eles, os agendamentos funcionam e os avisos não saem. |
 
 Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e terminam em `rollback`, sem deixar nada no banco. Rode no projeto de teste depois do script de mesmo número; o resultado mostra uma linha `OK` ou `FALHOU` por conferência. Antes do `teste_09`, abra a Agenda logado uma vez (o Realtime só cria as partições depois da primeira conexão).
@@ -59,16 +60,17 @@ Os arquivos `teste_*.sql` conferem cada script. Eles rodam numa transação e te
 
 ## 4. Funções (Edge Functions)
 
-São seis, em `supabase/functions/`:
+São sete, em `supabase/functions/`:
 
 | Função | Para quê |
 |---|---|
 | `agendar` | Agendamento, lista de espera e link do horário da vitrine, com a verificação contra robôs. |
 | `convidar` | Convite da equipe pelo app. |
 | `conta` | Apagar a conta do cliente. |
+| `fotos` | Fotos do corte para o cliente: recebe só POST de até 8 KB com até 100 códigos secretos e devolve links de 5 minutos das fotos daqueles atendimentos, sem nenhum dado do atendimento. Sem secret próprio. |
 | `cobrancas` | Cobrança da assinatura pelo Asaas (script 60): cria o cliente e a cobrança 7 dias antes do vencimento, confere de hora em hora as cobranças abertas e cancela no Asaas as que o banco mandou cancelar. Chamada pelo `pg_cron` aos 15 minutos de cada hora e pelo banco quando o dono salva os dados de cobrança, sempre com pedidos assinados com a `cobrancas_chave`. |
 | `asaas` | Webhook do Asaas: confere o token, consulta de novo a cobrança no Asaas e só então manda o resultado para o banco. |
-| `lembretes` | Notificações de lembrete e de vaga na lista de espera, avisos para a equipe e limpeza de fotos soltas. Chamada a cada 10 minutos pelo `pg_cron` e, desde o script 29, pelo banco logo depois que um cliente agenda, remarca ou cancela (com o `lembretes_url` do Vault e, desde o script 52, pedidos assinados com a `lembretes_chave`, que valem 5 minutos e uma vez só). Desde o script 37, também avisa a equipe quando alguém entra na lista de espera e avisa o cliente com lembrete ligado quando a equipe remarca ou cancela; publique a função de novo depois de rodar o 37. |
+| `lembretes` | Notificações de lembrete e de vaga na lista de espera, avisos para a equipe e limpeza de fotos soltas (da galeria e, desde o script 63, das fotos do corte, que saem sozinhas depois de 1 ano). Chamada a cada 10 minutos pelo `pg_cron` e, desde o script 29, pelo banco logo depois que um cliente agenda, remarca ou cancela (com o `lembretes_url` do Vault e, desde o script 52, pedidos assinados com a `lembretes_chave`, que valem 5 minutos e uma vez só). Desde o script 37, também avisa a equipe quando alguém entra na lista de espera e avisa o cliente com lembrete ligado quando a equipe remarca ou cancela; publique a função de novo depois de rodar o 37. |
 
 Publique cada uma com:
 
@@ -76,7 +78,7 @@ Publique cada uma com:
 npx supabase functions deploy agendar --project-ref <ref do projeto>
 ```
 
-As seis rodam com **Verify JWT desligado** (`supabase/config.toml`): cada uma confere quem chama por conta própria. Confira no painel depois de publicar. A `cobrancas` e a `asaas` respondem 503 a todo pedido enquanto faltar qualquer um dos secrets delas ou a chave do Asaas não for do `ASAAS_AMBIENTE`.
+As sete rodam com **Verify JWT desligado** (`supabase/config.toml`): cada uma confere quem chama por conta própria. Confira no painel depois de publicar. A `cobrancas` e a `asaas` respondem 503 a todo pedido enquanto faltar qualquer um dos secrets delas ou a chave do Asaas não for do `ASAAS_AMBIENTE`.
 
 Secrets (em **Edge Functions → Secrets**, nunca no repositório):
 

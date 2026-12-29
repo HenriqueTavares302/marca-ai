@@ -111,6 +111,7 @@ language sql as $$
     union all select 'agendamento_servicos' || to_jsonb(x)::text from public.agendamento_servicos x where x.salao_id = p_salao
     union all select 'fichas' || to_jsonb(x)::text from public.fichas_do_atendimento x where x.salao_id = p_salao
     union all select 'fotos' || to_jsonb(x)::text from public.fotos_da_galeria x where x.salao_id = p_salao
+    union all select 'fotos_do_corte' || to_jsonb(x)::text from public.fotos_do_corte x where x.salao_id = p_salao
     union all select 'avaliacoes' || to_jsonb(x)::text from public.avaliacoes x where x.salao_id = p_salao
     union all select 'despesas' || to_jsonb(x)::text from public.despesas x where x.salao_id = p_salao
     union all select 'despesas_fixas' || to_jsonb(x)::text from public.despesas_fixas x where x.salao_id = p_salao
@@ -216,7 +217,7 @@ select pg_temp.igual('conta sem salão, ' || t || ': nenhuma linha', 'authentica
   format('select to_jsonb((select count(*) from public.%I))', t), '0')
 from unnest(array['salao', 'profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
   'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamento_servicos', 'horarios_especiais',
-  'horarios_abertos', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes']) t;
+  'horarios_abertos', 'fichas_do_atendimento', 'fotos_da_galeria', 'fotos_do_corte', 'avaliacoes']) t;
 select pg_temp.igual('conta sem salão, agendamentos: nenhuma linha', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
   'select to_jsonb((select count(id) from public.agendamentos))', '0');
 select pg_temp.recusa('conta sem salão não vê a equipe', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
@@ -441,6 +442,14 @@ with x as (insert into public.fotos_da_galeria (salao_id, caminho, caminho_minia
           'Foto Bexemplo', pg_temp.id('b_servico')::bigint, pg_temp.id('b_prof')::bigint, pg_temp.id('b_prof')::bigint,
           pg_temp.id('b_cliente')::bigint, pg_temp.id('b_ag_passado')::bigint, now()) returning id)
 select pg_temp.guarde('b_foto', id::text) from x;
+select pg_temp.guarde('b_arquivo_corte', pg_temp.salao_b()::text || '/equipe-' || gen_random_uuid()::text);
+insert into storage.objects (bucket_id, name, owner_id) values
+  ('cortes', pg_temp.id('b_arquivo_corte') || '.webp', 'c6000000-0000-4000-8000-000000000012'),
+  ('cortes', pg_temp.id('b_arquivo_corte') || '-mini.webp', 'c6000000-0000-4000-8000-000000000012');
+with x as (insert into public.fotos_do_corte (salao_id, agendamento_id, origem, vaga, caminho, caminho_miniatura, largura, altura, enviado_por)
+  values (pg_temp.salao_b(), pg_temp.id('b_ag_passado')::bigint, 'equipe', 1, pg_temp.id('b_arquivo_corte') || '.webp',
+          pg_temp.id('b_arquivo_corte') || '-mini.webp', 960, 1280, pg_temp.id('b_prof')::bigint) returning id)
+select pg_temp.guarde('b_corte', id::text) from x;
 insert into public.avaliacoes (salao_id, agendamento_id, profissional_id, atendimento_em, nota, comentario)
 select pg_temp.salao_b(), a.id, a.profissional_id, a.inicio, 5, 'Comentário Bexemplo'
 from public.agendamentos a where a.id = pg_temp.id('b_ag_passado')::bigint;
@@ -476,6 +485,14 @@ with x as (insert into public.fotos_da_galeria (salao_id, caminho, caminho_minia
   values ('00000000-0000-4000-8000-000000000001', pg_temp.id('a_arquivo') || '.webp', pg_temp.id('a_arquivo') || '-mini.webp',
           1200, 1600, 'Foto Aexemplo', 2, 2, now()) returning id)
 select pg_temp.guarde('a_foto', id::text) from x;
+select pg_temp.guarde('a_arquivo_corte', '00000000-0000-4000-8000-000000000001' || '/equipe-' || gen_random_uuid()::text);
+insert into storage.objects (bucket_id, name, owner_id) values
+  ('cortes', pg_temp.id('a_arquivo_corte') || '.webp', 'c6000000-0000-4000-8000-000000000002'),
+  ('cortes', pg_temp.id('a_arquivo_corte') || '-mini.webp', 'c6000000-0000-4000-8000-000000000002');
+with x as (insert into public.fotos_do_corte (salao_id, agendamento_id, origem, vaga, caminho, caminho_miniatura, largura, altura, enviado_por)
+  values ('00000000-0000-4000-8000-000000000001', 1, 'equipe', 1, pg_temp.id('a_arquivo_corte') || '.webp',
+          pg_temp.id('a_arquivo_corte') || '-mini.webp', 960, 1280, 2) returning id)
+select pg_temp.guarde('a_corte', id::text) from x;
 with x as (insert into privado.lista_de_espera (salao_id, data, profissional_id, itens, periodo, nome, telefone, codigo_hash)
   values ('00000000-0000-4000-8000-000000000001', current_date + 2, null, '[{"servico_id": 1}]', 'qualquer', 'Espera Aexemplo',
           '00900000965', extensions.digest(pg_temp.codigo('a-espera'), 'sha256')) returning id)
@@ -558,6 +575,8 @@ insert into pg_temp.alvos values
   ('B', 'categoria', pg_temp.id('b_categoria')),
   ('B', 'prof', pg_temp.id('b_prof')),
   ('B', 'foto', pg_temp.id('b_foto')),
+  ('B', 'corte', pg_temp.id('b_corte')),
+  ('B', 'arquivo_corte', pg_temp.id('b_arquivo_corte')),
   ('B', 'espera', pg_temp.id('b_espera')),
   ('B', 'despesa', pg_temp.id('b_despesa')),
   ('B', 'despesa_fixa', pg_temp.id('b_despesa_fixa')),
@@ -581,6 +600,8 @@ insert into pg_temp.alvos values
   ('A', 'categoria', (select categoria_id::text from public.servicos where id = 1)),
   ('A', 'prof', '1'),
   ('A', 'foto', pg_temp.id('a_foto')),
+  ('A', 'corte', pg_temp.id('a_corte')),
+  ('A', 'arquivo_corte', pg_temp.id('a_arquivo_corte')),
   ('A', 'espera', pg_temp.id('a_espera')),
   ('A', 'despesa', pg_temp.id('a_despesa')),
   ('A', 'despesa_fixa', pg_temp.id('a_despesa_fixa')),
@@ -651,7 +672,7 @@ select pg_temp.zero(a.nome || ' lê 0 linhas de ' || t || ' do salão ' || a.vit
 from pg_temp.atacantes a,
   unnest(array['profissionais', 'categorias', 'servicos', 'servico_variacoes', 'profissional_servicos',
     'profissional_variacoes', 'horarios_trabalho', 'bloqueios', 'clientes', 'agendamentos', 'agendamento_servicos',
-    'horarios_especiais', 'horarios_abertos', 'fichas_do_atendimento', 'fotos_da_galeria', 'avaliacoes', 'despesas', 'despesas_fixas', 'series',
+    'horarios_especiais', 'horarios_abertos', 'fichas_do_atendimento', 'fotos_da_galeria', 'fotos_do_corte', 'avaliacoes', 'despesas', 'despesas_fixas', 'series',
     'regras_de_comissao', 'comissoes', 'pagamentos_de_comissao']) t
 order by a.vitima, a.nome, t;
 select pg_temp.zero(a.nome || ' lê 0 linhas da tabela salao do salão ' || a.vitima, a.papel, a.usuario,
@@ -856,6 +877,12 @@ insert into pg_temp.ataques values
   ('salvar_foto_do_profissional', 'equipe', 'recusa', $c$select public.salvar_foto_do_profissional({prof}, null)$c$),
   ('salvar_foto_do_profissional', 'equipe', 'recusa', $c$select public.salvar_foto_do_profissional({prof}, '{salao}/equipe-00000000-0000-4000-8000-000000000062.webp')$c$),
   ('salvar_foto_do_profissional', 'equipe', 'recusa', $c$select public.salvar_foto_do_profissional({meu_prof}, '{salao}/equipe-00000000-0000-4000-8000-000000000062.webp')$c$),
+  ('registrar_foto_do_corte', 'equipe', 'recusa', $c$select to_jsonb(public.registrar_foto_do_corte({ag_passado}, jsonb_build_object('caminho', '{arquivo_corte}.webp', 'caminho_miniatura', '{arquivo_corte}-mini.webp', 'largura', 960, 'altura', 1280))::text)$c$),
+  ('registrar_foto_do_corte', 'equipe', 'recusa', $c$select to_jsonb(public.registrar_foto_do_corte({ag_passado}, jsonb_build_object('caminho', '{minha_pasta}/equipe-00000000-0000-4000-8000-000000000063.webp', 'caminho_miniatura', '{minha_pasta}/equipe-00000000-0000-4000-8000-000000000063-mini.webp', 'largura', 960, 'altura', 1280))::text)$c$),
+  ('registrar_foto_do_corte', 'equipe', 'recusa', $c$select to_jsonb(public.registrar_foto_do_corte({meu_ag}, jsonb_build_object('caminho', '{arquivo_corte}.webp', 'caminho_miniatura', '{arquivo_corte}-mini.webp', 'largura', 960, 'altura', 1280))::text)$c$),
+  ('tirar_foto_do_corte', 'equipe', 'recusa', $c$select to_jsonb(public.tirar_foto_do_corte({corte})::text)$c$),
+  ('vejo_fotos_do_atendimento', 'equipe', 'falso', $c$select to_jsonb(privado.vejo_fotos_do_atendimento({ag_passado}))$c$),
+  ('foto_do_corte_registrada', 'equipe', 'sem_dados', $c$select to_jsonb(privado.foto_do_corte_registrada('{arquivo_corte}.webp')::text)$c$),
   ('informar_forma_recebida', 'equipe', 'recusa', $c$select public.informar_forma_recebida({ag}, 'pix')$c$),
   ('gerar_link_do_horario', 'equipe', 'recusa', $c$select to_jsonb(public.gerar_link_do_horario({ag}))$c$),
   ('situacao_do_link', 'equipe', 'sem_dados', $c$select public.situacao_do_link({ag})$c$),
@@ -886,6 +913,7 @@ insert into pg_temp.ataques values
   ('sair_da_lista_de_espera', 'publico', 'recusa', $c$select to_jsonb(public.sair_da_lista_de_espera({espera}, '{meu_codigo}')::text)$c$),
   ('meus_agendamentos', 'publico', 'sem_dados', $c$select to_jsonb(public.meus_agendamentos(array['{meu_codigo}'])::text)$c$),
   ('minhas_avaliacoes', 'publico', 'sem_dados', $c$select to_jsonb(public.minhas_avaliacoes(array['{meu_codigo}'])::text)$c$),
+  ('minhas_fotos_do_corte', 'publico', 'sem_dados', $c$select to_jsonb(public.minhas_fotos_do_corte(array['{meu_codigo}'])::text)$c$),
   ('minhas_esperas', 'publico', 'sem_dados', $c$select to_jsonb(public.minhas_esperas(array['{meu_codigo}'])::text)$c$),
   ('lembretes_ligados', 'publico', 'sem_dados', $c$select to_jsonb(public.lembretes_ligados(array['{meu_codigo}'], 'https://fcm.googleapis.com/fcm/send/bexemplo')::text)$c$),
   ('dias_abertos', 'publico', 'recusa', $c$select to_jsonb(public.dias_abertos('{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date, current_date + 7, null, null)::text)$c$),
@@ -907,6 +935,7 @@ insert into pg_temp.ataques values
   ('esperar_pela_vitrine', 'servidor', 'recusa', $c$select to_jsonb(public.esperar_pela_vitrine(repeat('a', 64), '{meu_slug}', jsonb_build_array(jsonb_build_object('servico_id', {servico})), null, current_date + 2, 'qualquer', 'Cliente Invasor', '00900000966', null, null, null)::text)$c$),
   ('convite_preparar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_preparar('{meu_dono}', {prof}, 'invasor@exemplo.com')::text)$c$),
   ('convite_cancelar', 'servidor', 'recusa', $c$select to_jsonb(public.convite_cancelar('{meu_dono}', {prof})::text)$c$),
+  ('fotos_do_corte_pelos_codigos', 'servidor', 'nada', $c$select to_jsonb(public.fotos_do_corte_pelos_codigos(array['{meu_codigo}', repeat('0', 64)])::text)$c$),
   ('usar_link_do_horario', 'servidor', 'nada', $c$select public.usar_link_do_horario(repeat('a', 64), '{meu_slug}', repeat('0', 64))$c$),
   ('asaas_aplicar', 'servidor', 'nada', $c$select to_jsonb(public.asaas_aplicar('evt_invasor26', 'PAYMENT_RECEIVED', 'sandbox', jsonb_build_object('id', 'pay_invasor26', 'status', 'RECEIVED', 'value', 10, 'externalReference', '{salao}', 'customer', 'cus_invasor26'))::text)$c$),
   ('asaas_guardar_cobranca', 'servidor', 'nada', $c$select public.asaas_guardar_cobranca('{salao}', 'pay_invasor26', 'cus_invasor26', null, null, null, null, null)$c$);
@@ -985,7 +1014,7 @@ select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica
       and has_function_privilege('service_role', p.oid, 'execute')
       and not has_function_privilege('authenticated', p.oid, 'execute')
       and p.proname not in (select funcao from pg_temp.ataques)
-      and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
+      and p.proname not in ('arquivos_soltos_da_galeria', 'limpar_fotos_do_corte', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
         'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes',
         'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe', 'avisos_do_cliente_para_enviar', 'marcar_avisos_do_cliente',
         'usar_nonce_dos_lembretes', 'asaas_reservar_cobrancas', 'asaas_guardar_cliente', 'asaas_falhou', 'asaas_cobrancas_para_conferir',
@@ -996,7 +1025,7 @@ select pg_temp.confere('nenhuma função do servidor que recebe slug ou ids fica
      and has_function_privilege('service_role', p.oid, 'execute')
      and not has_function_privilege('authenticated', p.oid, 'execute')
      and p.proname not in (select funcao from pg_temp.ataques)
-     and p.proname not in ('arquivos_soltos_da_galeria', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
+     and p.proname not in ('arquivos_soltos_da_galeria', 'limpar_fotos_do_corte', 'conta_pode_ser_apagada', 'convite_desfazer', 'convite_ligar',
        'esperas_para_avisar', 'lembretes_para_enviar', 'marcar_esperas_avisadas', 'marcar_lembretes',
        'avisos_da_equipe_para_enviar', 'marcar_avisos_da_equipe', 'avisos_do_cliente_para_enviar', 'marcar_avisos_do_cliente',
         'usar_nonce_dos_lembretes', 'asaas_reservar_cobrancas', 'asaas_guardar_cliente', 'asaas_falhou', 'asaas_cobrancas_para_conferir',
@@ -1052,19 +1081,45 @@ select pg_temp.igual('a profissional B não troca o nome do próprio arquivo', '
 select pg_temp.confere('os arquivos de B continuam com o mesmo nome e os mesmos dados',
   (select count(*) from storage.objects where bucket_id = 'galeria' and name like pg_temp.salao_b()::text || '/%' and metadata is null) = 2
   and (select count(*) from storage.objects where bucket_id = 'galeria' and name in (pg_temp.id('b_arquivo') || '.webp', pg_temp.id('b_arquivo') || '-mini.webp')) = 2);
-select pg_temp.confere('o storage tem só as regras da galeria (3, mais a da capa do 57 e a da foto do profissional do 62), nenhuma de update',
-  (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects')
+select pg_temp.confere('o storage tem só as regras da galeria (3, mais a da capa do 57 e a da foto do profissional do 62) e as 3 dos cortes do 63, nenhuma de update',
+  (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname not like 'cortes:%')
     = 3 + (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: dono envia a capa do salao')
     + (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'galeria: equipe envia a foto do profissional')
   and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'galeria:%'
        and cmd in ('SELECT', 'INSERT', 'DELETE'))
-    = (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects')
+    = (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname not like 'cortes:%')
+  and (select string_agg(policyname || '/' || cmd, ', ' order by policyname) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'cortes:%')
+    = 'cortes: apaga arquivo solto de quem enviou ou pelo dono/DELETE, cortes: equipe abre as fotos que pode ver/SELECT, cortes: equipe envia na pasta do salao/INSERT'
   and not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and cmd in ('UPDATE', 'ALL'))
   and not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'buckets'),
   (select string_agg(tablename || ':' || policyname || ':' || cmd, ', ') from pg_policies where schemaname = 'storage'));
 select pg_temp.aceita('a profissional B envia na pasta de B', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
   format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
     pg_temp.salao_b()::text || '/' || gen_random_uuid()::text || '.webp'));
+
+
+select pg_temp.confere('--- FOTO DO CORTE (STORAGE)', true);
+
+select pg_temp.igual('foto do corte: o dono A não abre os arquivos de B', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like %L$c$, pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.igual('foto do corte: o dono B não abre os arquivos de A', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  format($c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like %L$c$, '00000000-0000-4000-8000-000000000001' || '/%'), '0');
+select pg_temp.igual('foto do corte: o dono B abre os dois de B', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  format($c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like %L$c$, pg_temp.salao_b()::text || '/%'), '2');
+select pg_temp.igual('foto do corte: a conta de cliente não abre os de B', 'authenticated', 'c6000000-0000-4000-8000-000000000031',
+  format($c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like %L$c$, pg_temp.salao_b()::text || '/%'), '0');
+select pg_temp.recusa('foto do corte: o dono A não envia na pasta de B', 'authenticated', 'c6000000-0000-4000-8000-000000000001',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('cortes', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000063.webp'), 'row-level security');
+select pg_temp.recusa('foto do corte: a profissional B não envia na pasta de A', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('cortes', %L, auth.uid()::text)$c$,
+    '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp'), 'row-level security');
+select pg_temp.recusa('foto do corte: a conta de cliente não envia na pasta de B', 'authenticated', 'c6000000-0000-4000-8000-000000000031',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('cortes', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000063.webp'), 'row-level security');
+select pg_temp.igual('foto do corte: o dono B não move o arquivo para a pasta de A', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  format($c$with u as (update storage.objects set name = replace(name, %L, '00000000-0000-4000-8000-000000000001') where bucket_id = 'cortes' and name like %L returning 1) select to_jsonb(count(*)) from u$c$,
+    pg_temp.salao_b()::text, pg_temp.salao_b()::text || '/%'), '0');
 
 
 select pg_temp.confere('--- TEMPO REAL', true);
@@ -1225,6 +1280,13 @@ select pg_temp.recusa('foto do profissional: com o painel bloqueado, a profissio
 select pg_temp.recusa('foto do profissional: com o painel bloqueado, a profissional B não envia arquivo de profissional', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
   format($c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', %L, auth.uid()::text)$c$,
     pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000062.webp'), 'row-level security');
+select pg_temp.recusa('foto do corte: com o painel bloqueado, a profissional B não envia', 'authenticated', 'c6000000-0000-4000-8000-000000000012',
+  format($c$insert into storage.objects (bucket_id, name, owner_id) values ('cortes', %L, auth.uid()::text)$c$,
+    pg_temp.salao_b()::text || '/equipe-00000000-0000-4000-8000-000000000063.webp'), 'row-level security');
+select pg_temp.recusa('foto do corte: com o painel bloqueado, o dono B não tira foto', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  format('select public.tirar_foto_do_corte(%s)', pg_temp.id('b_corte')), 'sem_permissao');
+select pg_temp.igual('foto do corte: com o painel bloqueado, o dono B não abre as fotos', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
+  format($c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like %L$c$, pg_temp.salao_b()::text || '/%'), '0');
 select pg_temp.confere('foto do profissional: nenhum arquivo de profissional entrou e ninguém ficou com foto',
   not exists (select 1 from storage.objects where name like '%/equipe-00000000-0000-4000-8000-000000000062.webp')
   and not exists (select 1 from public.profissionais where foto_url is not null and salao_id in ('00000000-0000-4000-8000-000000000001', pg_temp.salao_b())));

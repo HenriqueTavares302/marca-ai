@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Cake, CalendarPlus, ClipboardList, LockKeyhole, MessageCircle, Pencil, Phone, UserX, X } from 'lucide-react'
 import Aviso from '../../components/Aviso.jsx'
@@ -7,12 +7,21 @@ import Card from '../../components/Card.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
 import { ChipDaNota } from '../../components/Estrelas.jsx'
 import Dialogo from '../../components/Dialogo.jsx'
+import AlbumDoCorte from '../../components/AlbumDoCorte.jsx'
+import BotaoDasFotos from '../../components/BotaoDasFotos.jsx'
 import ErroAoCarregar from '../../components/ErroAoCarregar.jsx'
 import { ConteudoDaFicha } from '../../components/FichaDoAtendimento.jsx'
 import Esqueleto from '../../components/Esqueleto.jsx'
 import PainelDoAtendimento from '../../components/PainelDoAtendimento.jsx'
 import RetornoDoCliente from '../../components/RetornoDoCliente.jsx'
-import { buscarFichaDoCliente, buscarRetornoDoCliente, buscarSalao, removerDadosDoCliente } from '../../data/consultas.js'
+import {
+  buscarFichaDoCliente,
+  buscarRetornoDoCliente,
+  buscarSalao,
+  listarAtendimentosComFoto,
+  listarFotosDoCorte,
+  removerDadosDoCliente,
+} from '../../data/consultas.js'
 import { codigoDoProblema } from '../../data/supabase/erros.js'
 import { useTelaGrande } from '../../hooks/useTelaGrande.js'
 import { papelLogado } from '../../utils/sessao.js'
@@ -26,7 +35,7 @@ import { hojeEmSaoPaulo, partesEmSaoPaulo } from '../../utils/fuso.js'
 const estiloDoLink =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-principal bg-superficie px-4 font-semibold text-principal [&>svg]:shrink-0'
 
-function ItemDoAgendamento({ agendamento, aoAbrir }) {
+function ItemDoAgendamento({ agendamento, fotos, aoAbrir, aoAbrirFotos }) {
   const inicio = partesEmSaoPaulo(agendamento.inicio)
   const servicos =
     agendamento.servicos.length === 0
@@ -35,30 +44,40 @@ function ItemDoAgendamento({ agendamento, aoAbrir }) {
           .map((item) => (item.variacao ? item.servico.nome + ' · ' + item.variacao.nome : item.servico.nome))
           .join(' + ')
   return (
-    <button
-      type="button"
-      onClick={aoAbrir}
-      className={`flex w-full flex-col gap-1 rounded-2xl border-2 p-3 text-left ${
+    <div
+      className={`flex flex-col rounded-2xl border-2 ${
         agendamento.status === 'cancelado' ? 'border-dashed border-texto-suave bg-fundo' : 'border-borda bg-superficie'
       }`}
     >
-      <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold">
-          {formatarDataCurta(inicio.data)} · {inicio.hora}
+      <button type="button" onClick={aoAbrir} className="flex w-full flex-col gap-1 rounded-2xl p-3 text-left">
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold">
+            {formatarDataCurta(inicio.data)} · {inicio.hora}
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <ChipDeStatus valor={agendamento.status} />
+            {agendamento.nota && <ChipDaNota nota={agendamento.nota} />}
+          </span>
         </span>
-        <span className="flex flex-wrap items-center gap-2">
-          <ChipDeStatus valor={agendamento.status} />
-          {agendamento.nota && <ChipDaNota nota={agendamento.nota} />}
+        <span>{servicos}</span>
+        <span className="text-texto-suave">
+          com {agendamento.profissional.nome.split(' ')[0]} · {textoDoValor(valorDoAgendamento(agendamento))}
         </span>
-      </span>
-      <span>{servicos}</span>
-      <span className="text-texto-suave">
-        com {agendamento.profissional.nome.split(' ')[0]} · {textoDoValor(valorDoAgendamento(agendamento))}
-      </span>
-      {agendamento.observacoes && (
-        <span className="line-clamp-2 text-texto-suave">Obs.: {agendamento.observacoes}</span>
+        {agendamento.observacoes && (
+          <span className="line-clamp-2 text-texto-suave">Obs.: {agendamento.observacoes}</span>
+        )}
+      </button>
+      {fotos && (
+        <div className="px-3 pb-3">
+          <BotaoDasFotos
+            texto="Ver fotos do corte"
+            total={fotos.total}
+            urlMiniatura={fotos.urlMiniatura}
+            aoAbrir={aoAbrirFotos}
+          />
+        </div>
       )}
-    </button>
+    </div>
   )
 }
 
@@ -83,6 +102,8 @@ function FichaDoCliente() {
   const [retorno, setRetorno] = useState(null)
   const [versao, setVersao] = useState(0)
   const [abertoId, setAbertoId] = useState(null)
+  const [comFoto, setComFoto] = useState([])
+  const [fotosDoId, setFotosDoId] = useState(null)
   const [removendo, setRemovendo] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const telaGrande = useTelaGrande()
@@ -107,6 +128,23 @@ function FichaDoCliente() {
     }
     carregar().catch((problema) => setErroAoCarregar(codigoDoProblema(problema)))
   }, [id, versao])
+
+  useEffect(() => {
+    if (!ficha) return undefined
+    let ativo = true
+    listarAtendimentosComFoto([...ficha.proximos, ...ficha.historico].map((agendamento) => agendamento.id))
+      .then((lista) => {
+        if (ativo) setComFoto(lista)
+      })
+      .catch(() => {
+        if (ativo) setComFoto([])
+      })
+    return () => {
+      ativo = false
+    }
+  }, [ficha])
+
+  const carregarFotos = useCallback(() => listarFotosDoCorte(fotosDoId), [fotosDoId])
 
   useEffect(() => {
     if (!telaGrande || !ficha || ficha.cliente.id !== id || focado.current === id) return
@@ -158,6 +196,17 @@ function FichaDoCliente() {
     })
     if (!resultado.erro && resultado.status === 'cancelado') setAbertoId(null)
     setVersao((atual) => atual + 1)
+  }
+
+  function itemDoAgendamento(agendamento) {
+    return (
+      <ItemDoAgendamento
+        agendamento={agendamento}
+        fotos={comFoto.find((item) => item.agendamento_id === agendamento.id) || null}
+        aoAbrir={() => setAbertoId(agendamento.id)}
+        aoAbrirFotos={() => setFotosDoId(agendamento.id)}
+      />
+    )
   }
 
   async function remover() {
@@ -313,9 +362,7 @@ function FichaDoCliente() {
         ) : (
           <ul className="flex flex-col gap-3">
             {proximos.map((agendamento) => (
-              <li key={agendamento.id}>
-                <ItemDoAgendamento agendamento={agendamento} aoAbrir={() => setAbertoId(agendamento.id)} />
-              </li>
+              <li key={agendamento.id}>{itemDoAgendamento(agendamento)}</li>
             ))}
           </ul>
         )}
@@ -328,9 +375,7 @@ function FichaDoCliente() {
         ) : (
           <ul className="flex flex-col gap-3">
             {historico.map((agendamento) => (
-              <li key={agendamento.id}>
-                <ItemDoAgendamento agendamento={agendamento} aoAbrir={() => setAbertoId(agendamento.id)} />
-              </li>
+              <li key={agendamento.id}>{itemDoAgendamento(agendamento)}</li>
             ))}
           </ul>
         )}
@@ -354,6 +399,13 @@ function FichaDoCliente() {
         salao={salao}
         aoFechar={() => setAbertoId(null)}
         aoMudar={aoMudarStatus}
+      />
+
+      <AlbumDoCorte
+        aberto={fotosDoId !== null}
+        subtitulo={cliente.nome}
+        carregar={carregarFotos}
+        aoFechar={() => setFotosDoId(null)}
       />
 
       <Dialogo
@@ -380,7 +432,7 @@ function FichaDoCliente() {
           <>
             {historico.length > 0 ? (
               <p>
-                O nome vira <strong>Cliente removido</strong> e o celular e as observações são apagados.{' '}
+                O nome vira <strong>Cliente removido</strong> e o celular, as observações e as fotos do corte são apagados.{' '}
                 {historico.length === 1 ? 'O agendamento fica' : 'Os ' + historico.length + ' agendamentos ficam'} no
                 histórico do salão, sem os dados pessoais.
               </p>

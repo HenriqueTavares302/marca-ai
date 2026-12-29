@@ -763,7 +763,7 @@ select pg_temp.confere('anon executa só as 6 funções do cliente (agendar só 
    where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace) and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('ligar_lembrete', 'desligar_lembrete', 'lembretes_ligados', 'galeria_da_vitrine',
        'entrar_na_lista_de_espera', 'minhas_esperas', 'sair_da_lista_de_espera',
-       'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link', 'app_do_salao'))
+       'avaliar_atendimento', 'minhas_avaliacoes', 'atendimento_do_link', 'avaliar_pelo_link', 'app_do_salao', 'minhas_fotos_do_corte'))
   = 'cancelar_agendamento,dias_abertos,horarios_livres,meus_agendamentos,remarcar_agendamento,vitrine');
 select pg_temp.confere('authenticated executa só as funções liberadas',
   (select string_agg(nome, ',' order by nome) from (
@@ -789,7 +789,8 @@ select pg_temp.confere('authenticated executa só as funções liberadas',
          'situacao_do_painel', 'agenda_do_painel_bloqueado', 'cancelar_assinatura', 'reativar_assinatura', 'exportar_dados_do_salao', 'admin_ligar_bloqueio',
          'pedir_exclusao_do_salao', 'desistir_da_exclusao', 'salvar_foto_da_capa', 'informar_forma_recebida',
          'gerar_link_do_horario', 'situacao_do_link', 'minha_cobranca', 'salvar_dados_de_cobranca', 'admin_avisos_do_asaas', 'admin_resolver_aviso_do_asaas',
-         'salao_registrar_no_fechado', 'salvar_foto_do_profissional')
+         'salao_registrar_no_fechado', 'salvar_foto_do_profissional',
+         'registrar_foto_do_corte', 'tirar_foto_do_corte', 'minhas_fotos_do_corte', 'vejo_fotos_do_atendimento', 'foto_do_corte_registrada')
    ) x)
   = 'privado.atendi_cliente,privado.meu_profissional,privado.meu_salao,privado.sou_dono,privado.vejo_cliente,public.cancelar_agendamento,public.conferir_encaixe,public.dias_abertos,public.horarios_livres,public.meus_agendamentos,public.mudar_status_agendamento,public.remarcar_agendamento,public.remover_dados_do_cliente,public.salao_criar_agendamento,public.salao_dias_abertos,public.salao_horarios_livres,public.vitrine');
 select pg_temp.confere('nenhuma função liberada para public',
@@ -809,7 +810,8 @@ select pg_temp.confere('as 26 funções security definer do Marca Aí com search
        'avisar_equipe_da_espera', 'avisar_cliente_da_mudanca', 'quando_para_o_cliente', 'texto_do_aviso_do_cliente',
        'prazo_para_concluir', 'valor_para_concluir', 'concluir_atendimentos_sozinho', 'criar_pelo_balcao', 'conferir_bloqueio',
        'logins_para_o_backup', 'avisar_fusivel', 'avisar_dono_do_balcao', 'conta_sem_uso',
-       'pedir_lembretes', 'termos_pendentes_do_salao', 'soltar_link_ao_trocar_cliente', 'pedir_cobrancas', 'chamar_cobrancas'))
+       'pedir_lembretes', 'termos_pendentes_do_salao', 'soltar_link_ao_trocar_cliente', 'pedir_cobrancas', 'chamar_cobrancas',
+       'vejo_fotos_do_atendimento', 'foto_do_corte_registrada', 'fotos_dos_codigos'))
      or (p.pronamespace = 'public'::regnamespace and p.proname in (
        'vitrine', 'criar_agendamento', 'meus_agendamentos', 'cancelar_agendamento', 'remarcar_agendamento',
        'salao_criar_agendamento', 'mudar_status_agendamento', 'remover_dados_do_cliente',
@@ -836,6 +838,71 @@ select pg_temp.recusa('foto do profissional: o visitante não envia arquivo pela
 select pg_temp.recusa('foto do profissional: o dono do outro salão não envia na pasta do salão exemplo', 'authenticated', 'a0000000-0000-4000-8000-000000000005',
   $c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000062.webp', auth.uid()::text)$c$,
   'row-level security');
+create temp table lidos_do_corte (chave text primary key, valor text);
+do $do$
+declare
+  v_ag bigint;
+  v_foto bigint;
+begin
+  insert into public.agendamentos (salao_id, cliente_id, profissional_id, inicio, fim, status, forma_pagamento)
+  select '00000000-0000-4000-8000-000000000001', c.id, 1, now() - interval '400 days', now() - interval '400 days' + interval '30 minutes', 'concluido', 'salao'
+  from public.clientes c where c.salao_id = '00000000-0000-4000-8000-000000000001' and c.removido_em is null order by c.id limit 1
+  returning id into v_ag;
+  insert into storage.objects (bucket_id, name, owner_id) values
+    ('cortes', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000163.webp', 'a0000000-0000-4000-8000-000000000001'),
+    ('cortes', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000163-mini.webp', 'a0000000-0000-4000-8000-000000000001');
+  insert into public.fotos_do_corte (salao_id, agendamento_id, origem, vaga, caminho, caminho_miniatura, largura, altura, enviado_por)
+  values ('00000000-0000-4000-8000-000000000001', v_ag, 'equipe', 1, '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000163.webp',
+    '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000163-mini.webp', 960, 1280, 1) returning id into v_foto;
+  insert into pg_temp.lidos_do_corte values ('ag_corte', v_ag::text), ('foto_corte', v_foto::text);
+end;
+$do$;
+select pg_temp.recusa('foto do corte: o visitante não registra foto', 'anon', null,
+  format($c$select public.registrar_foto_do_corte(%s, '{"caminho": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp", "caminho_miniatura": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063-mini.webp", "largura": 960, "altura": 1280}')$c$, (select valor from pg_temp.lidos_do_corte where chave = 'ag_corte')), 'permission denied');
+select pg_temp.recusa('foto do corte: o visitante não tira foto', 'anon', null,
+  format('select public.tirar_foto_do_corte(%s)', (select valor from pg_temp.lidos_do_corte where chave = 'foto_corte')), 'permission denied');
+select pg_temp.recusa('foto do corte: a conta de cliente não registra foto', 'authenticated', 'a0000000-0000-4000-8000-000000000004',
+  format($c$select public.registrar_foto_do_corte(%s, '{"caminho": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp", "caminho_miniatura": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063-mini.webp", "largura": 960, "altura": 1280}')$c$, (select valor from pg_temp.lidos_do_corte where chave = 'ag_corte')), 'sem_permissao');
+select pg_temp.recusa('foto do corte: a conta de cliente não tira foto', 'authenticated', 'a0000000-0000-4000-8000-000000000004',
+  format('select public.tirar_foto_do_corte(%s)', (select valor from pg_temp.lidos_do_corte where chave = 'foto_corte')), 'sem_permissao');
+select pg_temp.recusa('foto do corte: a profissional desativada não registra foto', 'authenticated', 'a0000000-0000-4000-8000-000000000003',
+  format($c$select public.registrar_foto_do_corte(%s, '{"caminho": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp", "caminho_miniatura": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063-mini.webp", "largura": 960, "altura": 1280}')$c$, (select valor from pg_temp.lidos_do_corte where chave = 'ag_corte')), 'sem_permissao');
+select pg_temp.recusa('foto do corte: a profissional desativada não tira foto', 'authenticated', 'a0000000-0000-4000-8000-000000000003',
+  format('select public.tirar_foto_do_corte(%s)', (select valor from pg_temp.lidos_do_corte where chave = 'foto_corte')), 'sem_permissao');
+select pg_temp.recusa('foto do corte: a Ana não registra foto em atendimento do Roberto', 'authenticated', 'a0000000-0000-4000-8000-000000000002',
+  format($c$select public.registrar_foto_do_corte(%s, '{"caminho": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp", "caminho_miniatura": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063-mini.webp", "largura": 960, "altura": 1280}')$c$, (select valor from pg_temp.lidos_do_corte where chave = 'ag_corte')), 'sem_permissao');
+select pg_temp.recusa('foto do corte: a Ana não tira foto de atendimento do Roberto', 'authenticated', 'a0000000-0000-4000-8000-000000000002',
+  format('select public.tirar_foto_do_corte(%s)', (select valor from pg_temp.lidos_do_corte where chave = 'foto_corte')), 'sem_permissao');
+select pg_temp.recusa('foto do corte: o dono do outro salão não registra foto', 'authenticated', 'a0000000-0000-4000-8000-000000000005',
+  format($c$select public.registrar_foto_do_corte(%s, '{"caminho": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp", "caminho_miniatura": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063-mini.webp", "largura": 960, "altura": 1280}')$c$, (select valor from pg_temp.lidos_do_corte where chave = 'ag_corte')), 'nao_encontrado');
+select pg_temp.recusa('foto do corte: o dono do outro salão não tira foto', 'authenticated', 'a0000000-0000-4000-8000-000000000005',
+  format('select public.tirar_foto_do_corte(%s)', (select valor from pg_temp.lidos_do_corte where chave = 'foto_corte')), 'nao_encontrado');
+select pg_temp.recusa('foto do corte: o Roberto não grava direto na tabela', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  'delete from public.fotos_do_corte', 'permission denied');
+select pg_temp.recusa('foto do corte: o visitante não lê a tabela', 'anon', null,
+  'select id from public.fotos_do_corte', 'permission denied');
+select pg_temp.recusa('foto do corte: o Roberto não chama a função que devolve os caminhos ao servidor', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  $c$select public.fotos_do_corte_pelos_codigos(array[repeat('a', 64)])$c$, 'permission denied');
+select pg_temp.recusa('foto do corte: o visitante não chama a função que devolve os caminhos ao servidor', 'anon', null,
+  $c$select public.fotos_do_corte_pelos_codigos(array[repeat('a', 64)])$c$, 'permission denied');
+select pg_temp.recusa('foto do corte: o Roberto não chama a limpeza', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  'select public.limpar_fotos_do_corte()', 'permission denied');
+select pg_temp.recusa('foto do corte: a conta de cliente não envia arquivo', 'authenticated', 'a0000000-0000-4000-8000-000000000004',
+  $c$insert into storage.objects (bucket_id, name, owner_id) values ('cortes', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp', auth.uid()::text)$c$, 'row-level security');
+select pg_temp.recusa('foto do corte: o dono do outro salão não envia na pasta do salão exemplo', 'authenticated', 'a0000000-0000-4000-8000-000000000005',
+  $c$insert into storage.objects (bucket_id, name, owner_id) values ('cortes', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp', auth.uid()::text)$c$, 'row-level security');
+select pg_temp.recusa('foto do corte: o visitante não envia arquivo', 'anon', null,
+  $c$insert into storage.objects (bucket_id, name) values ('cortes', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp')$c$);
+select pg_temp.confere('foto do corte: o bucket cortes existe e é privado',
+  exists (select 1 from storage.buckets k where k.id = 'cortes' and not k.public));
+select pg_temp.igual('foto do corte: o Roberto abre os dois arquivos', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  $c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like '%000000000163%'$c$, '2');
+select pg_temp.igual('foto do corte: a conta de cliente não abre pelo Storage', 'authenticated', 'a0000000-0000-4000-8000-000000000004',
+  $c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like '%000000000163%'$c$, '0');
+select pg_temp.igual('foto do corte: a profissional desativada não abre', 'authenticated', 'a0000000-0000-4000-8000-000000000003',
+  $c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like '%000000000163%'$c$, '0');
+select pg_temp.igual('foto do corte: o dono do outro salão não abre', 'authenticated', 'a0000000-0000-4000-8000-000000000005',
+  $c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like '%000000000163%'$c$, '0');
 create temp table assinatura_antes_da_foto as
   select * from privado.assinaturas where salao_id = '00000000-0000-4000-8000-000000000001';
 update privado.assinaturas
@@ -851,6 +918,14 @@ select pg_temp.recusa('foto do profissional: com o painel bloqueado, a Ana não 
 select pg_temp.recusa('foto do profissional: com o painel bloqueado, a Ana não envia arquivo pela regra nova do Storage', 'authenticated', 'a0000000-0000-4000-8000-000000000002',
   $c$insert into storage.objects (bucket_id, name, owner_id) values ('galeria', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000062.webp', auth.uid()::text)$c$,
   'row-level security');
+select pg_temp.recusa('foto do corte: com o painel bloqueado, o Roberto não registra foto', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  format($c$select public.registrar_foto_do_corte(%s, '{"caminho": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp", "caminho_miniatura": "00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063-mini.webp", "largura": 960, "altura": 1280}')$c$, (select valor from pg_temp.lidos_do_corte where chave = 'ag_corte')), 'sem_permissao');
+select pg_temp.recusa('foto do corte: com o painel bloqueado, o Roberto não tira foto', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  format('select public.tirar_foto_do_corte(%s)', (select valor from pg_temp.lidos_do_corte where chave = 'foto_corte')), 'sem_permissao');
+select pg_temp.recusa('foto do corte: com o painel bloqueado, a Ana não envia arquivo', 'authenticated', 'a0000000-0000-4000-8000-000000000002',
+  $c$insert into storage.objects (bucket_id, name, owner_id) values ('cortes', '00000000-0000-4000-8000-000000000001/equipe-00000000-0000-4000-8000-000000000063.webp', auth.uid()::text)$c$, 'row-level security');
+select pg_temp.igual('foto do corte: com o painel bloqueado, o Roberto não abre', 'authenticated', 'a0000000-0000-4000-8000-000000000001',
+  $c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like '%000000000163%'$c$, '0');
 update privado.assinaturas a
 set status = b.status, vencimento = b.vencimento, dia_do_vencimento = b.dia_do_vencimento,
   cancelada_em = b.cancelada_em, cancelada_por = b.cancelada_por

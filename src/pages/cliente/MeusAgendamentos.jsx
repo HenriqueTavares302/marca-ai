@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   CalendarClock,
@@ -14,10 +14,12 @@ import {
   Trash2,
 } from 'lucide-react'
 import AcoesDoAgendamento from '../../components/AcoesDoAgendamento.jsx'
+import AlbumDoCorte from '../../components/AlbumDoCorte.jsx'
 import Aviso from '../../components/Aviso.jsx'
 import AvisoDaVolta from '../../components/AvisoDaVolta.jsx'
 import BlocoDoPix from '../../components/BlocoDoPix.jsx'
 import Botao from '../../components/Botao.jsx'
+import BotaoDasFotos from '../../components/BotaoDasFotos.jsx'
 import Card from '../../components/Card.jsx'
 import CartaoDaConta from '../../components/CartaoDaConta.jsx'
 import ChipDeStatus from '../../components/ChipDeStatus.jsx'
@@ -37,7 +39,9 @@ import {
   avaliarAtendimento,
   buscarSalao,
   cancelarAgendamento,
+  listarFotosDoMeuAtendimento,
   listarMeusAgendamentos,
+  listarMeusAtendimentosComFoto,
   listarMinhasAvaliacoes,
   listarProfissionaisComServicos,
 } from '../../data/consultas.js'
@@ -300,7 +304,7 @@ function AvaliacaoDoPassado({ avaliacao, podeAvaliar, aoAvaliar }) {
   )
 }
 
-function AgendamentoPassado({ agendamento, avaliacao, podeAvaliar, aoAvaliar, aoAgendarDeNovo, aoRemover }) {
+function AgendamentoPassado({ agendamento, avaliacao, fotos, podeAvaliar, aoAvaliar, aoVerFotos, aoAgendarDeNovo, aoRemover }) {
   const quando = textoDoQuando(agendamento)
   return (
     <Card>
@@ -316,6 +320,9 @@ function AgendamentoPassado({ agendamento, avaliacao, podeAvaliar, aoAvaliar, ao
         {quando.dia} · {quando.horas} · com {agendamento.profissional.nome}
       </p>
       <VerPix agendamento={agendamento} />
+      {fotos && (
+        <BotaoDasFotos texto="Ver fotos do corte" total={fotos.total} urlMiniatura={fotos.urlMiniatura} aoAbrir={aoVerFotos} />
+      )}
       <AvaliacaoDoPassado avaliacao={avaliacao} podeAvaliar={podeAvaliar} aoAvaliar={aoAvaliar} />
       <Botao variante="secundario" larguraTotal aoClicar={aoAgendarDeNovo}>
         <RotateCcw className="size-5" aria-hidden="true" />
@@ -390,6 +397,8 @@ function MeusAgendamentos() {
   const [aviso, setAviso] = useState(null)
   const [versao, setVersao] = useState(0)
   const [avaliando, setAvaliando] = useState(null)
+  const [comFoto, setComFoto] = useState([])
+  const [vendoFotos, setVendoFotos] = useState(null)
   const [enviandoAvaliacao, setEnviandoAvaliacao] = useState(false)
   const [erroDaAvaliacao, setErroDaAvaliacao] = useState('')
   const [removendoAgora, setRemovendoAgora] = useState(false)
@@ -420,6 +429,23 @@ function MeusAgendamentos() {
     }
     carregar()
   }, [versao])
+
+  useEffect(() => {
+    let ativo = true
+    listarMeusAtendimentosComFoto()
+      .then((lista) => {
+        if (ativo) setComFoto(lista)
+      })
+      .catch(() => {
+        if (ativo) setComFoto([])
+      })
+    return () => {
+      ativo = false
+    }
+  }, [versao])
+
+  const idDasFotos = vendoFotos ? vendoFotos.id : null
+  const carregarFotos = useCallback(() => listarFotosDoMeuAtendimento(idDasFotos), [idDasFotos])
 
   function abrirAvaliacao(agendamento) {
     setErroDaAvaliacao('')
@@ -710,8 +736,10 @@ function MeusAgendamentos() {
                 <AgendamentoPassado
                   agendamento={agendamento}
                   avaliacao={avaliacoes.find((item) => item.agendamento_id === agendamento.id) || null}
+                  fotos={comFoto.find((item) => item.agendamento_id === agendamento.id) || null}
                   podeAvaliar={podeSerAvaliado(agendamento, agora)}
                   aoAvaliar={() => abrirAvaliacao(agendamento)}
+                  aoVerFotos={() => setVendoFotos(agendamento)}
                   aoAgendarDeNovo={() => agendarDeNovo(agendamento)}
                   aoRemover={() => setRemovendo({ itens: [agendamento], tudo: false })}
                 />
@@ -724,6 +752,13 @@ function MeusAgendamentos() {
       <HorarioQueFalta comConta={Boolean(conta)} recolhido />
 
       {partesDaConta}
+
+      <AlbumDoCorte
+        aberto={Boolean(vendoFotos)}
+        subtitulo={vendoFotos ? nomesDosServicos(vendoFotos) + ' · ' + textoDoQuando(vendoFotos).dia : ''}
+        carregar={carregarFotos}
+        aoFechar={() => setVendoFotos(null)}
+      />
 
       <PainelInferior
         aberto={Boolean(avaliando)}

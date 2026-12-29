@@ -115,6 +115,7 @@ Toque no atendimento na Agenda para abrir os detalhes:
 - O cliente que ligou o lembrete no celular recebe um aviso quando você remarca (**Seu horário no Salão Exemplo mudou para qui 10/12 às 15:00.**) ou cancela (**Seu horário no Salão Exemplo de qui 10/12 às 15:00 foi cancelado.**), e depois o lembrete segue o horário novo. Com **Este e os próximos**, vai um aviso só, com a quantidade. Trocar só o profissional, na mesma hora, não avisa. Quem não ligou o lembrete não recebe nada: para esses, use **Avisar pelo WhatsApp**.
 - **Voltar para agendado** desfaz um "Concluído" ou "Faltou" marcado por engano.
 - **Ficha**: anote como foi feito (e a cor, se tiver). Na próxima visita, o app mostra "Última vez".
+- **Fotos do corte**: até 5 fotos por atendimento, para lembrar como ficou (veja [Fotos do corte](#fotos-do-corte)).
 - **Adicionar foto à galeria**: só com a autorização do cliente.
 - **Pedir avaliação pelo WhatsApp**: manda o link para o cliente dar a nota.
 - **Pix:** **Mostrar Pix** e **Marcar Pix como pago** (só o dono) quando o cliente escolheu pagar pelo app.
@@ -317,6 +318,17 @@ Cada profissional pode ter uma foto, que aparece redonda para os clientes na esc
 - Quem é desativado perde a foto. Se voltar, volta sem foto.
 - Se aparecer **Esta foto continua grande demais mesmo reduzida. Tente outra.**, escolha outra foto.
 
+## Fotos do corte
+
+Cada atendimento guarda até 5 fotos, para a equipe e o cliente lembrarem como ficou. São privadas: não aparecem na vitrine nem nos avisos.
+
+- **Adicionar foto:** abra o atendimento e toque em **Adicionar foto**, na parte **Fotos do corte**. Vale para o atendimento concluído ou que já começou. A foto é reduzida no próprio celular antes de subir.
+- **Quem coloca e tira:** cada profissional nos próprios atendimentos; o dono em todos.
+- **Ver:** no atendimento e no histórico da ficha do cliente aparece a primeira foto com quantas mais existem, como **+4**. Toque em **Ver fotos do corte** para abrir todas.
+- **O cliente vê** as fotos do próprio atendimento em **Meus agendamentos**, enquanto o horário estiver no histórico dele (cerca de 30 dias).
+- **Tirar foto:** abra as fotos, toque em **Tirar foto** e confirme em **Tirar**. Ela some para o salão e para o cliente.
+- As fotos ficam guardadas por 1 ano e depois saem sozinhas. Saem também quando você remove os dados do cliente.
+
 ## Como o cliente instala no iPhone
 
 No app, o cliente vê esses passos em **Instalar o app** (no fim da vitrine) ou em **Como instalar**. Para mandar pelo WhatsApp, copie o texto abaixo.
@@ -373,7 +385,7 @@ O celular avisa quando um cliente **agenda, remarca, cancela ou entra na lista d
 
 - Busque pelo nome ou pelo celular.
 - A ficha mostra os atendimentos, as fichas e as fotos, e o botão **Novo agendamento**.
-- **Remover dados do cliente** (só o dono): apaga os dados pessoais quando o cliente pedir, inclusive o aniversário. Os atendimentos antigos ficam como "Cliente removido".
+- **Remover dados do cliente** (só o dono): apaga os dados pessoais quando o cliente pedir, inclusive o aniversário e as fotos do corte. Os atendimentos antigos ficam como "Cliente removido".
 
 ## Aniversário do cliente
 

@@ -370,6 +370,14 @@ export {
   listarGaleriaDaVitrine,
   listarGaleriaDoSalao,
 } from './galeria.js'
+export {
+  adicionarFotoDoCorte,
+  listarAtendimentosComFoto,
+  listarFotosDoCorte,
+  listarFotosDoMeuAtendimento,
+  listarMeusAtendimentosComFoto,
+  tirarFotoDoCorte,
+} from './fotosDoCorte.js'
 export { enderecoDaCapa, salvarFotoDaCapa, tirarFotoDaCapa } from './capa.js'
 export { buscarMinhaFoto, enderecoDaFotoDoProfissional, salvarFotoDoProfissional, tirarFotoDoProfissional } from './fotoDoProfissional.js'
 export {

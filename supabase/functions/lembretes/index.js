@@ -2,7 +2,7 @@ import webpush from 'npm:web-push@3.6.7'
 import { processarAvisosDaEquipe } from './avisosDaEquipe.js'
 import { processarAvisosDosClientes } from './avisosDoCliente.js'
 import { processarEsperas } from './espera.js'
-import { limparArquivosSoltos } from './galeria.js'
+import { limparArquivosSoltos, limparFotosDoCorte } from './galeria.js'
 import { processarLembretes } from './lembretes.js'
 import { autorizarPedido } from './assinatura.js'
 
@@ -39,8 +39,8 @@ async function chamar(funcao, parametros) {
   return resposta.json()
 }
 
-async function apagarArquivos(nomes) {
-  const resposta = await fetch(enderecoDoBanco + '/storage/v1/object/galeria', {
+async function apagarArquivos(bucket, nomes) {
+  const resposta = await fetch(enderecoDoBanco + '/storage/v1/object/' + bucket, {
     method: 'DELETE',
     headers: cabecalhos(),
     body: JSON.stringify({ prefixes: nomes }),
@@ -95,6 +95,14 @@ async function limparGaleria() {
   }
 }
 
+async function limparCortes() {
+  try {
+    return await limparFotosDoCorte({ chamar, apagarArquivos })
+  } catch {
+    return { erro: 'falha_nas_fotos_do_corte' }
+  }
+}
+
 async function enviar(lembrete, conteudo, validade) {
   try {
     await webpush.sendNotification(
@@ -134,6 +142,7 @@ Deno.serve(async (pedido) => {
       clientes: await avisarClientes(),
       esperas: await avisarEsperas(),
       galeria: await limparGaleria(),
+      cortes: await limparCortes(),
     })
   } catch {
     return Response.json({ erro: 'falha_ao_processar' }, { status: 500 })

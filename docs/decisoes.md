@@ -74,6 +74,7 @@ PWA com ícone, tela cheia e funcionamento sem internet para abrir (#38). Um app
 - Notificações não mostram nome nem celular, porque aparecem na tela bloqueada.
 - Backups guardados por no máximo 6 meses.
 - Fotos da galeria só com a autorização do cliente marcada, e reprocessadas no aparelho, o que tira a localização e os outros dados da câmera.
+- Fotos do corte são privadas: bucket sem acesso público, links de 5 minutos, e o cliente só abre as do próprio atendimento, com o código secreto. Saem sozinhas depois de 1 ano.
 
 ## Código simples
 
