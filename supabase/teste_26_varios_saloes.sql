@@ -136,6 +136,17 @@ language sql as $$
   ) t
 $$;
 
+create function pg_temp.fotos_da_equipe() returns text
+language sql as $$
+  select coalesce(string_agg(linha, '|' order by linha), '') from (
+    select 'foto ' || p.id || ' ' || p.foto_url as linha from public.profissionais p
+      where p.foto_url is not null and p.salao_id in ('00000000-0000-4000-8000-000000000001', pg_temp.salao_b())
+    union all select 'arquivo ' || o.name from storage.objects o
+      where o.bucket_id = 'galeria' and split_part(o.name, '/', 2) like 'equipe-%'
+        and split_part(o.name, '/', 1) in ('00000000-0000-4000-8000-000000000001', pg_temp.salao_b()::text)
+  ) t
+$$;
+
 create function pg_temp.le(p_papel text, p_usuario uuid, p_topico_do_canal text, p_topico_da_linha text) returns integer
 language plpgsql as $$
 declare
@@ -656,6 +667,7 @@ select pg_temp.confere('--- TABELAS: NINGUÉM DE FORA LÊ OU MUDA O OUTRO SALÃO
 
 select pg_temp.guarde('marca_a', pg_temp.marca_do_salao('00000000-0000-4000-8000-000000000001'));
 select pg_temp.guarde('marca_b', pg_temp.marca_do_salao(pg_temp.salao_b()));
+select pg_temp.guarde('fotos_da_equipe', pg_temp.fotos_da_equipe());
 
 create function pg_temp.zero(p_nome text, p_papel text, p_usuario uuid, p_comando text) returns void
 language plpgsql as $$
@@ -1287,9 +1299,8 @@ select pg_temp.recusa('foto do corte: com o painel bloqueado, o dono B não tira
   format('select public.tirar_foto_do_corte(%s)', pg_temp.id('b_corte')), 'sem_permissao');
 select pg_temp.igual('foto do corte: com o painel bloqueado, o dono B não abre as fotos', 'authenticated', 'c6000000-0000-4000-8000-000000000011',
   format($c$select to_jsonb(count(*)) from storage.objects where bucket_id = 'cortes' and name like %L$c$, pg_temp.salao_b()::text || '/%'), '0');
-select pg_temp.confere('foto do profissional: nenhum arquivo de profissional entrou e ninguém ficou com foto',
-  not exists (select 1 from storage.objects where name like '%/equipe-00000000-0000-4000-8000-000000000062.webp')
-  and not exists (select 1 from public.profissionais where foto_url is not null and salao_id in ('00000000-0000-4000-8000-000000000001', pg_temp.salao_b())));
+select pg_temp.confere('foto do profissional: nenhum arquivo de profissional entrou e nenhuma foto da equipe mudou',
+  pg_temp.fotos_da_equipe() = pg_temp.id('fotos_da_equipe'));
 
 select resultado from (
   select n, resultado from pg_temp.resultados
